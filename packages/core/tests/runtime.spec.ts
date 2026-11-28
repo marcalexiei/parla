@@ -162,40 +162,6 @@ describe(createRuntime, () => {
     expect(dates).toHaveBeenCalledTimes(2);
   });
 
-  it('formats a repeated value once per formatter, keeping a bounded number of them', () => {
-    let calls = 0;
-    function CountingNumberFormat(): { format: (value: unknown) => string } {
-      return {
-        format: (value) => {
-          calls += 1;
-          return `#${String(value)}`;
-        },
-      };
-    }
-    stubIntl({ NumberFormat: CountingNumberFormat });
-    const counted = createRuntime('en');
-    expect([counted.str(1), counted.str(1), counted.f('number', 1)]).toStrictEqual([
-      '#1',
-      '#1',
-      '#1',
-    ]);
-    expect(calls).toBe(1);
-    for (let n = 2; n <= 200; n += 1) {
-      counted.str(n);
-    }
-    calls = 0;
-    counted.str(1);
-    counted.str(200);
-    counted.str(200);
-    expect(calls).toBe(2);
-  });
-
-  it('formats -0 apart from 0, which a Map keys alike', () => {
-    expect(rt.f('number', 0)).toBe('0');
-    expect(rt.f('number', -0)).toBe('-0');
-    expect(rt.f('number', 0)).toBe('0');
-  });
-
   it('joins text parts, and wraps every part once one is not text', () => {
     const node = { node: true };
     const wrapped = createRuntime('en', { wrapRich: (parts) => ({ wrapped: parts }) });

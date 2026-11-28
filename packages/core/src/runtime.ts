@@ -198,58 +198,34 @@ function intl<K extends IntlName>(name: K): (typeof Intl)[K] {
   return ctor;
 }
 
-type Format = (value: number | bigint) => string;
+type Formatter = Intl.NumberFormat | Intl.DateTimeFormat | Intl.PluralRules;
 
 /** Formatters kept per constructor. A catalog's constant options need far fewer. */
 const CACHE_SIZE = 256;
-/** Results kept per formatter: a re-render formats the same counts and dates again. */
-const MEMO_SIZE = 128;
-
-function memo(format: Format): Format {
-  const seen = new Map<number | bigint, string>();
-  return (value) => {
-    // -0 formats as "-0", but a `Map` keys it as 0.
-    if (Object.is(value, -0)) {
-      return format(value);
-    }
-    let out = seen.get(value);
-    if (out === undefined) {
-      out = format(value);
-      if (seen.size < MEMO_SIZE) {
-        seen.set(value, out);
-      }
-    }
-    return out;
-  };
-}
 
 // Shared by every runtime, as a server's instance per request would build its own; by constructor,
 // so a polyfill installed later gets its own.
-const formats = new WeakMap<object, Map<string, Format>>();
+const formats = new WeakMap<object, Map<string, Formatter>>();
 
-type Formatter = Intl.NumberFormat | Intl.DateTimeFormat | Intl.PluralRules;
-
-function shared<K extends IntlName>(
+function shared<K extends IntlName, T extends Formatter>(
   name: K,
   key: string,
-  make: (ctor: (typeof Intl)[K]) => Formatter,
-): Format {
+  make: (ctor: (typeof Intl)[K]) => T,
+): T {
   const ctor = intl(name);
   let cache = formats.get(ctor);
   if (!cache) {
     cache = new Map();
     formats.set(ctor, cache);
   }
-  let hit = cache.get(key);
+  let hit = cache.get(key) as T | undefined;
   if (!hit) {
     // Options bound to params (`minimumFractionDigits=$d`) make new keys: drop the oldest.
     const [oldest] = cache.keys();
     if (cache.size >= CACHE_SIZE && oldest !== undefined) {
       cache.delete(oldest);
     }
-    const made = make(ctor);
-    hit = memo((v) => ('select' in made ? made.select(v as number) : made.format(v as number)));
-    cache.set(key, hit);
+    cache.set(key, (hit = make(ctor)));
   }
   return hit;
 }
@@ -265,17 +241,21 @@ export function createRuntime(
   const scope = `${tags.join(',')}\u0000${timeZone ?? ''}\u0000`;
   const functions = new Map(Object.entries(extensions.functions ?? {}));
   const markup = new Map(Object.entries(extensions.markup ?? {}));
+  // Per runtime too: the shared cache's key costs more than `str`'s formatting around it.
+  let plain: Intl.NumberFormat | undefined;
+  let plainDate: Intl.DateTimeFormat | undefined;
+  const rules: Partial<Record<Intl.PluralRuleType, Intl.PluralRules>> = {};
 
   // Hoisted constant options and `NO_OPTIONS` are one object each: found by identity, no key built.
-  const byOptions = new WeakMap<object, Map<string, Format>>();
-  const formatter = <K extends IntlName>(
+  const byOptions = new WeakMap<object, Map<string, Intl.NumberFormat | Intl.DateTimeFormat>>();
+  const formatter = <K extends 'NumberFormat' | 'DateTimeFormat'>(
     ctor: K,
     name: string,
     options: Readonly<Record<string, unknown>>,
-    make: (ctor: (typeof Intl)[K]) => Formatter,
-  ): Format => {
+    make: (ctor: (typeof Intl)[K]) => InstanceType<(typeof Intl)[K]>,
+  ): InstanceType<(typeof Intl)[K]> => {
     let named = byOptions.get(options);
-    let hit = named?.get(name);
+    let hit = named?.get(name) as InstanceType<(typeof Intl)[K]> | undefined;
     if (!hit) {
       hit = shared(ctor, scope + name + JSON.stringify(options), make);
       if (!named) {
@@ -286,37 +266,37 @@ export function createRuntime(
     }
     return hit;
   };
-  const numbers = (name: string, options: Readonly<Record<string, unknown>>): Format =>
-    formatter('NumberFormat', name, options, (NF) => new NF(tags, numberOptions(name, options)));
 
   const rt: MessageRuntime = {
     locale,
     str(value) {
       if (typeof value === 'number' || typeof value === 'bigint') {
-        const nf = numbers('number', NO_OPTIONS);
+        plain ??= shared('NumberFormat', `${scope}number{}`, (NF) => new NF(tags));
         if (typeof value === 'number') {
-          return nf(value);
+          return plain.format(value);
         }
         try {
-          return nf(value);
+          return plain.format(value);
         } catch {
           // Hermes formats numbers only: plain digits beat a rounded number.
           return value.toString();
         }
       }
       if (value instanceof Date) {
-        return formatter(
-          'DateTimeFormat',
-          '',
-          NO_OPTIONS,
-          (DTF) => new DTF(tags, zone),
-        )(value.getTime());
+        plainDate ??= shared('DateTimeFormat', scope, (DTF) => new DTF(tags, zone));
+        return plainDate.format(value);
       }
       return text(value);
     },
     f(name, value, options = NO_OPTIONS) {
       if (NUMBER_FNS.has(name)) {
-        return numbers(name, options)(Number(value) - Number(options['offset'] ?? 0));
+        const n = Number(value) - Number(options['offset'] ?? 0);
+        return formatter(
+          'NumberFormat',
+          name,
+          options,
+          (NF) => new NF(tags, numberOptions(name, options)),
+        ).format(n);
       }
       if (DATE_FNS.has(name)) {
         return formatter(
@@ -324,7 +304,7 @@ export function createRuntime(
           name,
           options,
           (DTF) => new DTF(tags, dateOptions(name, options, zone)),
-        )(toDate(value).getTime());
+        ).format(toDate(value));
       }
       if (name === 'string') {
         return text(value);
@@ -341,8 +321,12 @@ export function createRuntime(
         return { n, cat: '' };
       }
       const type = options['select'] === 'ordinal' ? 'ordinal' : 'cardinal';
-      const rules = formatter('PluralRules', type, NO_OPTIONS, (PR) => new PR(tags, { type }));
-      return { n, cat: rules(n - Number(options['offset'] ?? 0)) };
+      let pr = rules[type];
+      if (!pr) {
+        pr = shared('PluralRules', scope + type, (PR) => new PR(tags, { type }));
+        rules[type] = pr;
+      }
+      return { n, cat: pr.select(n - Number(options['offset'] ?? 0)) };
     },
     ss(value) {
       return { s: text(value) };
