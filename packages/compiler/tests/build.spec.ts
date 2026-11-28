@@ -413,11 +413,14 @@ describe('chunks', () => {
     put(
       dir,
       'locales/en/app.json',
-      `{ "__proto__": "Proto", "plain": "Plain", "nav": { "home": "Home" }, "terms": "Read the <link>terms</link>", "big": ${JSON.stringify(big).slice(0, -1)}, "__proto__": "Big proto" } }`,
+      `{ "__proto__": "Proto", "plain": "Plain", "nav": { "home": "Home" }, "terms": "Read the <link>terms</link>", "big": ${JSON.stringify({ ...big, nested: { ...big, k129: 'Nested 129' } }).slice(0, -1)}, "__proto__": "Big proto" } }`,
     );
     await build({ cwd: dir });
     const chunk = readFileSync(join(dir, 'src/parla/messages/en/app.js'), 'utf8');
     expect(chunk).toContain('"plain": (p) => "Plain",');
+    // V8 compiles a parenthesised factory at once, and runs a function nested in it ~5× slower.
+    expect(chunk).toContain('export default (($) => {');
+    expect(chunk).not.toContain('() => {');
 
     const { catalog, ns } = await imported(dir, 'app');
     const loaded = await createParla({ catalog }).load([ns]);
@@ -425,7 +428,7 @@ describe('chunks', () => {
       plain: () => string;
       nav: { home: () => string };
       terms: (params?: object) => string;
-      big: Record<string, () => string>;
+      big: Record<string, () => string> & { nested: Record<string, () => string> };
     };
     expect(Object.getPrototypeOf(t)).toBe(Object.prototype);
     const proto = Object.getOwnPropertyDescriptor(t, '__proto__')?.value as
@@ -434,6 +437,11 @@ describe('chunks', () => {
     expect(proto?.()).toBe('Proto');
     expect([t.plain(), t.nav.home()]).toStrictEqual(['Plain', 'Home']);
     expect([t.big['k0']?.(), t.big['k129']?.()]).toStrictEqual(['Big 0', 'Big 129']);
+    // a big group in a big group, past its 127th key
+    expect([t.big.nested['k0']?.(), t.big.nested['k129']?.()]).toStrictEqual([
+      'Big 0',
+      'Nested 129',
+    ]);
     expect(Object.getPrototypeOf(t.big)).toBe(Object.prototype);
     const bigProto = Object.getOwnPropertyDescriptor(t.big, '__proto__')?.value as
       | (() => string)

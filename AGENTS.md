@@ -37,10 +37,13 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
 - **`t` is the proof of loading**: it has only the loaded namespaces; a child takes
   `Translations<typeof ns>` and a wider `t` satisfies it. No `ready` flags, no unchecked getters.
 - **The MF2 data model is the one IR**: a format adapter only parses into it.
-- **A chunk exports `($) => accessor`**, one object literal; `$`'s members are short because every
-  chunk repeats them.
-- **V8 builds literals past 127 keys ~100× slower**, so bigger groups are split. Hoisting messages
-  out of the factory measured no faster and 40% more gzip.
+- **A chunk exports `(($) => accessor)`**, one object literal; `$`'s members are short because every
+  chunk repeats them. The parentheses make V8 compile it once: lazily it parses the chunk twice.
+- **V8 builds literals past 127 keys ~100× slower**, so bigger groups are split, in the factory's own
+  body: a function nested in it runs ~5× slower. Hoisting messages out of the factory measured no
+  faster and 40% more gzip.
+- **No getter on what `createParla` returns**: V8 keeps the instance and all it closes over until a
+  full collection.
 - **`core`, `react` and `format-*` run in browsers**: no Node globals (`no-restricted-globals`).
 - **`Intl` constructors go through `intl(name)`** in `runtime.ts`: Hermes lacks `PluralRules`, and
   the error names the polyfill.
