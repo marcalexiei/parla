@@ -82,11 +82,14 @@ const literalKey = (key: string): string =>
 // V8 builds a literal of up to 127 properties from a template; at 128 it takes a path ~100× slower.
 const MAX_LITERAL = 127;
 
-/** A group as an expression that builds it: one literal, or one plus assignments when larger. */
-function emitGroup(node: ChunkTree, indent: string): string {
+/** A group as an expression: a literal or, when larger, a const that `statements` builds. */
+function emitGroup(
+  node: ChunkTree,
+  { indent, statements }: { indent: string; statements: Array<string> },
+): string {
   const inner = `${indent}  `;
   const value = (v: ChunkTree | string): string =>
-    typeof v === 'string' ? v : emitGroup(v, inner);
+    typeof v === 'string' ? v : emitGroup(v, { indent: inner, statements });
   // `__proto__` must stay in the literal: an assignment would set the prototype.
   const entries = [...node].toSorted(
     ([a], [b]) => Number(b === '__proto__') - Number(a === '__proto__'),
@@ -100,9 +103,27 @@ function emitGroup(node: ChunkTree, indent: string): string {
   }
   const rest = entries
     .slice(MAX_LITERAL)
-    .map(([key, v]) => `${inner}o[${JSON.stringify(key)}] = ${value(v)};`)
-    .join('\n');
-  return `(() => {\n${inner}const o = {\n${literal}\n${inner}};\n${rest}\n${inner}return o;\n${indent}})()`;
+    .map(([key, v]) => [JSON.stringify(key), value(v)] as const);
+  const name = `g${statements.length}`;
+  statements.push(
+    [
+      `const ${name} = {\n${literal}\n};`,
+      ...rest.map(([key, v]) => `${name}[${key}] = ${v};`),
+    ].join('\n'),
+  );
+  return name;
+}
+
+/**
+ * A chunk's factory. In parentheses, so V8 compiles it at once instead of parsing it twice; bigger
+ * groups are built in its own body, as V8 runs a function nested there ~5× slower.
+ */
+function emitFactory(tree: ChunkTree): string {
+  const statements: Array<string> = [];
+  const root = emitGroup(tree, { indent: '', statements });
+  return statements.length === 0
+    ? `(($) => (${root}))`
+    : `(($) => {\n${statements.join('\n')}\nreturn ${root};\n})`;
 }
 
 function flatten(
@@ -428,7 +449,7 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
       const consts = scope.consts.length > 0 ? `${scope.consts.join('\n')}\n` : '';
       files.set(
         join('messages', locale, `${ns.name}.js`),
-        `${HEADER}${consts}export default ($) => (${emitGroup(treeOf(messages), '')});\n`,
+        `${HEADER}${consts}export default ${emitFactory(treeOf(messages))};\n`,
       );
     }
     files.set(

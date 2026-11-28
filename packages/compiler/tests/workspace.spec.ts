@@ -184,7 +184,7 @@ void parla.setLocale('fr');
       "export { cart } from '@feature/cart';\nexport { legacy } from '@feature/legacy';\n",
     );
     const { chunks, run } = await bundle('legacy-app.js', 'dist-legacy');
-    expect([...chunks.keys()].filter((t) => t.startsWith('common:en'))).toStrictEqual([
+    expect([...chunks.keys()].filter((t) => t.startsWith('common:en')).toSorted()).toStrictEqual([
       'common:en:1',
       'common:en:2',
     ]);
