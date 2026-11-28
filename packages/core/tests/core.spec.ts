@@ -181,11 +181,13 @@ describe(createParla, () => {
     const { common, calls } = makeNamespaces();
     const parla = createParla({ catalog });
     await parla.load([common]);
-    const listener = vi.fn<() => void>();
-    parla.subscribe(listener);
+    const seen: Array<string> = [];
+    parla.subscribe(() => {
+      seen.push(parla.locale);
+    });
     await parla.setLocale('it');
     expect(calls).toStrictEqual(['en/common', 'it/common']);
-    expect(listener).toHaveBeenCalledTimes(1);
+    expect(seen).toStrictEqual(['it']);
     expect(parla.locale).toBe('it');
     const promise = parla.load([common]);
     expect(promise).toMatchObject({ status: 'fulfilled' });
@@ -218,6 +220,11 @@ describe(createParla, () => {
     await switching;
     expect(parla.locale).toBe('it');
     expect(parla.load([checkout])).toHaveProperty('status', 'fulfilled');
+  });
+
+  it('has no getters, which keep a dropped instance in memory until a full collection', () => {
+    const props = Object.values(Object.getOwnPropertyDescriptors(createParla({ catalog })));
+    expect(props.filter((prop) => 'get' in prop)).toStrictEqual([]);
   });
 
   it('keeps the last of several concurrent switches', async () => {

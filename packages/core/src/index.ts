@@ -385,10 +385,9 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
     await loadAll(locale);
   };
 
-  return {
-    get locale() {
-      return current;
-    },
+  // Not a getter: V8 keeps an object that has one, and all it closes over, until a full collection.
+  const parla: { -readonly [K in keyof Parla<Node>]: Parla<Node>[K] } = {
+    locale: current,
     locales,
     load: (namespaces) => load(resolve(namespaces), current) as never,
     loaded: (namespaces) => loadedOf(resolve(namespaces), current) as never,
@@ -401,6 +400,7 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
         return;
       }
       current = locale;
+      parla.locale = locale;
       for (const listener of listeners) {
         listener();
       }
@@ -412,6 +412,7 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
       };
     },
   };
+  return parla;
 }
 
 interface Subtags {
