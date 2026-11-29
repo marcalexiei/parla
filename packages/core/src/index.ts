@@ -106,6 +106,8 @@ export interface Catalog {
   readonly sourceLocale: Locale;
   /** Each locale's fallback chain, which `Intl` also follows where it lacks the locale's data. */
   readonly fallbacks?: Readonly<Partial<Record<string, ReadonlyArray<string>>>>;
+  /** The locales where `Intl` writes 0 to 999 as JavaScript does, so formatting those skips it. */
+  readonly plainDigits?: ReadonlyArray<string>;
 }
 
 /** Required, with every declared name, once the config declares any. */
@@ -155,6 +157,7 @@ const escaping = (rt: MessageRuntime, escape: (text: string) => string): Message
   ...rt,
   str: (value) => escape(rt.str(value)),
   f: (name, value, options) => escape(rt.f(name, value, options)),
+  n: (value) => escape(rt.n(value)),
 });
 
 /**
@@ -193,17 +196,40 @@ export interface Parla<Node = string> {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-// Marks the promise as React's `use()` reads it; awaited first, so set before `use()` wakes.
-async function track(promise: Promise<unknown>): Promise<void> {
+const RETRY_AFTER_MS = 1000;
+
+/** One locale's runtime, and the accessors built on it. */
+interface Shared {
+  readonly rt: MessageRuntime;
+  readonly accessors: WeakMap<Loader, Promise<unknown>>;
+}
+
+async function fetchAccessor(loader: Loader, { rt, accessors }: Shared): Promise<unknown> {
   try {
-    const value = await promise;
-    void Object.assign(promise, { status: 'fulfilled', value });
+    const mod = await loader();
+    return mod.default(rt);
   } catch (error) {
-    void Object.assign(promise, { status: 'rejected', reason: error });
+    // A loader may throw before the promise is cached: wait, then let the next call retry.
+    await Promise.resolve();
+    accessors.delete(loader);
+    throw error;
   }
 }
 
-const RETRY_AFTER_MS = 1000;
+const RUNTIME_OPTIONS = ['wrapRich', 'functions', 'markup', 'timeZone', 'escape'] as const;
+type SharedOptions = Readonly<Partial<Record<(typeof RUNTIME_OPTIONS)[number], unknown>>>;
+const stores = new WeakMap<Catalog, { of: SharedOptions; perLocale: Map<string, Shared> }>();
+
+/** What instances with the same options share, as a server makes one per request. */
+function sharedBy(catalog: Catalog, options: SharedOptions): Map<string, Shared> {
+  const last = stores.get(catalog);
+  if (last && RUNTIME_OPTIONS.every((key) => last.of[key] === options[key])) {
+    return last.perLocale;
+  }
+  const perLocale = new Map<string, Shared>();
+  stores.set(catalog, { of: { ...options }, perLocale });
+  return perLocale;
+}
 
 const INSTANCE = Symbol.for('parlajs.core');
 const marker = {};
@@ -219,7 +245,7 @@ g[INSTANCE] = marker;
 /** Rich text is a `string` unless `wrapRich` says otherwise: every part is then text. */
 export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<Node> {
   const { wrapRich, timeZone, escape } = options;
-  const { locales, sourceLocale, fallbacks = {} } = options.catalog;
+  const { locales, sourceLocale, fallbacks = {}, plainDigits = [] } = options.catalog;
   const functions = options.functions as Readonly<Record<string, MessageFunction>> | undefined;
   const markup = options.markup as
     | Readonly<Record<string, (children: unknown) => unknown>>
@@ -229,8 +255,7 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
   const registered = new Map<number, Loadable>();
   let current: Locale = options.locale ?? sourceLocale;
   const listeners = new Set<() => void>();
-  const runtimes = new Map<string, MessageRuntime>();
-  const accessors = new Map<string, Promise<unknown>>();
+  const perLocale = sharedBy(options.catalog, options);
   const settled = new Map<string, unknown>();
   const translations = new Map<string, Promise<object>>();
   const loaded = new Set<number>();
@@ -244,52 +269,31 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
   };
   known(current);
 
-  const runtime = (locale: string): MessageRuntime => {
-    let rt = runtimes.get(locale);
-    if (!rt) {
-      rt = createRuntime(locale, {
+  // Set here, not in `fetchAccessor`, as another instance may have loaded it.
+  const accessor = async (id: number, locale: string): Promise<unknown> => {
+    let shared = perLocale.get(locale);
+    if (!shared) {
+      const rt = createRuntime(locale, {
         wrapRich: wrapRich as WrapRich<unknown> | undefined,
         functions,
         markup,
         fallbacks: fallbacks[locale],
         timeZone,
+        plainDigits: plainDigits.includes(locale),
       });
-      if (escape) {
-        rt = escaping(rt, escape);
-      }
-      runtimes.set(locale, rt);
+      shared = { rt: escape ? escaping(rt, escape) : rt, accessors: new WeakMap() };
+      perLocale.set(locale, shared);
     }
-    return rt;
-  };
-
-  const fetchAccessor = async (id: number, locale: string, key: string): Promise<unknown> => {
     // `adopt` checked every locale, and only adopted objects reach here.
     const loader = registered.get(id)?.load[locale] as Loader;
-    const mod = await loader();
-    const value = mod.default(runtime(locale));
-    settled.set(key, value);
-    return value;
-  };
-
-  // After `set`: a failed download is retried on the next call.
-  const forgetOnFailure = async (promise: Promise<unknown>, key: string): Promise<void> => {
-    try {
-      await promise;
-    } catch {
-      accessors.delete(key);
-    }
-  };
-
-  // oxlint-disable-next-line typescript/promise-function-async -- the promise is cached
-  const accessor = (id: number, locale: string): Promise<unknown> => {
-    const key = `${locale}\u0000${id}`;
-    let promise = accessors.get(key);
+    let promise = shared.accessors.get(loader);
     if (!promise) {
-      promise = fetchAccessor(id, locale, key);
-      accessors.set(key, promise);
-      void forgetOnFailure(promise, key);
+      promise = fetchAccessor(loader, shared);
+      shared.accessors.set(loader, promise);
     }
-    return promise;
+    const value = await promise;
+    settled.set(`${locale}\u0000${id}`, value);
+    return value;
   };
 
   const fetchTranslations = async (
@@ -299,8 +303,11 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
   ): Promise<object> => {
     try {
       const values = await Promise.all(list.map(async ([, id]) => accessor(id, locale)));
-      return Object.fromEntries(list.map(([name], i) => [name, values[i]]));
+      const value = Object.fromEntries(list.map(([name], i) => [name, values[i]]));
+      void Object.assign(translations.get(key) as object, { status: 'fulfilled', value });
+      return value;
     } catch (error) {
+      void Object.assign(translations.get(key) as object, { status: 'rejected', reason: error });
       // Kept a while so React's retry render reads the error instead of loading again.
       setTimeout(() => {
         translations.delete(key);
@@ -343,7 +350,7 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
       byName.set(ns.name, id);
     }
     // Not `toSorted`: Hermes (React Native) lacks it, and the spread is a copy already.
-    return [...byName].sort(([a], [b]) => a.localeCompare(b));
+    return [...byName].sort(([a], [b]) => (a < b ? -1 : 1));
   };
 
   // oxlint-disable-next-line typescript/promise-function-async -- `use()` needs the cached promise itself
@@ -364,7 +371,6 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
         promise = Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
       } else {
         promise = fetchTranslations(list, locale, key);
-        void track(promise);
       }
       translations.set(key, promise);
     }

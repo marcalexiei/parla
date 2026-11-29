@@ -46,8 +46,8 @@ Never `setLocale` on a shared instance: it switches every request at once, so co
 in `it` and `de` both answer in German.
 :::
 
-An instance per request also works, at ~12 µs a request instead of ~2 µs: each runs the chunks'
-factories again, while `Intl` formatters are shared. Node's module cache imports each chunk once.
+An instance per request also works, at ~1 µs: instances of the same catalog and options share what
+they loaded. Define `functions`, `markup` and `escape` once, as they are compared by identity.
 
 ## Time zones
 

@@ -95,6 +95,46 @@ describe(createRuntime, () => {
     expect(() => rt.f('sparkle', 1)).toThrow(/unknown message function :sparkle/);
   });
 
+  it('writes small integers without Intl where its digits are plain', () => {
+    const numbers = vi.spyOn(Intl, 'NumberFormat');
+    onTestFinished(() => {
+      numbers.mockRestore();
+    });
+    const plain = createRuntime('it', { plainDigits: true });
+    for (const n of [0, 7, 999]) {
+      expect([plain.str(n), plain.n(n)]).toStrictEqual([String(n), String(n)]);
+    }
+    expect(numbers).not.toHaveBeenCalled();
+    const expected = new Intl.NumberFormat('it');
+    // `n` takes whatever `Number` does; `str` writes text as it is.
+    for (const n of [-0, -5, 0.5, 1000, 12_345, 1e21, Number.NaN, Infinity, 12n, 12_345n]) {
+      expect([plain.str(n), plain.n(n)]).toStrictEqual([expected.format(n), expected.format(n)]);
+    }
+    expect(plain.n('5')).toBe('5');
+    expect(plain.f('number', 5, { minimumFractionDigits: 1 })).toBe('5,0');
+    const arabic = createRuntime('ar-EG');
+    expect([arabic.str(12), arabic.n(12)]).toStrictEqual(['١٢', '١٢']);
+  });
+
+  it('keeps the plural category of small integers, per type and offset', () => {
+    const select = vi.spyOn(Intl.PluralRules.prototype, 'select');
+    onTestFinished(() => {
+      select.mockRestore();
+    });
+    const fresh = createRuntime('ar', { fallbacks: ['en'] });
+    const rules = new Intl.PluralRules('ar');
+    const counts = [0, 1, 2, 3, 11, 100, 999, 1000, -1, 1.5];
+    const expected = counts.map((n) => rules.select(n));
+    expect(counts.map((n) => fresh.c(n))).toStrictEqual(expected);
+    select.mockClear();
+    expect(counts.map((n) => fresh.c(n))).toStrictEqual(expected);
+    // Only 1000, -1 and 1.5 ask again.
+    expect(select).toHaveBeenCalledTimes(3);
+    const en = createRuntime('en');
+    expect([en.c(2), en.c(2, { select: 'ordinal' })]).toStrictEqual(['other', 'two']);
+    expect([en.c(2, { offset: 1 }), en.c(1, { select: 'exact' })]).toStrictEqual(['one', '']);
+  });
+
   it('picks exact matches over categories, and the last variant when nothing matches', () => {
     const variants = [['1'], ['one'], [null]];
     expect(rt.pick([rt.sn(1)], variants)).toBe(0);

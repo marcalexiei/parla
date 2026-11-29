@@ -90,6 +90,53 @@ function kindOf(fn: Model.FunctionRef | undefined, custom: CustomKinds): ParamKi
   return { kind: 'string' };
 }
 
+interface Selector {
+  numeric: boolean;
+  raw: string;
+  options: string;
+}
+
+function switchOn(value: string, cases: ReadonlyMap<string, string>): string {
+  const body = [...cases].map(([key, code]) => `case ${key}: return ${code};`);
+  return body.length > 0 ? `switch (${value}) { ${body.join(' ')} } ` : '';
+}
+
+/** One selector needs no `pick`: exact numbers first, then the category or text, then the catch-all. */
+function single(
+  { numeric, raw, options }: Selector,
+  variants: ReadonlyArray<{ key: string | null; code: string }>,
+): string {
+  const exact = new Map<string, string>();
+  const named = new Map<string, string>();
+  let rest: string | undefined;
+  for (const { key, code } of variants) {
+    if (key === null) {
+      rest ??= code;
+      continue;
+    }
+    // A letter starts a category, never a number.
+    const isExact = numeric && (key.codePointAt(0) ?? 65) < 65;
+    const cases = isExact ? exact : named;
+    const literal = isExact ? String(Number(key)) : JSON.stringify(key);
+    cases.set(literal, cases.get(literal) ?? code);
+  }
+  // Both formats require a catch-all; without one, `pick` takes the last variant too.
+  rest ??= variants.at(-1)?.code ?? '""';
+  const number = `Number(${raw})`;
+  const value = numeric ? `$.c(${raw}${options})` : `$.s(${raw})`;
+  if (exact.size > 1 || named.size > 1) {
+    return `{ ${switchOn(number, exact)}${switchOn(value, named)}return ${rest}; }`;
+  }
+  let code = rest;
+  for (const [key, matched] of named) {
+    code = `${value} === ${key} ? ${matched} : ${code}`;
+  }
+  for (const [key, matched] of exact) {
+    code = `${number} === ${key} ? ${matched} : ${code}`;
+  }
+  return code;
+}
+
 type CustomKinds = ReadonlyMap<string, FunctionKind>;
 
 class MessageCompiler {
@@ -170,7 +217,11 @@ class MessageCompiler {
     if (!b.fn) {
       return `$.str(${b.raw})`;
     }
-    return `$.f(${JSON.stringify(b.fn.name)}, ${b.raw}${this.options(b.fn)})`;
+    const options = this.options(b.fn);
+    if (b.fn.name === 'number' && !options) {
+      return `$.n(${b.raw})`;
+    }
+    return `$.f(${JSON.stringify(b.fn.name)}, ${b.raw}${options})`;
   }
 
   pattern(pattern: Model.Pattern): { code: string; rich: boolean } {
@@ -224,7 +275,7 @@ class MessageCompiler {
         if (b.param) {
           this.record(b.param, { kind: 'number' });
         }
-        return `$.sn(${b.raw}${this.options(b.fn)})`;
+        return { numeric: true, raw: b.raw, options: this.options(b.fn) };
       }
       if (b.fn.name === 'string') {
         if (b.param) {
@@ -240,12 +291,10 @@ class MessageCompiler {
           }
           this.record(b.param, { kind: 'select', keys: [...keys], open });
         }
-        return `$.ss(${b.raw})`;
+        return { numeric: false, raw: b.raw, options: '' };
       }
       throw new CompileError(`:${b.fn.name} cannot be used as a selector`);
     });
-    const keys = msg.variants.map((v) => v.keys.map((k) => (k.type === '*' ? null : k.value)));
-    const pick = `$.pick([${selectors.join(', ')}], ${this.scope.hoist(JSON.stringify(keys))})`;
     const reads: Array<Set<string>> = [];
     const codes = msg.variants.map((v) => {
       this.reads = new Set();
@@ -254,6 +303,16 @@ class MessageCompiler {
     });
     this.reads = undefined;
     this.branch(msg, reads);
+    const keys = msg.variants.map((v) => v.keys.map((k) => (k.type === '*' ? null : k.value)));
+    const [only] = selectors;
+    if (only && selectors.length === 1) {
+      return single(
+        only,
+        keys.map(([key = null], i) => ({ key, code: codes[i] ?? '""' })),
+      );
+    }
+    const values = selectors.map((s) => `$.${s.numeric ? 'sn' : 'ss'}(${s.raw}${s.options})`);
+    const pick = `$.pick([${values.join(', ')}], ${this.scope.hoist(JSON.stringify(keys))})`;
     // `one`/`other` is the commonest select, and a ternary a fraction of a switch's size.
     if (codes.length === 2) {
       const [first, second] = codes as [string, string];
