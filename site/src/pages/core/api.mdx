@@ -51,7 +51,7 @@ suspending.
 | Export                                                 |                                                                                        |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
 | `matchLocale(requested, supported, fallback)`          | Best supported locale from a preference list                                           |
-| `parseAcceptLanguage(header)`                          | An `Accept-Language` header's tags by weight, for `matchLocale`                        |
+| `parseAcceptLanguage(header)`                          | An `Accept-Language` header's 32 first tags by weight, for `matchLocale`               |
 | `direction(locale)`                                    | `'ltr'` or `'rtl'`, for `<html dir>`                                                   |
 | `Translations<typeof ns>`                              | The type of `t` for those namespaces; `Node` is `string`                               |
 | `Namespace<Name, Kind, L>`                             | A namespace object: `{ name, load }`                                                   |
