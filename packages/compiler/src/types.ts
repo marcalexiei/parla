@@ -144,19 +144,19 @@ interface Leaf {
   readonly rich?: boolean;
 }
 
-interface Tree {
-  [segment: string]: Tree | Leaf;
-}
+// A map, as a key may be `constructor` or `__proto__`.
+// oxlint-disable-next-line typescript/no-empty-object-type -- a type alias cannot refer to itself here
+interface Tree extends Map<string, Tree | Leaf> {}
 
-const isLeaf = (n: Tree[string]): n is Leaf => typeof (n as { leaf?: unknown }).leaf === 'string';
+const isLeaf = (n: Tree | Leaf): n is Leaf => !(n instanceof Map);
 
 /** Whether `node` holds a message with markup (`rich`) or one without. */
-const holds = (node: Tree[string], rich: boolean): boolean =>
-  isLeaf(node) ? Boolean(node.rich) === rich : Object.values(node).some((n) => holds(n, rich));
+const holds = (node: Tree | Leaf, rich: boolean): boolean =>
+  isLeaf(node) ? Boolean(node.rich) === rich : [...node.values()].some((n) => holds(n, rich));
 
 function render(tree: Tree, indent: string): string {
   const lines: Array<string> = [];
-  for (const [key, node] of Object.entries(tree)) {
+  for (const [key, node] of tree) {
     if (isLeaf(node)) {
       if (node.doc !== undefined) {
         lines.push(
@@ -181,19 +181,19 @@ export interface NamespaceTypes {
 }
 
 function treeOf(entries: ReadonlyArray<[path: Array<string>, leaf: Leaf]>): Tree {
-  const tree: Tree = {};
+  const tree: Tree = new Map();
   for (const [path, leaf] of entries) {
     const last = path.at(-1) ?? '';
     let node = tree;
     for (const segment of path.slice(0, -1)) {
-      let child = node[segment];
+      let child = node.get(segment);
       if (!child || isLeaf(child)) {
-        child = {};
-        node[segment] = child;
+        child = new Map();
+        node.set(segment, child);
       }
       node = child;
     }
-    node[last] = leaf;
+    node.set(last, leaf);
   }
   return tree;
 }
@@ -215,24 +215,24 @@ function declare(
   unique: (name: string) => string,
   out: Array<string>,
 ): void {
-  const plain: Tree = {};
-  const rich: Tree = {};
-  for (const [key, node] of Object.entries(tree)) {
+  const plain: Tree = new Map();
+  const rich: Tree = new Map();
+  for (const [key, node] of tree) {
     if (!holds(node, true)) {
-      plain[key] = node;
+      plain.set(key, node);
     } else if (isLeaf(node) || !holds(node, false)) {
-      rich[key] = node;
+      rich.set(key, node);
     } else {
       const group = unique(name.replace(/Messages$/, `${pascal(key)}Messages`));
       declare(node, group, unique, out);
-      rich[key] = { leaf: `: ${group}<Node>` };
+      rich.set(key, { leaf: `: ${group}<Node>` });
     }
   }
   const text = name.replace(/Messages$/, 'Text');
   const body = (members: Tree): string => render(members, '  ');
-  if (Object.keys(rich).length === 0) {
+  if (rich.size === 0) {
     out.push(`export interface ${name} {\n${body(plain)}\n}`);
-  } else if (Object.keys(plain).length === 0) {
+  } else if (plain.size === 0) {
     out.push(`export interface ${name}<Node> {\n${body(rich)}\n}`);
   } else {
     out.push(

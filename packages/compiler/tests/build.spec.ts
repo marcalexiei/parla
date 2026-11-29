@@ -625,6 +625,57 @@ describe('chunks', () => {
   });
 });
 
+describe('keys named as members of Object.prototype', () => {
+  const dir = join(tmp, 'build-test-inherited');
+
+  it('are typed as any other key, and leave the prototype alone', async () => {
+    rmSync(dir, { recursive: true, force: true });
+    put(
+      dir,
+      'parla.config.ts',
+      configModule({
+        locales: ['en'],
+        namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
+      }),
+    );
+    put(dir, 'locales/en/app.json', {
+      constructor: { title: 'Title', terms: 'The <link>terms</link>' },
+      toString: 'Text',
+      '__proto__.planted': 'Planted',
+    });
+    const before = [
+      Object.getOwnPropertyNames(Object),
+      Object.getOwnPropertyNames(Object.prototype),
+    ];
+    await build({ cwd: dir });
+    expect([
+      Object.getOwnPropertyNames(Object),
+      Object.getOwnPropertyNames(Object.prototype),
+    ]).toStrictEqual(before);
+    put(
+      dir,
+      'src/usage.ts',
+      `import { createParla } from '@parlajs/core';
+import { catalog } from './parla/catalog.js';
+import { app } from './parla/namespaces/app.js';
+
+const { app: t } = await createParla({ catalog }).load([app]);
+export const texts: string[] = [
+  t.constructor.title(),
+  t.constructor.terms({ link: (c) => c }),
+  t.toString(),
+  t.__proto__.planted(),
+];
+// @ts-expect-error not in the catalog
+t.constructor.other();
+// @ts-expect-error not in the catalog
+t.__proto__.other();
+`,
+    );
+    expect(typecheck(dir)).toBe('');
+  });
+});
+
 describe('select keys', () => {
   const dir = join(tmp, 'build-test-select');
 
