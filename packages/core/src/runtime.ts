@@ -152,6 +152,9 @@ type Formatter = Intl.NumberFormat | Intl.DateTimeFormat | Select;
 /** Formatters kept per constructor. A catalog's constant options need far fewer. */
 const CACHE_SIZE = 256;
 
+/** The longest key kept, as options bound to params may hold text of any length. */
+const MAX_KEY = 1024;
+
 // Shared by every runtime, as a server's instance per request would build its own; by constructor,
 // so a polyfill installed later gets its own.
 const formats = new WeakMap<object, Map<string, Formatter>>();
@@ -162,6 +165,9 @@ function shared<K extends IntlName, T extends Formatter>(
   make: (ctor: (typeof Intl)[K]) => T,
 ): T {
   const ctor = intl(name);
+  if (key.length > MAX_KEY) {
+    return make(ctor);
+  }
   let cache = formats.get(ctor);
   if (!cache) {
     cache = new Map();
