@@ -567,6 +567,13 @@ describe(parseAcceptLanguage, () => {
     expect(parseAcceptLanguage(undefined)).toStrictEqual([]);
   });
 
+  it('keeps the 32 most wanted tags', () => {
+    const tags = Array.from({ length: 5000 }, (_, i) => `x${i};q=0.5`);
+    const kept = parseAcceptLanguage([...tags, 'it'].join(','));
+    expect(kept).toHaveLength(32);
+    expect(kept.slice(0, 2)).toStrictEqual(['it', 'x0']);
+  });
+
   it('feeds matchLocale', () => {
     const header = 'pt-BR, it-IT;q=0.8, en;q=0.5';
     expect(matchLocale(parseAcceptLanguage(header), ['en', 'it'], 'en')).toBe('it');
