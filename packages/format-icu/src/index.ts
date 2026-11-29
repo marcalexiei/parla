@@ -125,6 +125,27 @@ function normalize(msg: Model.Message): Model.Message {
   };
 }
 
+// The parser's own quoting: what is left of a text has no `{`.
+const QUOTED = /''|'[{}#](?:[^']|'')*'(?!')/gu;
+
+/** Throws on what ICU rejects and the parser takes: a lone `{` as text, a selector with no `other`. */
+function check(tokens: ReadonlyArray<Token>): void {
+  for (const token of tokens) {
+    if (token.type === 'content') {
+      if (token.ctx.text.replaceAll(QUOTED, '').includes('{')) {
+        throw new Error(`ICU "{" opens no argument: write {name}, or '{' for the character`);
+      }
+    } else if ('cases' in token) {
+      if (!token.cases.some((c) => c.key === 'other')) {
+        throw new Error(`ICU ${token.type} of "${token.arg}" has no "other"`);
+      }
+      for (const c of token.cases) {
+        check(c.tokens);
+      }
+    }
+  }
+}
+
 /** `{n}` in a plural of `n` with an offset is a plain number: the converter takes it for `#`. */
 function keepNumbers(tokens: ReadonlyArray<Token>, offset?: string): Array<Token> {
   return tokens.map((token) => {
@@ -152,6 +173,7 @@ export const icu = {
     } catch (error) {
       throw new Error(`ICU ${(error as Error).message}`, { cause: error });
     }
+    check(ast);
     return normalize(mf1ToMessageData(keepNumbers(ast)));
   },
 };

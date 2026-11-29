@@ -125,6 +125,13 @@ describe('ICU, against intl-messageformat', () => {
     }
   });
 
+  it.each(["'{a}' {n}", "'{'", "It''s '{''}' }", "'{{' {n}", 'a } b', "l'{n}'o'"])(
+    '%s quotes as FormatJS does',
+    (source) => {
+      expect(run(icu, { source, params: { n: 5 } })).toBe(formatJs(source, { n: 5 }));
+    },
+  );
+
   // FormatJS differs from ICU on these.
   it('follows ICU where FormatJS does not', () => {
     for (const source of ['{n, number, ::percent scale/100}', '{n, number, ::%x100}']) {
@@ -158,6 +165,14 @@ describe('ICU, against intl-messageformat', () => {
     ['{n, duration}', 'duration'],
     ['{n, spellout}', 'spellout'],
     ['{n, ago, short}', '"ago" takes no style'],
+    ['Hello {{name}}', 'ICU "{" opens no argument: write {name}'],
+    ['{{n, number}}', '"{" opens no argument'],
+    ['Use {}', '"{" opens no argument'],
+    ["It''s {", '"{" opens no argument'],
+    ["'{a}' {", '"{" opens no argument'],
+    ['{n, plural, other {<b>{</b>}}', '"{" opens no argument'],
+    ['{n, plural, one {#}}', 'plural of "n" has no "other"'],
+    ['{n, plural, other {{g, select, a {A}}}}', 'select of "g" has no "other"'],
   ])('rejects %s', (source, message) => {
     expect(() => icu.parse(source)).toThrow(message);
   });

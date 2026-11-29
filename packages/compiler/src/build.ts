@@ -440,7 +440,7 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
       continue;
     }
     const catalogs = new Map<string, Map<string, Entry>>();
-    // A locale, or `locale\0key`, already reported: its missing translations are the same problem.
+    // A locale, or `locale\0key`, already reported: what it lacks is the same problem.
     const reported = new Set<string>();
     for (const locale of config.locales) {
       const read = readCatalog(ns, locale, adapter, (d) => {
@@ -474,7 +474,13 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
         diagnostics.push({ ...d, namespace: ns.name, locale, file: ns.file(locale) });
       };
 
-      for (const key of [...own.keys()].filter((k) => !source.has(k))) {
+      // A source that failed to parse may have the key.
+      const unknown = reported.has(config.sourceLocale)
+        ? []
+        : [...own.keys()].filter(
+            (k) => !source.has(k) && !reported.has(`${config.sourceLocale}\0${k}`),
+          );
+      for (const key of unknown) {
         at({
           level: 'warning',
           code: 'unknown-key',
