@@ -119,8 +119,8 @@ describe(build, () => {
 
   it('lists the locales whose whole fallback chain writes plain digits', async () => {
     const dir = join(tmp, 'build-test', 'digits');
-    // Neither does `Intl` know `zxx`, nor does it take `pt_BR`.
-    const locales = ['en', 'it', 'ar-EG', 'fa', 'fr', 'zxx', 'pt_BR'];
+    // `ar` has latin digits in Node, not in every engine; `Intl` knows no script of `zxx`, nor `pt_BR`.
+    const locales = ['en', 'ru', 'ja', 'ar', 'fa', 'fr', 'de-u-nu-arab', 'zxx', 'pt_BR'];
     put(
       dir,
       'parla.config.ts',
@@ -131,7 +131,7 @@ describe(build, () => {
     }
     await build({ cwd: dir });
     const { catalog } = await imported(dir, 'a');
-    expect(catalog.plainDigits).toStrictEqual(['en', 'it']);
+    expect(catalog.plainDigits).toStrictEqual(['en', 'ru', 'ja']);
   });
 
   it('removes the objects of a namespace since removed', async () => {
