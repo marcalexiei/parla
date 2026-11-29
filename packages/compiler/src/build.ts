@@ -130,12 +130,19 @@ function emitFactory(tree: ChunkTree): string {
     : `(($) => {\n${statements.join('\n')}\nreturn ${root};\n})`;
 }
 
+/** Groups in groups past this would overflow the stack, here or in what reads the output. */
+const MAX_DEPTH = 100;
+
 function flatten(
   value: unknown,
   prefix: string,
   out: Map<string, string>,
   report: (key: string, msg: string) => void,
 ): void {
+  if (prefix.split('.').length > MAX_DEPTH) {
+    report(prefix, `more than ${MAX_DEPTH} levels of keys`);
+    return;
+  }
   if (typeof value === 'string') {
     out.set(prefix, value);
     return;

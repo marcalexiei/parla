@@ -159,9 +159,13 @@ function render(tree: Tree, indent: string): string {
   for (const [key, node] of tree) {
     if (isLeaf(node)) {
       if (node.doc !== undefined) {
-        lines.push(
-          `${indent}/** ${node.doc.replaceAll('*/', String.raw`*\/`).replaceAll(/\s*\n\s*/g, ' ')} */`,
-        );
+        // Not `/\s*\n\s*/g`, quadratic in a run of spaces.
+        const doc = node.doc.split('\n').map((line) => line.trim());
+        const text = doc
+          .filter(Boolean)
+          .join(' ')
+          .replaceAll('*/', String.raw`*\/`);
+        lines.push(`${indent}/** ${text} */`);
       }
       lines.push(`${indent}${prop(key)}${node.leaf};`);
     } else {

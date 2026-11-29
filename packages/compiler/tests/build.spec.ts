@@ -1236,6 +1236,37 @@ describe(formatDiagnostics, () => {
   });
 });
 
+describe('catalogs no one writes by hand', () => {
+  const dir = join(tmp, 'build-test-limits');
+
+  async function buildOf(catalog: object): Promise<Array<string>> {
+    rmSync(dir, { recursive: true, force: true });
+    const namespaces = { app: { format: 'icu', path: 'locales/{locale}/app.json' } };
+    put(dir, 'parla.config.ts', configModule({ locales: ['en'], namespaces }));
+    put(dir, 'locales/en/app.json', catalog);
+    const { diagnostics } = await build({ cwd: dir });
+    return diagnostics.map((d) => `${d.code}:${d.key?.split('.').length}:${d.message}`);
+  }
+
+  it('fails groups nested too deep, and dotted keys', async () => {
+    const path = `${'a.'.repeat(99)}a`;
+    let nested: object = { a: 'x' };
+    for (let i = 0; i < 2000; i += 1) {
+      nested = { a: nested };
+    }
+    const tooDeep = ['invalid-resource:101:more than 100 levels of keys'];
+    await expect(buildOf(nested)).resolves.toStrictEqual(tooDeep);
+    await expect(buildOf({ [`${path}.a`]: 'x' })).resolves.toStrictEqual(tooDeep);
+    await expect(buildOf({ [path]: 'x' })).resolves.toStrictEqual([]);
+  });
+
+  it('reads a long run of spaces in linear time', async () => {
+    await expect(buildOf({ a: `a${' '.repeat(200_000)}b` })).resolves.toStrictEqual([]);
+    const types = readFileSync(join(dir, 'src/parla/namespaces/app.d.ts'), 'utf8');
+    expect(types.length).toBeGreaterThan(200_000);
+  });
+});
+
 describe(formatDiagnostic, () => {
   it('writes one line, without control characters', () => {
     const key = 'a\n::error::x\u001B[2J\u009B';
