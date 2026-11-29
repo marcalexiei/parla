@@ -205,11 +205,20 @@ class MessageCompiler {
     }
     const parts = entries.map(
       ([k, v]) =>
-        `${JSON.stringify(k)}: ${v.type === 'literal' ? literalValue(v.value) : this.resolve(v.name).raw}`,
+        `${JSON.stringify(k)}: ${v.type === 'literal' ? literalValue(v.value) : this.variable(v)}`,
     );
     const code = `{ ${parts.join(', ')} }`;
     const constant = entries.every(([, v]) => v.type === 'literal');
     return `, ${constant ? this.scope.hoist(code) : code}`;
+  }
+
+  /** An option's variable, which the call then needs as it does any placeholder. */
+  private variable({ name }: Model.VariableRef): string {
+    const { raw, param } = this.resolve(name);
+    if (param) {
+      this.record(param, { kind: 'any' });
+    }
+    return raw;
   }
 
   private resolved(fn: Model.FunctionRef): Model.Options {

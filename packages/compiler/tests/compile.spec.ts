@@ -277,6 +277,16 @@ describe('MF2', () => {
     expect(run('mf2', '{$n :integer}', { n: 2.7 })).toBe('3');
   });
 
+  it('types the params options read', () => {
+    expect(compile('mf2', '{$n :currency currency=$c}').sig).toBe(
+      compile('mf2', '{$n :number} {$c}').sig,
+    );
+    const local = '.local $d = {$digits :number}\n{{{$n :number minimumFractionDigits=$d}}}';
+    expect(compile('mf2', local).info.params.has('digits')).toBe(true);
+    const branch = '.input {$k :string}\n.match $k\na {{{$n :currency currency=$c}}}\n* {{x}}';
+    expect(compile('mf2', branch).sig).toContain('{ c: string | number; k: "a"; n: number }');
+  });
+
   it('writes numeric options a module can parse', () => {
     const scope = new ModuleScope();
     compileMessage(mf2.parse('{$n :number minimumIntegerDigits=02}'), { scope });

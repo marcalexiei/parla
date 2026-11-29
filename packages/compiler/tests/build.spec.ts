@@ -1164,8 +1164,8 @@ describe('a translation against its source', () => {
       plain: 'Ciao {name}',
       part: 'Parte {part}',
     });
-    put(dir, 'locales/en/mf.json', { x: '{$x :nope}' });
-    put(dir, 'locales/it/mf.json', { x: '{$x}' });
+    put(dir, 'locales/en/mf.json', { x: '{$x :nope}', price: '{$n :currency currency=EUR}' });
+    put(dir, 'locales/it/mf.json', { x: '{$x}', price: '{$n :currency currency=$c}' });
     const { diagnostics } = await build({ cwd: dir, write: false });
     expect(
       diagnostics.map((d) => `${d.code}:${d.namespace}:${d.locale}:${d.key}:${d.message}`),
@@ -1177,6 +1177,7 @@ describe('a translation against its source', () => {
       'param-mismatch:app:it:part:needs $part when $kind is another value, but the source does not',
       // the source's error only: there is nothing to compare the translation with
       expect.stringMatching(/^invalid-syntax:mf:en:x:/),
+      'param-mismatch:mf:it:price:uses $c, which the source message does not have',
     ]);
   });
 });
