@@ -46,6 +46,9 @@ function inUtc(): void {
 
 const dated = (source: string): unknown => run(mf2, { source, params: { d } });
 
+const times = (count: number, part: (n: number) => string): string =>
+  Array.from({ length: count }, (_, n) => part(n)).join('');
+
 describe('ICU, against intl-messageformat', () => {
   it.each([
     '{d, date, medium}',
@@ -175,6 +178,27 @@ describe('ICU, against intl-messageformat', () => {
     ['{n, plural, other {{g, select, a {A}}}}', 'select of "g" has no "other"'],
   ])('rejects %s', (source, message) => {
     expect(() => icu.parse(source)).toThrow(message);
+  });
+
+  const ARABIC = 'zero {a} one {b} two {c} few {d} many {e} other {f}';
+
+  it.each([
+    ['beside each other', times(14, (n) => `{n${n}, plural, one {a} other {b}}`)],
+    [
+      'in each other',
+      `${times(14, (n) => `{n${n}, plural, one {a} other {`)}b${times(14, () => '}}')}`,
+    ],
+    ['of selects', times(5, (n) => `{n${n}, select, ${times(7, (k) => `k${k} {a} `)}other {b}}`)],
+  ])('rejects over 10,000 variants of selectors %s', (_, source) => {
+    expect(() => icu.parse(source)).toThrow('over 10000 variants: split the message');
+  });
+
+  it.each([
+    [7776, times(5, (n) => `{n${n}, plural, ${ARABIC}}`)],
+    [6, times(40, () => `{n, plural, ${ARABIC}}`)],
+    [300, `{n, select, ${times(299, (k) => `k${k} {a} `)}other {b}}`],
+  ])('takes %i variants', (variants, source) => {
+    expect(icu.parse(source)).toMatchObject({ variants: { length: variants } });
   });
 });
 

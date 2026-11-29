@@ -30,6 +30,9 @@ sets `format: 'icu'`.
 As in ICU, a `{` that opens no argument, such as i18next's `{{name}}`, and a plural or select with no
 `other` fail the build: `'{'` writes the character.
 
+Plurals and selects of different arguments multiply: a message of more than 10,000 variants fails
+the build.
+
 A style `Intl` cannot honour, such as `duration`, `::permille` or `yyyy-MM-dd`, fails the build.
 
 | Differs from FormatJS           | Parla, as ICU            | FormatJS            |
