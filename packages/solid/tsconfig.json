@@ -1,0 +1,9 @@
+{
+  "extends": ["../../tsconfig.base.json"],
+  "include": ["src", "tests", "vitest.config.ts"],
+  "compilerOptions": {
+    "types": ["node"],
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web"
+  }
+}

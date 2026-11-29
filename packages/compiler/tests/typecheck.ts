@@ -25,6 +25,12 @@ export function typecheck(
       paths: {
         '@parlajs/core': [join(repo, 'packages/core/src/index.ts')],
         '@parlajs/react': [join(repo, 'packages/react/src/index.ts')],
+        '@parlajs/solid': [join(repo, 'packages/solid/src/index.ts')],
+        '@parlajs/svelte': [join(repo, 'packages/svelte/src/index.ts')],
+        '@parlajs/vue': [join(repo, 'packages/vue/src/index.ts')],
+        svelte: [join(repo, 'packages/svelte/node_modules/svelte/types/index.d.ts')],
+        vue: [join(repo, 'packages/vue/node_modules/vue/dist/vue.d.mts')],
+        'solid-js': [join(repo, 'packages/solid/node_modules/solid-js/types/index.d.ts')],
         react: [join(repo, 'packages/react/node_modules/@types/react/index.d.ts')],
       },
     },

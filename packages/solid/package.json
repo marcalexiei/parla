@@ -1,0 +1,50 @@
+{
+  "name": "@parlajs/solid",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Solid adapter for Parla (prototype).",
+  "license": "MIT",
+  "author": {
+    "name": "Marco Pasqualetti",
+    "url": "https://github.com/marcalexiei"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marcalexiei/parla.git",
+    "directory": "packages/solid"
+  },
+  "files": [
+    "build",
+    "src",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "@parlajs/source": "./src/index.ts",
+      "default": "./build/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint:publish": "attw --pack . --profile esm-only && publint --strict",
+    "test": "vitest",
+    "typecheck": "tsc -p tsconfig.typecheck.json"
+  },
+  "dependencies": {
+    "@parlajs/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "2.0.4",
+    "happy-dom": "catalog:default",
+    "solid-js": "2.0.4",
+    "vitest": "catalog:default"
+  },
+  "peerDependencies": {
+    "solid-js": ">=2"
+  },
+  "engines": {
+    "node": "^24 || >=26"
+  }
+}
