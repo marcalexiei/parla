@@ -10,14 +10,22 @@ Parla, i18next (with and without i18next-icu), react-intl, Lingui and Paraglide.
 as its docs say to ship it, in a production build. The README has the latest numbers; `results/` has
 a folder per run.
 
-| Measure      | Parla                                                                         |
-| ------------ | ----------------------------------------------------------------------------- |
-| Runtime size | Smallest with React; Paraglide's per-locale build, with no binding, halves it |
-| One chunk    | Like the others' catalogs; Paraglide's messages are smaller                   |
-| Type-check   | Near a plain string; i18next and react-intl cost far more                     |
-| Formatting   | Level with Paraglide, far ahead on plurals up to 999 and of the others        |
-| Heap         | Second to Lingui                                                              |
-| Cold start   | Fastest after a process's first, as on a server; Paraglide has none           |
+From the run of 2026-11-29 on an Apple M3, Parla `2e6191c`. A start is a fresh process that imports
+the library, loads the messages and formats three. A cold start creates another instance in the same
+process, as a server does.
+
+| Against                      | Parla is ahead on                                                                                    | Level                              | Behind on                                                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| i18next, with or without ICU | Runtime, types, heap; formatting 88–239×, 5–7× for plurals from 1,000; cold start 22–26×; start 2–9× | Chunk                              | Start counting 1,234, without ICU (9.5 against 3.2 ms)                                                               |
+| react-intl                   | Runtime, types, heap; formatting 5–208×; cold start 3.6×; start 9×, 1.5× counting 1,234              | Chunk                              | Nothing measured                                                                                                     |
+| Lingui                       | Runtime; formatting 12–99×, 3× for plurals from 1,000; cold start 2.3×; start 6×                     | Types, chunk, start counting 1,234 | Heap (227 against 172 kB), first load (0.83 against 0.27 ms)                                                         |
+| Paraglide                    | Heap (227 against 284 kB); plurals 43×, 1.3× from 1,000                                              | Types, plain text, interpolation   | Runtime (3.2 against 1.6 kB), chunk (1.2 against 0.8 kB), start (1.5 against 1.2 ms; 9.5 against 1.3 counting 1,234) |
+
+- **Formatting speed rarely shows in an app**: 200 plurals take 2 µs, 0.1 ms with Paraglide.
+- **The start does**: a first `Intl.NumberFormat` costs about 8 ms. Parla skips it for integers from 0 to
+  999, in scripts without digits of their own. i18next and Paraglide skip it by printing `1234`, not
+  `1,234`.
+- **Paraglide's build has one locale** and no React binding; it reloads the page to switch.
 
 What each library types: [Why Parla](/why#what-each-library-has-and-lacks).
 
