@@ -1236,6 +1236,15 @@ describe(formatDiagnostics, () => {
   });
 });
 
+describe(formatDiagnostic, () => {
+  it('writes one line, without control characters', () => {
+    const key = 'a\n::error::x\u001B[2J\u009B';
+    expect(formatDiagnostic({ level: 'error', code: 'invalid-syntax', key, message: 'm\r' })).toBe(
+      String.raw`error   [invalid-syntax] a\u000a::error::x\u001b[2J\u009b: m\u000d`,
+    );
+  });
+});
+
 describe('files the build did not write', () => {
   const dir = join(tmp, 'build-test-foreign');
   const out = join(dir, 'src');
