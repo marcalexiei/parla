@@ -37,6 +37,25 @@ describe(loadConfig, () => {
     );
   });
 
+  it.each([
+    ['src', 'src/messages/{locale}/app.json'],
+    ['.', '..locales/{locale}/app.json'],
+    ['src/parla', '{locale}/../src/parla/{locale}.json'],
+  ])('rejects the outDir %j over the catalogs %j', async (outDir, path) => {
+    await expect(
+      configWith({ outDir, namespaces: { app: { format: 'icu', path } } }),
+    ).rejects.toThrow('Namespace "app" has its catalogs in outDir');
+  });
+
+  it.each(['src/parla-locales/{locale}.json', '../{locale}.json'])(
+    'accepts the catalogs %j beside outDir',
+    async (path) => {
+      await expect(
+        configWith({ namespaces: { app: { format: 'icu', path } } }),
+      ).resolves.toBeDefined();
+    },
+  );
+
   it('reads TypeScript, and an edit on the next load', async () => {
     await configWith({ locales: ['en'] });
     writeFileSync(

@@ -1,5 +1,6 @@
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -320,12 +321,28 @@ function writeIfChanged(file: string, content: string, written: Array<string>): 
   written.push(file);
 }
 
-/** Removes the files in `dir` that this build did not generate. */
+/** Not a symlink: it leads out of `outDir`. */
+const isFolder = (dir: string): boolean =>
+  lstatSync(dir, { throwIfNoEntry: false })?.isDirectory() ?? false;
+
+function isGenerated(file: string): boolean {
+  try {
+    return readFileSync(file, 'utf8').startsWith(HEADER);
+  } catch {
+    // a parallel build removed it first
+    return false;
+  }
+}
+
+/** Removes the files in `dir` that an earlier build generated and this one did not. */
 function removeStale(dir: string, rel: string, kept: ReadonlyMap<string, string>): void {
-  for (const file of existsSync(dir) ? readdirSync(dir) : []) {
-    // a dotted file is another build's write in progress; a parallel build may remove first
-    if (!file.startsWith('.') && !kept.has(join(rel, file))) {
-      rmSync(join(dir, file), { force: true });
+  for (const entry of isFolder(dir) ? readdirSync(dir, { withFileTypes: true }) : []) {
+    const file = join(dir, entry.name);
+    // a dotted file is another build's write in progress
+    const isStale =
+      entry.isFile() && !entry.name.startsWith('.') && !kept.has(join(rel, entry.name));
+    if (isStale && isGenerated(file)) {
+      rmSync(file, { force: true });
     }
   }
 }
@@ -577,7 +594,7 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
     }
     removeStale(join(out, 'namespaces'), 'namespaces', files);
     const messagesDir = join(out, 'messages');
-    for (const locale of existsSync(messagesDir) ? readdirSync(messagesDir) : []) {
+    for (const locale of isFolder(messagesDir) ? readdirSync(messagesDir) : []) {
       removeStale(join(messagesDir, locale), join('messages', locale), files);
     }
   }

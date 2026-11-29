@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { icu } from '@parlajs/format-icu';
@@ -136,6 +136,11 @@ const NAMESPACE_NAME = /^[\w-]+(?:\.[\w-]+)*$/;
 /** A BCP 47-like tag: `en`, `pt-BR`, `zh-Hant-TW`. */
 const LOCALE_TAG = /^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$/;
 
+function isInside(dir: string, file: string): boolean {
+  const path = relative(dir, file);
+  return path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+}
+
 export async function loadConfig(cwd: string, configFile?: string): Promise<ResolvedConfig> {
   const file = resolve(cwd, configFile ?? CONFIG_FILE);
   if (!configFile && !existsSync(file)) {
@@ -154,6 +159,7 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
     throw new ConfigError(`sourceLocale "${sourceLocale}" is not in locales`);
   }
 
+  const outDir = resolve(root, config.outDir ?? 'src/parla');
   const namespaces: Array<ResolvedNamespace> = [];
   const watchFiles = [file];
   for (const [name, ns] of Object.entries(config.namespaces ?? {})) {
@@ -170,8 +176,14 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
       format: ns.format,
       file: (locale) => resolve(root, ns.path.replaceAll('{locale}', locale)),
     };
+    const files = locales.map((l) => resolved.file(l));
+    if (files.some((f) => isInside(outDir, f))) {
+      throw new ConfigError(
+        `Namespace "${name}" has its catalogs in outDir, which holds generated files only: move one of them`,
+      );
+    }
     namespaces.push(resolved);
-    watchFiles.push(...locales.map((l) => resolved.file(l)));
+    watchFiles.push(...files);
   }
 
   return {
@@ -180,7 +192,7 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
     locales,
     sourceLocale,
     fallbacks: config.fallbacks ?? {},
-    outDir: resolve(root, config.outDir ?? 'src/parla'),
+    outDir,
     runtime: config.runtime ?? detectRuntime(root),
     functions: checkFunctions(config.functions ?? {}),
     markup: config.markup ?? [],
