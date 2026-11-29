@@ -8,6 +8,7 @@ import type {
   MessageRuntime,
   Namespace,
   NamespaceKind,
+  Parla,
 } from '../src/index.ts';
 
 interface Common {
@@ -77,6 +78,58 @@ describe(createParla, () => {
     });
     const t = await parla.load([amount]);
     expect((t['amount'] as { n: () => string }).n()).toBe('12.345,5');
+  });
+
+  it("skips Intl for small integers in the catalog's plainDigits locales", async () => {
+    const small: Namespace<string, NamespaceKind, 'en' | 'ar-EG'> = {
+      name: 'small',
+      load: {
+        en: async () => Promise.resolve({ default: (rt) => ({ n: (): string => rt.n(7) }) }),
+        'ar-EG': async () => Promise.resolve({ default: (rt) => ({ n: (): string => rt.n(7) }) }),
+      },
+    };
+    const digits = { locales: ['en', 'ar-EG'], sourceLocale: 'en', plainDigits: ['en'] };
+    const n = async (locale: string): Promise<string> => {
+      const t = await createParla({ catalog: digits, locale }).load([small]);
+      return (t['small'] as { n: () => string }).n();
+    };
+    await expect(n('ar-EG')).resolves.toBe('٧');
+    const numbers = vi.spyOn(Intl, 'NumberFormat');
+    onTestFinished(() => {
+      numbers.mockRestore();
+    });
+    await expect(n('en')).resolves.toBe('7');
+    expect(numbers).not.toHaveBeenCalled();
+  });
+
+  it('shares what it loaded with the instances of the same options only', async () => {
+    const own: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+    const factories: Array<string> = [];
+    const once: Loader = async () =>
+      Promise.resolve({
+        default: (rt: MessageRuntime): object => {
+          factories.push(rt.locale);
+          return { hi: (): string => rt.n(1) };
+        },
+      });
+    // One loader for two locales: each still gets its own runtime.
+    const ns = { name: 'once', load: { en: once, it: once } };
+    const options: { catalog: Catalog; timeZone?: string } = { catalog: own };
+    const hi = async (parla: Parla): Promise<{ hi: () => string }> => {
+      const t = await parla.load([ns]);
+      return t['once'] as unknown as { hi: () => string };
+    };
+    const first = await hi(createParla(options));
+    const again = createParla({ ...options });
+    expect(again.loaded([ns])).toBeUndefined();
+    await expect(hi(again)).resolves.toBe(first);
+    await again.setLocale('it');
+    expect(factories).toStrictEqual(['en', 'it']);
+    // The same object, changed since.
+    options.timeZone = 'Europe/Rome';
+    await expect(hi(createParla(options))).resolves.not.toBe(first);
+    const escaped = await hi(createParla({ catalog: own, escape: (text) => `[${text}]` }));
+    expect(escaped.hi()).toBe('[1]');
   });
 
   it('loads each namespace once and returns messages keyed by name', async () => {
@@ -301,6 +354,26 @@ describe(createParla, () => {
     const t = await second;
     expect(second).toMatchObject({ status: 'fulfilled', value: t });
     expect(attempts).toBe(2);
+  });
+
+  it('retries a loader that throws at once, as one that rejects', async () => {
+    let attempts = 0;
+    const eager = {
+      name: 'eager',
+      load: {
+        // oxlint-disable-next-line typescript/promise-function-async -- it throws instead of rejecting
+        en: (): Promise<MessageModule> => {
+          attempts += 1;
+          if (attempts === 1) {
+            throw new Error('offline');
+          }
+          return Promise.resolve(chunk({ ok: 'yes' }));
+        },
+        it: async (): Promise<MessageModule> => Promise.resolve(chunk({ ok: 'sì' })),
+      },
+    };
+    await expect(createParla({ catalog }).load([eager])).rejects.toThrow('offline');
+    await expect(createParla({ catalog }).load([eager])).resolves.toHaveProperty('eager');
   });
 
   it('reads loaded namespaces without downloading, as load would return them', async () => {

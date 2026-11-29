@@ -283,6 +283,22 @@ function removeStale(dir: string, rel: string, kept: ReadonlyMap<string, string>
   }
 }
 
+/** Whether `Intl` writes 0 to 999 as JavaScript does: asking it in a browser costs what this saves. */
+function hasPlainDigits(locale: string): boolean {
+  try {
+    const numbers = new Intl.NumberFormat(locale);
+    // Without the locale's data, `Intl` answers for the host's.
+    const known = Intl.NumberFormat.supportedLocalesOf(locale).length > 0;
+    return (
+      known &&
+      Array.from({ length: 1000 }, (_, n) => n).every((n) => numbers.format(n) === String(n))
+    );
+  } catch {
+    // `pt_BR`, which `Intl` rejects.
+    return false;
+  }
+}
+
 const localeType = (config: ResolvedConfig): string =>
   config.locales.map((l) => JSON.stringify(l)).join(' | ');
 
@@ -471,7 +487,7 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
     ].join('');
     files.set(
       'catalog.js',
-      `${HEADER}export const catalog = {\n  locales: ${JSON.stringify(config.locales)},\n  sourceLocale: ${JSON.stringify(config.sourceLocale)},\n  fallbacks: ${JSON.stringify(Object.fromEntries(config.locales.map((l) => [l, fallbackChain(config, l)])))},\n};\n`,
+      `${HEADER}export const catalog = {\n  locales: ${JSON.stringify(config.locales)},\n  sourceLocale: ${JSON.stringify(config.sourceLocale)},\n  fallbacks: ${JSON.stringify(Object.fromEntries(config.locales.map((l) => [l, fallbackChain(config, l)])))},\n  plainDigits: ${JSON.stringify(config.locales.filter((l) => [l, ...fallbackChain(config, l)].every((tag) => hasPlainDigits(tag))))},\n};\n`,
     );
     files.set(
       'catalog.d.ts',

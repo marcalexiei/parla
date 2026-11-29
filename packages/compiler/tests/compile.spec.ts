@@ -37,6 +37,37 @@ function run(
   return compile(format, source).fn(params, createRuntime(locale));
 }
 
+const body = (source: string): string =>
+  compileMessage(icu.parse(source), new ModuleScope(), {}).body;
+
+/** A select on `$x :number`, which a custom format may build without MF2's checks. */
+const selectOf = (keys: Array<string>): Model.SelectMessage => ({
+  type: 'select',
+  declarations: [
+    {
+      type: 'input',
+      name: 'x',
+      value: {
+        type: 'expression',
+        arg: { type: 'variable', name: 'x' },
+        functionRef: { type: 'function', name: 'number' },
+      },
+    },
+  ],
+  selectors: [{ type: 'variable', name: 'x' }],
+  variants: keys.map((value, i) => ({
+    keys: [value === '*' ? { type: '*' } : { type: 'literal', value }],
+    value: [`${value}${i}`],
+  })),
+});
+
+const pick = (keys: Array<string>, x: number): unknown => {
+  const { body: code } = compileMessage(selectOf(keys), new ModuleScope(), {});
+  // oxlint-disable-next-line no-new-func, typescript/no-implied-eval -- evaluates the generated chunk code
+  const fn = new Function('p', '$', code.startsWith('{') ? code : `return ${code}`) as Message;
+  return fn({ x }, createRuntime('en'));
+};
+
 describe('ICU', () => {
   it('interpolates', () => {
     expect(run('icu', 'Hello {name}!', { name: 'Ada' })).toBe('Hello Ada!');
@@ -54,6 +85,34 @@ describe('ICU', () => {
     expect(
       run('icu', '{count, plural, one {# articolo} other {# articoli}}', { count: 3 }, 'it'),
     ).toBe('3 articoli');
+  });
+
+  it('selects by one selector without pick, the first of equal keys', () => {
+    const rt = createRuntime('ar');
+    const plural = '{n, plural, =0 {none} =2 {pair} one {single} few {some} other {many}}';
+    expect(body(plural)).not.toContain('pick');
+    expect([0, 1, 2, 3, 11].map((n) => compile('icu', plural).fn({ n }, rt))).toStrictEqual([
+      'none',
+      'single',
+      'pair',
+      'some',
+      'many',
+    ]);
+    // An exact key and a category: a ternary, the exact key first wherever it is written.
+    const late = '{n, plural, one {single} =1 {exact} other {many}}';
+    expect(body(late)).not.toContain('switch');
+    expect([1, 5].map((n) => run('icu', late, { n }))).toStrictEqual(['exact', 'many']);
+    const strings = '{g, select, 1 {one} male {He} other {They}}';
+    // Text, so `1.0` is not `1`.
+    expect(['1', '1.0', 'male'].map((g) => run('icu', strings, { g }))).toStrictEqual([
+      'one',
+      'They',
+      'He',
+    ]);
+    expect(pick(['*', 'one', 'one', '1', '01', '*'], 1)).toBe('13');
+    expect(pick(['*', 'one', 'one', '*'], 1)).toBe('one1');
+    expect(pick(['*', 'one', '*'], 2)).toBe('*0');
+    expect(pick(['one', '3'], 7)).toBe('31');
   });
 
   it('supports offset plurals', () => {

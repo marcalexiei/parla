@@ -117,6 +117,23 @@ describe(build, () => {
     expect(readFileSync(join(out, 'catalog.d.ts'), 'utf8')).not.toContain('Checkout');
   });
 
+  it('lists the locales whose whole fallback chain writes plain digits', async () => {
+    const dir = join(tmp, 'build-test', 'digits');
+    // Neither does `Intl` know `zxx`, nor does it take `pt_BR`.
+    const locales = ['en', 'it', 'ar-EG', 'fa', 'fr', 'zxx', 'pt_BR'];
+    put(
+      dir,
+      'parla.config.ts',
+      `export default { locales: ${JSON.stringify(locales)}, sourceLocale: 'en', fallbacks: { fr: ['fa'] }, namespaces: { a: { format: 'icu', path: '{locale}.json' } } };`,
+    );
+    for (const locale of locales) {
+      put(dir, `${locale}.json`, { hi: 'Hi' });
+    }
+    await build({ cwd: dir });
+    const { catalog } = await imported(dir, 'a');
+    expect(catalog.plainDigits).toStrictEqual(['en', 'it']);
+  });
+
   it('removes the objects of a namespace since removed', async () => {
     const out = join(app, 'src/parla/namespaces');
     writeFileSync(join(out, 'removed.js'), 'a namespace since removed');

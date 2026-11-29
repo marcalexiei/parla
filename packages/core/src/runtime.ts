@@ -8,6 +8,12 @@ export interface MessageRuntime {
   readonly str: (value: unknown) => string;
   /** Formats `value` with a message function (`number`, `date`, …). */
   readonly f: (name: string, value: unknown, options?: Record<string, unknown>) => string;
+  /** `f('number', value)`, the commonest. */
+  readonly n: (value: unknown) => string;
+  /** The plural category a message's only selector picks by. */
+  readonly c: (value: unknown, options?: Record<string, unknown>) => string;
+  /** The text a message's only selector picks by. */
+  readonly s: (value: unknown) => string;
   /** Numeric selector. */
   readonly sn: (value: unknown, options?: Record<string, unknown>) => SelectorValue;
   /** String selector. */
@@ -52,6 +58,8 @@ export interface RuntimeOptions {
   readonly fallbacks?: ReadonlyArray<string> | undefined;
   /** Dates' zone unless a message sets its own; the host's when omitted. */
   readonly timeZone?: string | undefined;
+  /** Whether `Intl` writes 0 to 999 as JavaScript does in this locale and its fallbacks. */
+  readonly plainDigits?: boolean | undefined;
 }
 
 const NUMBER_FNS = new Set(['number', 'integer', 'currency', 'percent', 'unit']);
@@ -198,7 +206,8 @@ function intl<K extends IntlName>(name: K): (typeof Intl)[K] {
   return ctor;
 }
 
-type Formatter = Intl.NumberFormat | Intl.DateTimeFormat | Intl.PluralRules;
+type Select = (n: number) => string;
+type Formatter = Intl.NumberFormat | Intl.DateTimeFormat | Select;
 
 /** Formatters kept per constructor. A catalog's constant options need far fewer. */
 const CACHE_SIZE = 256;
@@ -230,11 +239,28 @@ function shared<K extends IntlName, T extends Formatter>(
   return hit;
 }
 
+// The first `NumberFormat` of a page costs ~8 ms, and each call 10 times this.
+const isSmall = (value: unknown): value is number =>
+  // `1 / value` tells -0, which `Intl` writes as "-0".
+  typeof value === 'number' && value < 1000 && value % 1 === 0 && 1 / value > 0;
+
+// `select` costs 20 times a lookup, and the categories of 0 to 999 are few enough to keep.
+function selecting(rules: Intl.PluralRules): Select {
+  const small: Array<string> = [];
+  return (n) => (isSmall(n) ? (small[n] ??= rules.select(n)) : rules.select(n));
+}
+
 const asParts: WrapRich<unknown> = (parts) => parts;
 
 export function createRuntime(
   locale: string,
-  { wrapRich = asParts, fallbacks = [], timeZone, ...extensions }: RuntimeOptions = {},
+  {
+    wrapRich = asParts,
+    fallbacks = [],
+    timeZone,
+    plainDigits = false,
+    ...extensions
+  }: RuntimeOptions = {},
 ): MessageRuntime {
   const tags = [locale, ...fallbacks];
   const zone: Intl.DateTimeFormatOptions = timeZone === undefined ? {} : { timeZone };
@@ -244,7 +270,7 @@ export function createRuntime(
   // Per runtime too: the shared cache's key costs more than `str`'s formatting around it.
   let plain: Intl.NumberFormat | undefined;
   let plainDate: Intl.DateTimeFormat | undefined;
-  const rules: Partial<Record<Intl.PluralRuleType, Intl.PluralRules>> = {};
+  const rules: Partial<Record<Intl.PluralRuleType, Select>> = {};
 
   // Hoisted constant options and `NO_OPTIONS` are one object each: found by identity, no key built.
   const byOptions = new WeakMap<object, Map<string, Intl.NumberFormat | Intl.DateTimeFormat>>();
@@ -270,6 +296,9 @@ export function createRuntime(
   const rt: MessageRuntime = {
     locale,
     str(value) {
+      if (plainDigits && isSmall(value)) {
+        return String(value);
+      }
       if (typeof value === 'number' || typeof value === 'bigint') {
         plain ??= shared('NumberFormat', `${scope}number{}`, (NF) => new NF(tags));
         if (typeof value === 'number') {
@@ -315,19 +344,21 @@ export function createRuntime(
       }
       throw new Error(`[parla] unknown message function :${name}`);
     },
-    sn(value, options = NO_OPTIONS) {
-      const n = Number(value);
+    n: (value) => (plainDigits && isSmall(value) ? String(value) : rt.f('number', value)),
+    c(value, options = NO_OPTIONS) {
       if (options['select'] === 'exact') {
-        return { n, cat: '' };
+        return '';
       }
       const type = options['select'] === 'ordinal' ? 'ordinal' : 'cardinal';
-      let pr = rules[type];
-      if (!pr) {
-        pr = shared('PluralRules', scope + type, (PR) => new PR(tags, { type }));
-        rules[type] = pr;
+      let select = rules[type];
+      if (!select) {
+        select = shared('PluralRules', scope + type, (PR) => selecting(new PR(tags, { type })));
+        rules[type] = select;
       }
-      return { n, cat: pr.select(n - Number(options['offset'] ?? 0)) };
+      return select(Number(value) - Number(options['offset'] ?? 0));
     },
+    s: text,
+    sn: (value, options) => ({ n: Number(value), cat: rt.c(value, options) }),
     ss(value) {
       return { s: text(value) };
     },
