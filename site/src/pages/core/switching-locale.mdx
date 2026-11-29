@@ -24,6 +24,19 @@ old text stays until then: no flash. Live, through the [React adapter](/adapters
 | Two calls in a row: the last one wins                               |
 | Namespaces first loaded during the switch are loaded for `next` too |
 
+## `<html lang dir>`
+
+```ts
+import { direction } from '@parlajs/core';
+
+const sync = () => {
+  document.documentElement.lang = parla.locale;
+  document.documentElement.dir = direction(parla.locale);
+};
+sync();
+parla.subscribe(sync);
+```
+
 ## The first locale
 
 `matchLocale` picks the best supported locale:

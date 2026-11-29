@@ -57,13 +57,13 @@ zone.
 
 ## Server rendering
 
-Render with the request's instance and put its locale in `<html lang>`. The client creates its
+Render with the request's instance and put its locale in `<html lang dir>`. The client creates its
 instance in that locale and zone; otherwise hydration fails and re-renders in the source locale.
 
 ```tsx
 // server: createParla from @parlajs/react, so rich text is React nodes
 renderToPipeableStream(
-  <html lang={parla.locale}>
+  <html lang={parla.locale} dir={direction(parla.locale)}>
     <body>
       <ParlaProvider parla={parla}>
         <App />
