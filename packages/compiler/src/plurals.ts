@@ -59,21 +59,13 @@ const hasCategory = (keys: ReadonlySet<string>): boolean =>
   [...keys].some((key) => CATEGORIES.has(key));
 
 /** The categories `locale` uses for everyday numbers that a plural leaves to its catch-all. */
-export function missingPlurals(
-  locale: string,
-  { own, source }: { own: MessageInfo; source: MessageInfo | undefined },
-): Array<string> {
+export function missingPlurals(locale: string, { plurals }: MessageInfo): Array<string> {
   const missing = new Set<string>();
-  for (const { type, keys } of own.plurals) {
-    // One form for every ordinal (`8º`) is a choice; for every count, only where the source has one too.
-    const counts =
-      type === 'cardinal' &&
-      source?.plurals.some((p) => p.type === type && hasCategory(p.keys)) === true;
-    if (counts || hasCategory(keys)) {
-      for (const [category, numbers] of rulesOf(locale, type)?.numbers ?? []) {
-        if (category !== 'other' && !keys.has(category) && !numbers.every((n) => keys.has(n))) {
-          missing.add(category);
-        }
+  // A catch-all alone is a choice: Italian's "file" is its own plural.
+  for (const { type, keys } of plurals.filter((p) => hasCategory(p.keys))) {
+    for (const [category, numbers] of rulesOf(locale, type)?.numbers ?? []) {
+      if (category !== 'other' && !keys.has(category) && !numbers.every((n) => keys.has(n))) {
+        missing.add(category);
       }
     }
   }

@@ -525,9 +525,7 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
             at({ level: 'warning', code: 'missing-param', key, message });
           }
         }
-        const missing = own.has(key)
-          ? missingPlurals(locale, { own: compiled.info, source: ref })
-          : [];
+        const missing = own.has(key) ? missingPlurals(locale, compiled.info) : [];
         if (missing.length > 0) {
           const message = `has no plural form for ${missing.join(', ')}, which "${locale}" uses`;
           at({ level: 'warning', code: 'missing-plural', key, message });

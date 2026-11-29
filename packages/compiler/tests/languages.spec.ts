@@ -95,20 +95,19 @@ describe('a translation', () => {
       it: {
         items: '{n, plural, one {#} other {#}}',
         none,
-        // Italian has `many` ordinals, but writes them all alike.
         rank: '{n, selectordinal, other {#º}}',
       },
       cs: { items: '{n, plural, one {#} few {#} other {#}}', none },
       ja: { items: '{n, plural, other {#}}', none },
+      // One form for every number is a choice: Italian's "file" is its own plural.
       de: { items: '{n, plural, other {#}}', none },
       ga: { items: '{n, plural, =1 {#} =2 {#} few {#} many {#} other {#}}', none },
       // `Intl` knows no plurals of these.
-      zxx: { items: '{n, plural, other {#}}', none },
+      zxx: { items: '{n, plural, few {#} other {#}}', none },
       pt_BR: { items: '{n, plural, one {#} other {#}}', none },
     });
     expect(reports.filter((r) => !r.includes('untranslated'))).toStrictEqual([
       'warning:missing-plural:pl:items:has no plural form for many, few, which "pl" uses',
-      'warning:missing-plural:de:items:has no plural form for one, which "de" uses',
     ]);
   });
 });
