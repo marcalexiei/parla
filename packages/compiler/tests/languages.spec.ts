@@ -113,6 +113,17 @@ describe('a translation', () => {
 });
 
 describe('a source message', () => {
+  it('that fails to parse is still a key, so its translations are not to remove', async () => {
+    const { reports } = await built('unparsed', {
+      en: { hi: 'Hi {name', ok: 'OK' },
+      it: { hi: 'Ciao', ok: 'OK', old: 'Vecchio' },
+    });
+    expect(reports).toStrictEqual([
+      expect.stringMatching(/^error:invalid-syntax:en:hi:/),
+      'warning:unknown-key:it:old:not in "en", so dropped: add it there or remove it',
+    ]);
+  });
+
   it('is warned of missing plural forms too', async () => {
     const { reports } = await built('ordinals', {
       en: { rank: '{n, selectordinal, one {#st} other {#th}}' },

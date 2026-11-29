@@ -1135,7 +1135,7 @@ describe('a build', () => {
     put(dir, 'locales/it/app.json', { hi: 'Ciao' });
     const { diagnostics } = await build({ cwd: dir, write: false });
     expect(diagnostics.map((d) => `${d.level}:${d.code}:${d.locale}:${d.key ?? ''}`)).toStrictEqual(
-      ['error:missing-file:en:', 'warning:unknown-key:it:hi'],
+      ['error:missing-file:en:'],
     );
   });
 

@@ -27,6 +27,9 @@ sets `format: 'icu'`.
 
 `'<` quotes up to the next `'`, as in FormatJS: `'<option>'` is text, not markup.
 
+As in ICU, a `{` that opens no argument, such as i18next's `{{name}}`, and a plural or select with no
+`other` fail the build: `'{'` writes the character.
+
 A style `Intl` cannot honour, such as `duration`, `::permille` or `yyyy-MM-dd`, fails the build.
 
 | Differs from FormatJS           | Parla, as ICU            | FormatJS            |
