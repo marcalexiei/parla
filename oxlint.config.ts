@@ -17,6 +17,8 @@ export default defineConfig({
   },
 
   options: {
+    // A rule on by default only warns, and a passing check is never read.
+    denyWarnings: true,
     reportUnusedDisableDirectives: 'error',
     typeAware: true,
   },
@@ -25,6 +27,8 @@ export default defineConfig({
     'jsdoc/check-tag-names': 'error',
     'jsdoc/empty-tags': 'error',
     'jsdoc/no-blank-blocks': 'error',
+    // On by default; a generator's type says what it yields.
+    'jsdoc/require-yields': 'off',
 
     // ---------------------------------------------------------------------------
     // Tuned to what this repository is
