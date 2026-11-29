@@ -171,19 +171,23 @@ export interface Parla<Node = string> {
   /** Loads every namespace loaded so far for `locale`, then switches, so nothing suspends. */
   readonly setLocale: (locale: Locale) => Promise<void>;
   /**
-   * Loads the namespaces for the current locale. The same list returns the same promise, carrying
-   * `status` and `value` once settled, which React's `use()` reads without suspending. A failure
-   * is returned for a second, then retried. Throws at once for a namespace missing a locale.
+   * Loads the namespaces, for the current locale by default. The same list returns the same promise,
+   * carrying `status` and `value` once settled, which React's `use()` reads without suspending. A
+   * failure is returned for a second, then retried. Throws at once for a namespace missing a locale.
+   *
+   * An adapter whose framework may hold a switch back passes the locale on screen instead.
    */
   readonly load: <NS extends Namespace>(
     namespaces: ReadonlyArray<NS>,
+    locale?: Locale,
   ) => Promise<Translations<NS, Node>>;
   /**
-   * `t`, if the namespaces are loaded for the current locale; never downloads. Frameworks without
+   * `t`, if the namespaces are loaded for that locale; never downloads. Frameworks without
    * Suspense render from it, and `load` otherwise. The same list returns the same `t` as `load`.
    */
   readonly loaded: <NS extends Namespace>(
     namespaces: ReadonlyArray<NS>,
+    locale?: Locale,
   ) => Translations<NS, Node> | undefined;
   /** Called after each locale switch. */
   readonly subscribe: (listener: () => void) => () => void;
@@ -232,12 +236,13 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
   const loaded = new Set<number>();
   let switchToken = 0;
 
-  const assertLocale = (locale: Locale): void => {
+  const known = (locale: Locale): Locale => {
     if (!locales.includes(locale)) {
       throw new Error(`[parla] unknown locale "${locale}". Known: ${locales.join(', ')}`);
     }
+    return locale;
   };
-  assertLocale(current);
+  known(current);
 
   const runtime = (locale: string): MessageRuntime => {
     let rt = runtimes.get(locale);
@@ -375,27 +380,29 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
       ? (load(list, locale) as Promise<object> & { value?: object }).value
       : undefined;
 
-  // Every namespace loaded so far, again until none is missing: one first loaded meanwhile is ready too.
-  const loadAll = async (locale: Locale): Promise<void> => {
-    const missing = [...loaded].filter((id) => !settled.has(`${locale}\u0000${id}`));
-    if (missing.length === 0) {
-      return;
-    }
-    await Promise.all(missing.map(async (id) => accessor(id, locale)));
-    await loadAll(locale);
-  };
+  // Every namespace loaded so far that `locale` still lacks.
+  const missingIn = (locale: Locale): Array<number> =>
+    [...loaded].filter((id) => !settled.has(`${locale}\u0000${id}`));
 
   // Not a getter: V8 keeps an object that has one, and all it closes over, until a full collection.
   const parla: { -readonly [K in keyof Parla<Node>]: Parla<Node>[K] } = {
     locale: current,
     locales,
-    load: (namespaces) => load(resolve(namespaces), current) as never,
-    loaded: (namespaces) => loadedOf(resolve(namespaces), current) as never,
+    load: (namespaces, locale = current) => load(resolve(namespaces), known(locale)) as never,
+    loaded: (namespaces, locale = current) => loadedOf(resolve(namespaces), known(locale)) as never,
     async setLocale(locale) {
-      assertLocale(locale);
+      known(locale);
       switchToken += 1;
       const token = switchToken;
-      await loadAll(locale);
+      // Listeners never run inside the caller's own render.
+      await Promise.resolve();
+      let missing = missingIn(locale);
+      while (missing.length > 0) {
+        // oxlint-disable-next-line no-await-in-loop -- a load meanwhile adds to what is missing
+        await Promise.all(missing.map(async (id) => accessor(id, locale)));
+        // In the same microtask as the switch: a load between the two would be missing after it.
+        missing = missingIn(locale);
+      }
       if (token !== switchToken || locale === current) {
         return;
       }
