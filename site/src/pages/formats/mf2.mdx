@@ -21,11 +21,14 @@ sets `format: 'mf2'`.
 | `{$name}`                                               | Placeholder                                                                    |
 | `.input {$n :number}` `.match $n`                       | Plural; several selectors too                                                  |
 | `:number select=ordinal`                                | Ordinal                                                                        |
+| `.local $rest = {$n :offset subtract=1}`                | A number to format or select by                                                |
 | `:string`                                               | Select, [typed per branch](/core/plurals-and-selects#selects-typed-per-branch) |
 | `:number`, `:integer`, `:currency`, `:percent`, `:unit` | Numbers                                                                        |
-| `:date`, `:time`, `:datetime`                           | Dates                                                                          |
+| `:date`, `:time`, `:datetime`                           | Dates: `fields`, `length`, `precision`, or `style=full`                        |
 | `.input`, `.local`                                      | Declarations                                                                   |
 | `{#link}…{/link}`, `{#br/}`                             | [Rich text](/core/rich-text)                                                   |
+
+`:number`, `:integer` and `:percent` select by the number they write: `1.0` is plural in English.
 
 The spec: [messageformat.unicode.org](https://messageformat.unicode.org). The same messages in ICU:
 [Plurals and selects](/core/plurals-and-selects).

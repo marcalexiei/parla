@@ -1,0 +1,160 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { createParla } from '@parlajs/core';
+import type { Catalog, Namespace } from '@parlajs/core';
+import { describe, expect, it } from 'vitest';
+
+import { build } from '../src/build.ts';
+
+const tmp = fileURLToPath(new URL('../../../.tmp', import.meta.url));
+
+function put(file: string, content: string): void {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, content);
+}
+
+type Messages = Readonly<Record<string, string>>;
+
+/** Builds `catalogs`, its first locale the source, in a folder of their own. */
+async function built(
+  name: string,
+  catalogs: Readonly<Record<string, Messages>>,
+): Promise<{ dir: string; reports: Array<string> }> {
+  const dir = join(tmp, `languages-test-${name}`);
+  const config = {
+    locales: Object.keys(catalogs),
+    namespaces: { app: { format: 'icu', path: '{locale}.json' } },
+  };
+  put(join(dir, 'parla.config.ts'), `export default ${JSON.stringify(config)};\n`);
+  for (const [locale, messages] of Object.entries(catalogs)) {
+    put(join(dir, `${locale}.json`), JSON.stringify(messages));
+  }
+  const { diagnostics } = await build({ cwd: dir });
+  return {
+    dir,
+    reports: diagnostics.map((d) => `${d.level}:${d.code}:${d.locale}:${d.key}:${d.message}`),
+  };
+}
+
+const imported = async <T>(file: string): Promise<T> =>
+  (await import(pathToFileURL(file).href)) as T;
+
+describe('a translation', () => {
+  it('may need fewer branches, or none, but no branch the source lacks', async () => {
+    const en = { reply: '{g, select, male {He} female {She} other {They}} replied' };
+    const fewer = await built('fewer', {
+      en,
+      fi: { reply: 'Vastasi' },
+      tr: { reply: '{g, select, female {Kız} other {O}} cevapladı' },
+      hu: { reply: '{g, select, other {Ő}} válaszolt' },
+    });
+    expect(fewer.reports).toStrictEqual([]);
+    const typo = await built('typo', {
+      en,
+      it: { reply: '{g, select, femal {Lei} other {Loro}}' },
+    });
+    expect(typo.reports).toStrictEqual([
+      'error:param-mismatch:it:reply:$g is "femal" | (string & {}) here but "female" | "male" | (string & {}) in the source',
+    ]);
+  });
+
+  it('is warned of params and markup it leaves out', async () => {
+    const en = {
+      hi: 'Hi {name}, <b>welcome</b>',
+      ref: '{k, select, part {Part {part}} page {Page {page}} other {See}}',
+      two: '{k, select, a {{p} {q}} b {{p}} other {}}',
+    };
+    const { reports } = await built('omissions', {
+      en,
+      it: { ...en, hi: 'Ciao', ref: '{k, select, part {Parte} page {{page}} other {Vedi}}' },
+      fr: { ...en, two: '{k, select, a {{q}} b {{p}} other {}}' },
+      de: { ...en, two: '{k, select, a {{p} {q}} b {{p}} other {Nichts}}', ref: 'Siehe' },
+    });
+    expect(reports).toStrictEqual([
+      'warning:missing-param:it:hi:leaves out $name, which the source message has',
+      'warning:missing-param:it:hi:leaves out markup "b", which the source message has',
+      'warning:missing-param:it:ref:leaves out $part, which the source message has',
+      'warning:missing-param:fr:two:leaves out $p when $k is "a", which the source message has',
+      'warning:missing-param:de:ref:leaves out $part, which the source message has',
+      'warning:missing-param:de:ref:leaves out $page, which the source message has',
+    ]);
+  });
+
+  it('is warned of the plural forms its language uses and it lacks', async () => {
+    const none = '{n, plural, =0 {None} other {#}}';
+    const { reports } = await built('plurals', {
+      en: {
+        items: '{n, plural, one {#} other {#}}',
+        none,
+        rank: '{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}',
+      },
+      pl: { items: '{n, plural, one {#} other {#}}', none },
+      // `many` is for millions in Italian, for decimals in Czech.
+      it: {
+        items: '{n, plural, one {#} other {#}}',
+        none,
+        // Italian has `many` ordinals, but writes them all alike.
+        rank: '{n, selectordinal, other {#º}}',
+      },
+      cs: { items: '{n, plural, one {#} few {#} other {#}}', none },
+      ja: { items: '{n, plural, other {#}}', none },
+      de: { items: '{n, plural, other {#}}', none },
+      ga: { items: '{n, plural, =1 {#} =2 {#} few {#} many {#} other {#}}', none },
+      // `Intl` knows no plurals of these.
+      zxx: { items: '{n, plural, other {#}}', none },
+      pt_BR: { items: '{n, plural, one {#} other {#}}', none },
+    });
+    expect(reports.filter((r) => !r.includes('untranslated'))).toStrictEqual([
+      'warning:missing-plural:pl:items:has no plural form for many, few, which "pl" uses',
+      'warning:missing-plural:de:items:has no plural form for one, which "de" uses',
+    ]);
+  });
+});
+
+describe('a source message', () => {
+  it('is warned of missing plural forms too', async () => {
+    const { reports } = await built('ordinals', {
+      en: { rank: '{n, selectordinal, one {#st} other {#th}}' },
+    });
+    expect(reports).toStrictEqual([
+      'warning:missing-plural:en:rank:has no plural form for two, few, which "en" uses',
+    ]);
+  });
+});
+
+describe('borrowed text', () => {
+  it('keeps the plural rules it was written for', async () => {
+    const { dir } = await built('borrowed', {
+      en: {
+        items: '{n, plural, one {# item} other {# items}}',
+        rank: '{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}',
+        both: '{n, plural, one {{g, select, a {A} other {B}}} other {Many}}',
+      },
+      ja: {},
+      'en-GB': {},
+      pt_BR: {},
+    });
+    const out = join(dir, 'src/parla');
+    const chunk = (locale: string): string =>
+      readFileSync(join(out, 'messages', locale, 'app.js'), 'utf8');
+    expect(chunk('ja')).toContain('"locale": "en"');
+    // The same rules need no detour.
+    expect(chunk('en-GB')).not.toContain('"locale"');
+    expect(chunk('pt_BR')).toContain('"locale": "en"');
+    const { catalog } = await imported<{ catalog: Catalog }>(join(out, 'catalog.js'));
+    const { app } = await imported<{ app: Namespace }>(join(out, 'namespaces/app.js'));
+    const t = (await createParla({ catalog, locale: 'ja' }).load([app])) as unknown as {
+      app: Record<'items' | 'rank' | 'both', (params: object) => string>;
+    };
+    expect([1, 2].map((n) => t.app.items({ n }))).toStrictEqual(['1 item', '2 items']);
+    expect([1, 2, 3, 11].map((n) => t.app.rank({ n }))).toStrictEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '11th',
+    ]);
+    expect(t.app.both({ n: 1, g: 'a' })).toBe('A');
+  });
+});

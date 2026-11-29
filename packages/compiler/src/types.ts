@@ -65,7 +65,7 @@ export function interfaceNames(namespaces: ReadonlyArray<string>): Map<string, s
 }
 
 /** Collapses every use of one parameter into a single TS type. */
-export function paramType(kinds: Array<ParamKind>): string {
+export function paramType(kinds: ReadonlyArray<ParamKind>): string {
   if (kinds.some((k) => k.kind === 'number')) {
     return 'number';
   }

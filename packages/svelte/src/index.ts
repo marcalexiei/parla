@@ -1,5 +1,6 @@
 import { createParla as createCoreParla } from '@parlajs/core';
 import type {
+  Loaded as CoreLoaded,
   Locale,
   Namespace,
   Parla as CoreParla,
@@ -48,6 +49,7 @@ export type Rich =
 export type Parla = CoreParla<Rich>;
 export type ParlaOptions = CoreParlaOptions<Rich>;
 export type Translations<NS extends Namespace> = CoreTranslations<NS, Rich>;
+export type Loaded<L extends ReadonlyArray<Namespace>> = CoreLoaded<L, Rich>;
 export type WrapRich = CoreWrapRich<Rich>;
 
 /** `createParla` from `@parlajs/core`, with rich text as `Rich`. */
@@ -73,9 +75,9 @@ function useSource(): Source {
  * Messages for the namespaces, keyed by namespace: `const t = $derived(await messages.t)` waits in
  * the nearest `<svelte:boundary>` until they load. Needs Svelte's `experimental.async`.
  */
-export function useParla<NS extends Namespace>(
-  namespaces: ReadonlyArray<NS>,
-): { readonly t: Promise<Translations<NS>> } {
+export function useParla<const L extends ReadonlyArray<Namespace>>(
+  namespaces: L,
+): { readonly t: Promise<Loaded<L>> } {
   const source = useSource();
   return {
     get t() {
@@ -85,9 +87,9 @@ export function useParla<NS extends Namespace>(
 }
 
 /** `t` is `undefined` until the namespaces load: for components without `experimental.async`. */
-export function useParlaLoaded<NS extends Namespace>(
-  namespaces: ReadonlyArray<NS>,
-): { readonly t: Translations<NS> | undefined } {
+export function useParlaLoaded<const L extends ReadonlyArray<Namespace>>(
+  namespaces: L,
+): { readonly t: Loaded<L> | undefined } {
   const source = useSource();
   let failure: { readonly error: unknown } | undefined;
   const settle = createSubscriber((update) => {

@@ -168,6 +168,21 @@ export type Translations<NS extends Namespace, in out Node = string> = {
   readonly [N in NS as N['name']]: MessagesOf<N, Node>;
 };
 
+type IsUnion<T, Each = T> = T extends unknown ? ([Each] extends [T] ? false : true) : never;
+
+/** The list's namespaces, without an element that may be one of several. */
+type Certain<L extends ReadonlyArray<Namespace>> = {
+  readonly [I in keyof L]: IsUnion<L[I]['name']> extends false ? L[I] : never;
+}[number];
+
+/**
+ * The `t` a list loads: only what it is certain to hold. An array of unknown length, or an element
+ * such as `flag ? a : b`, loads but adds nothing to it.
+ */
+export type Loaded<L extends ReadonlyArray<Namespace>, Node = string> = L extends unknown
+  ? Translations<number extends L['length'] ? never : Certain<L>, Node>
+  : never;
+
 export interface Parla<Node = string> {
   readonly locale: Locale;
   readonly locales: ReadonlyArray<Locale>;
@@ -180,18 +195,18 @@ export interface Parla<Node = string> {
    *
    * An adapter whose framework may hold a switch back passes the locale on screen instead.
    */
-  readonly load: <NS extends Namespace>(
-    namespaces: ReadonlyArray<NS>,
+  readonly load: <const L extends ReadonlyArray<Namespace>>(
+    namespaces: L,
     locale?: Locale,
-  ) => Promise<Translations<NS, Node>>;
+  ) => Promise<Loaded<L, Node>>;
   /**
    * `t`, if the namespaces are loaded for that locale; never downloads. Frameworks without
    * Suspense render from it, and `load` otherwise. The same list returns the same `t` as `load`.
    */
-  readonly loaded: <NS extends Namespace>(
-    namespaces: ReadonlyArray<NS>,
+  readonly loaded: <const L extends ReadonlyArray<Namespace>>(
+    namespaces: L,
     locale?: Locale,
-  ) => Translations<NS, Node> | undefined;
+  ) => Loaded<L, Node> | undefined;
   /** Called after each locale switch. */
   readonly subscribe: (listener: () => void) => () => void;
 }

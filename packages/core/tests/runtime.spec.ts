@@ -47,6 +47,7 @@ describe(createRuntime, () => {
     expect(rt.f('integer', 2.4)).toBe('2');
     expect(rt.f('unit', 5, { unit: 'kilometer' })).toBe('5 km');
     expect(rt.f('number', 5, { offset: 1 })).toBe('4');
+    expect(rt.f('number', 5, { scale: 100 })).toBe('500');
   });
 
   it('keeps a formatter per name and options, and a plural rule per type', () => {
@@ -60,18 +61,21 @@ describe(createRuntime, () => {
     expect(fresh.f('number', 1, shared)).toBe('1');
     expect(fresh.sn(2, { select: 'ordinal' })).toStrictEqual({ n: 2, cat: 'two' });
     expect(fresh.sn(2)).toStrictEqual({ n: 2, cat: 'other' });
+    // "1.0" is plural, and Japanese borrowing English picks by English rules.
+    expect(fresh.c(1, { minimumFractionDigits: 1 })).toBe('other');
+    expect(fresh.c(1)).toBe('one');
+    const ja = createRuntime('ja');
+    const english = { locale: 'en' };
+    expect([ja.c(1), ja.c(1, english), ja.c(1, english)]).toStrictEqual(['other', 'one', 'one']);
   });
 
-  it('formats dates, honouring explicit fields over a style', () => {
-    expect(rt.f('date', when, { year: 'numeric', style: 'full' })).toBe(intl({ year: 'numeric' }));
-    expect(rt.f('time', when, { precision: 'second' })).toBe(intl({ timeStyle: 'medium' }));
-    expect(rt.f('time', when, { style: 'medium' })).toBe(intl({ timeStyle: 'medium' }));
+  it('formats dates with default styles, or the options alone', () => {
+    expect(rt.f('date', when)).toBe(intl({ dateStyle: 'medium' }));
+    expect(rt.f('time', when)).toBe(intl({ timeStyle: 'short' }));
     expect(rt.f('datetime', when.getTime())).toBe(
       intl({ dateStyle: 'medium', timeStyle: 'short' }),
     );
-    expect(rt.f('datetime', when, { dateLength: 'short', timeStyle: 'medium' })).toBe(
-      intl({ dateStyle: 'short', timeStyle: 'medium' }),
-    );
+    expect(rt.f('date', when, { year: 'numeric' })).toBe(intl({ year: 'numeric' }));
   });
 
   it('formats dates in its time zone unless a message sets its own', () => {

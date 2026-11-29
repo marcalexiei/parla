@@ -49,6 +49,9 @@ t.checkout.title(); // ok
 t.common.save(); // type error: common was not loaded
 ```
 
+What may not be there is not in `t`: an element such as `flag ? a : b`, or an array of unknown length.
+A list kept in a constant needs `as const`.
+
 ## `Translations<typeof ns>`
 
 The type of `t` for some namespaces; a wider `t` satisfies it.

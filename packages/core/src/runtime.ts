@@ -63,29 +63,12 @@ export interface RuntimeOptions {
 }
 
 const NUMBER_FNS = new Set(['number', 'integer', 'currency', 'percent', 'unit']);
-const DATE_FNS = new Set(['date', 'time', 'datetime']);
-const DATE_FIELDS = [
-  'weekday',
-  'era',
-  'year',
-  'month',
-  'day',
-  'hour',
-  'minute',
-  'second',
-  'fractionalSecondDigits',
-  'timeZoneName',
-  'timeZone',
-  'hour12',
-  'hourCycle',
-  'calendar',
-  'numberingSystem',
-] as const;
-const TIME_PRECISION: Record<string, Intl.DateTimeFormatOptions> = {
-  hour: { hour: 'numeric' },
-  minute: { timeStyle: 'short' },
-  second: { timeStyle: 'medium' },
-};
+/** A call without options; the compiler writes every other one as `Intl` takes it. */
+const DATE_DEFAULTS = new Map<string, Intl.DateTimeFormatOptions>([
+  ['date', { dateStyle: 'medium' }],
+  ['time', { timeStyle: 'short' }],
+  ['datetime', { dateStyle: 'medium', timeStyle: 'short' }],
+]);
 
 const NUMBER_STYLE: Record<string, Intl.NumberFormatOptions> = {
   integer: { maximumFractionDigits: 0 },
@@ -93,49 +76,6 @@ const NUMBER_STYLE: Record<string, Intl.NumberFormatOptions> = {
   percent: { style: 'percent' },
   unit: { style: 'unit' },
 };
-
-function numberOptions(name: string, options: Record<string, unknown>): Intl.NumberFormatOptions {
-  const { select: _select, offset: _offset, ...rest } = options;
-  return { ...rest, ...NUMBER_STYLE[name] };
-}
-
-function dateOptions(
-  name: string,
-  options: Record<string, unknown>,
-  zone: Intl.DateTimeFormatOptions,
-): Intl.DateTimeFormatOptions {
-  const opts: Intl.DateTimeFormatOptions = { ...zone };
-  for (const k of DATE_FIELDS) {
-    if (options[k] !== undefined) {
-      (opts as Record<string, unknown>)[k] = options[k];
-    }
-  }
-  const hasFields = DATE_FIELDS.some(
-    (k) =>
-      k !== 'timeZone' && k !== 'calendar' && k !== 'numberingSystem' && options[k] !== undefined,
-  );
-  if (hasFields) {
-    return opts;
-  }
-  const style = (options['style'] ?? options['length']) as Intl.DateTimeFormatOptions['dateStyle'];
-  if (name === 'date') {
-    return { ...opts, dateStyle: style ?? 'medium' };
-  }
-  if (name === 'time') {
-    if (typeof options['precision'] === 'string' && TIME_PRECISION[options['precision']]) {
-      return { ...opts, ...TIME_PRECISION[options['precision']] };
-    }
-    return { ...opts, timeStyle: style ?? 'short' };
-  }
-  return {
-    ...opts,
-    dateStyle: (options['dateStyle'] ??
-      options['dateLength'] ??
-      style ??
-      'medium') as Intl.DateTimeFormatOptions['dateStyle'],
-    timeStyle: (options['timeStyle'] ?? 'short') as Intl.DateTimeFormatOptions['timeStyle'],
-  };
-}
 
 function text(value: unknown): string {
   if (typeof value === 'string') {
@@ -270,7 +210,8 @@ export function createRuntime(
   // Per runtime too: the shared cache's key costs more than `str`'s formatting around it.
   let plain: Intl.NumberFormat | undefined;
   let plainDate: Intl.DateTimeFormat | undefined;
-  const rules: Partial<Record<Intl.PluralRuleType, Select>> = {};
+  let cardinal: Select | undefined;
+  const rules = new WeakMap<object, Select>();
 
   // Hoisted constant options and `NO_OPTIONS` are one object each: found by identity, no key built.
   const byOptions = new WeakMap<object, Map<string, Intl.NumberFormat | Intl.DateTimeFormat>>();
@@ -319,20 +260,21 @@ export function createRuntime(
     },
     f(name, value, options = NO_OPTIONS) {
       if (NUMBER_FNS.has(name)) {
-        const n = Number(value) - Number(options['offset'] ?? 0);
+        const { offset = 0, scale = 1 } = options;
         return formatter(
           'NumberFormat',
           name,
           options,
-          (NF) => new NF(tags, numberOptions(name, options)),
-        ).format(n);
+          (NF) => new NF(tags, { ...options, ...NUMBER_STYLE[name] }),
+        ).format(Number(value) * Number(scale) - Number(offset));
       }
-      if (DATE_FNS.has(name)) {
+      const defaults = DATE_DEFAULTS.get(name);
+      if (defaults) {
         return formatter(
           'DateTimeFormat',
           name,
           options,
-          (DTF) => new DTF(tags, dateOptions(name, options, zone)),
+          (DTF) => new DTF(tags, { ...zone, ...(options === NO_OPTIONS ? defaults : options) }),
         ).format(toDate(value));
       }
       if (name === 'string') {
@@ -349,11 +291,18 @@ export function createRuntime(
       if (options['select'] === 'exact') {
         return '';
       }
-      const type = options['select'] === 'ordinal' ? 'ordinal' : 'cardinal';
-      let select = rules[type];
+      let select = options === NO_OPTIONS ? cardinal : rules.get(options);
       if (!select) {
-        select = shared('PluralRules', scope + type, (PR) => selecting(new PR(tags, { type })));
-        rules[type] = select;
+        const type = options['select'] === 'ordinal' ? 'ordinal' : 'cardinal';
+        // A borrowed message's plurals are those of the locale it is written in.
+        const of = typeof options['locale'] === 'string' ? [options['locale'], ...tags] : tags;
+        const key = `${scope}${type}${JSON.stringify(options)}`;
+        select = shared('PluralRules', key, (PR) => selecting(new PR(of, { ...options, type })));
+        if (options === NO_OPTIONS) {
+          cardinal = select;
+        } else {
+          rules.set(options, select);
+        }
       }
       return select(Number(value) - Number(options['offset'] ?? 0));
     },

@@ -1,5 +1,5 @@
 // x18n's JS scanner does not read accessor chains yet, so Parla's `t.cart.items()` needs its own.
-import { compileMessage, defaultFormats, loadConfig, ModuleScope } from '@parlajs/compiler';
+import { compileMessage, defaultFormats, loadConfig } from '@parlajs/compiler';
 import type { CustomFunctions, FormatAdapter, ResolvedConfig } from '@parlajs/compiler';
 import type { Plugin, Scanner } from '@x18n/core';
 import { parseSync, Visitor } from 'oxc-parser';
@@ -339,7 +339,7 @@ function messageNames(value: string, declared: Declared): Array<string> {
   let firstError: unknown;
   for (const format of own ? [own] : builtIn) {
     try {
-      const { info } = compileMessage(format.parse(value), new ModuleScope(), declared.functions);
+      const { info } = compileMessage(format.parse(value), { custom: declared.functions });
       return [...new Set([...info.params.keys(), ...info.markup])];
     } catch (error) {
       firstError ??= error;
@@ -414,7 +414,7 @@ function hasBranches(
 ): boolean {
   try {
     return Boolean(
-      adapter && compileMessage(adapter.parse(value), new ModuleScope(), functions).info.branches,
+      adapter && compileMessage(adapter.parse(value), { custom: functions }).info.branches,
     );
   } catch {
     // Reported by `validate`.

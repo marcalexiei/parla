@@ -35,7 +35,12 @@ same chain for numbers, dates and plurals: with `fur: ['it']`, Friulian formats 
 | The source locale's file missing | `missing-file`                           | error   |
 | A key only in a translation      | `unknown-key`: dropped                   | warning |
 | A translation with other params  | `param-mismatch`                         | error   |
+| A param or markup left out       | `missing-param`                          | warning |
+| A plural form the language uses  | `missing-plural`: `few, many` in Polish  | warning |
+
+A translation may have fewer select branches than its source, as languages without gender do.
 
 `parla check --strict` fails on warnings too, for CI once every locale is complete.
 
-A borrowed message compiles with the plural rules of the locale it fills.
+A borrowed message keeps its own language's plural rules: English in a Japanese page says "1 item".
+Its numbers and dates are the page's.

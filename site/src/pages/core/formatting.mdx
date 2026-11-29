@@ -33,8 +33,8 @@ has no data for, such as `fur`, formats like the first of its [fallbacks](/core/
 | `:datetime`            | –                               | `dateStyle: 'medium'`, `timeStyle: 'short'`     |
 | `{$x}`, no function    | `{x}`                           | Numbers and dates with the locale's defaults    |
 
-Other options pass through to `Intl`: `minimumFractionDigits=2`, `notation=compact`,
-`unitDisplay=long`, `signDisplay=always`, `timeZone=UTC`.
+`Intl`'s other options work too: `minimumFractionDigits=2`, `notation=compact`, `unitDisplay=long`,
+`timeZone=UTC`. An option or value `Intl` would reject fails the build.
 
 | Function    | Param type       |
 | ----------- | ---------------- |

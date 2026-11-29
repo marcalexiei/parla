@@ -1,5 +1,6 @@
 import { createParla as createCoreParla } from '@parlajs/core';
 import type {
+  Loaded as CoreLoaded,
   Locale,
   Namespace,
   Parla as CoreParla,
@@ -47,6 +48,7 @@ export {
 export type Parla = CoreParla<Element>;
 export type ParlaOptions = CoreParlaOptions<Element>;
 export type Translations<NS extends Namespace> = CoreTranslations<NS, Element>;
+export type Loaded<L extends ReadonlyArray<Namespace>> = CoreLoaded<L, Element>;
 export type WrapRich = CoreWrapRich<Element>;
 
 /** `createParla` from `@parlajs/core`, with rich text as Solid elements. */
@@ -101,9 +103,9 @@ async function settled(promise: Promise<unknown>): Promise<boolean> {
  * Messages for the namespaces, keyed by namespace. Reading `t()` waits, in the nearest `<Loading>`,
  * until they load for the current locale; loaded ones never wait, and neither does a locale switch.
  */
-export function useParla<NS extends Namespace>(
-  namespaces: ReadonlyArray<NS>,
-): { readonly t: Accessor<Translations<NS>> } {
+export function useParla<const L extends ReadonlyArray<Namespace>>(
+  namespaces: L,
+): { readonly t: Accessor<Loaded<L>> } {
   const source = useSource();
   // Before the memos: hydration runs those it adopts with a fake `Promise`, which core would cache.
   untrack(() => {
@@ -117,7 +119,7 @@ export function useParla<NS extends Namespace>(
     return t ? true : settled(parla.load(namespaces, locale()));
   });
   return {
-    t: createMemo((): Translations<NS> | Promise<Translations<NS>> => {
+    t: createMemo((): Loaded<L> | Promise<Loaded<L>> => {
       const { parla, locale } = source();
       ready();
       return parla.loaded(namespaces, locale()) ?? parla.load(namespaces, locale());

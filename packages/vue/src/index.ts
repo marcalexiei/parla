@@ -1,5 +1,6 @@
 import { createParla as createCoreParla } from '@parlajs/core';
 import type {
+  Loaded as CoreLoaded,
   Locale,
   Namespace,
   Parla as CoreParla,
@@ -48,6 +49,7 @@ export {
 export type Parla = CoreParla<VNodeChild>;
 export type ParlaOptions = CoreParlaOptions<VNodeChild>;
 export type Translations<NS extends Namespace> = CoreTranslations<NS, VNodeChild>;
+export type Loaded<L extends ReadonlyArray<Namespace>> = CoreLoaded<L, VNodeChild>;
 export type WrapRich = CoreWrapRich<VNodeChild>;
 
 /** `createParla` from `@parlajs/core`, with rich text as Vue vnodes. */
@@ -85,20 +87,20 @@ function useInstance(): Readonly<ShallowRef<Parla>> {
  * Messages for the namespaces, keyed by namespace: `const { t } = await useParla([ns])` in an async
  * `setup`, which waits in the nearest `<Suspense>`. A locale switch never waits: `setLocale` loads first.
  */
-export async function useParla<NS extends Namespace>(
-  namespaces: ReadonlyArray<NS>,
-): Promise<{ readonly t: ComputedRef<Translations<NS>> }> {
+export async function useParla<const L extends ReadonlyArray<Namespace>>(
+  namespaces: L,
+): Promise<{ readonly t: ComputedRef<Loaded<L>> }> {
   const parla = useInstance();
   const t = computed(() => parla.value.loaded(namespaces));
   // A switch meanwhile loads them too, so `t` then has them in the new locale.
   await parla.value.load(namespaces);
-  return { t: t as ComputedRef<Translations<NS>> };
+  return { t: t as ComputedRef<Loaded<L>> };
 }
 
 /** `t` is `undefined` until the namespaces load: for components outside `<Suspense>`. */
-export function useParlaLoaded<NS extends Namespace>(
-  namespaces: ReadonlyArray<NS>,
-): { readonly t: ComputedRef<Translations<NS> | undefined> } {
+export function useParlaLoaded<const L extends ReadonlyArray<Namespace>>(
+  namespaces: L,
+): { readonly t: ComputedRef<Loaded<L> | undefined> } {
   const parla = useInstance();
   const settled = shallowRef(0);
   const t = computed(() => {

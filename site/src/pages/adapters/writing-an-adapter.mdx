@@ -20,7 +20,7 @@ import { Badge } from 'vocs';
 
 ```ts
 import { createParla as createCore } from '@parlajs/core';
-import type { Namespace, Parla, ParlaOptions, Translations, WrapRich } from '@parlajs/core';
+import type { Loaded, Namespace, Parla, ParlaOptions, WrapRich } from '@parlajs/core';
 
 // Called only when a part is not a string; all-text messages stay strings.
 const wrapRich: WrapRich<MyNode> = (parts) => fragment(parts);
@@ -30,10 +30,10 @@ export function createParla(options: ParlaOptions<MyNode>): Parla<MyNode> {
 }
 
 // `t` for some namespaces, kept current across switches.
-export function watch<NS extends Namespace>(
+export function watch<const L extends ReadonlyArray<Namespace>>(
   parla: Parla<MyNode>,
-  list: ReadonlyArray<NS>,
-  set: (t: Translations<NS, MyNode> | undefined) => void,
+  list: L,
+  set: (t: Loaded<L, MyNode> | undefined) => void,
 ): () => void {
   const update = (): void => {
     const t = parla.loaded(list);
