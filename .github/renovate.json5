@@ -52,18 +52,23 @@
     // Held back, after the groups so a group cannot re-enable them.
     { matchPackageNames: ['@types/node'], matchUpdateTypes: ['major'], enabled: false },
 
-    // Automerged behind `CI OK`: neither reaches the published output. A major stays manual,
-    // and a `dependencies` bump needs a changeset anyway.
+    // Automerged behind `CI OK`. A major stays manual, and a `dependencies` bump needs a changeset anyway.
     {
       matchDepTypes: ['devDependencies', 'pnpm.catalog.default'],
       matchUpdateTypes: ['minor', 'patch', 'pin', 'digest'],
       automerge: true,
     },
-    // A workflow's actions and runners reach only CI, which `CI OK` itself exercises.
     {
       matchManagers: ['github-actions'],
       matchUpdateTypes: ['minor', 'patch', 'pin', 'digest'],
       automerge: true,
+    },
+    // Not what builds or publishes the packages, which `CI OK` does not exercise.
+    { matchPackageNames: ['typescript', '@changesets/*'], automerge: false },
+    {
+      matchManagers: ['github-actions'],
+      matchFileNames: ['.github/workflows/release.yml', '.github/actions/**'],
+      automerge: false,
     },
 
     // A runtime dependency is installed alongside the package, so its bump is that package's
