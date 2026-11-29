@@ -22,6 +22,7 @@ import type { Accessor, Element } from 'solid-js';
 // Named rather than `export *`, which would clash with this module's own exports.
 export {
   createRuntime,
+  direction,
   matchLocale,
   parseAcceptLanguage,
   type Catalog,

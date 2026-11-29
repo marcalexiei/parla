@@ -1,6 +1,12 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { createParla, escapeHtml, matchLocale, parseAcceptLanguage } from '../src/index.ts';
+import {
+  createParla,
+  direction,
+  escapeHtml,
+  matchLocale,
+  parseAcceptLanguage,
+} from '../src/index.ts';
 import type {
   Catalog,
   Loader,
@@ -509,6 +515,35 @@ describe(matchLocale, () => {
     expect(matchLocale(['pt-BR-x-foo'], ['pt-PT', 'pt-BR'], 'en')).toBe('pt-BR');
     expect(matchLocale(['pt-PT'], ['en', 'pt-BR'], 'en')).toBe('pt-BR');
     expect(matchLocale(['1234', 'fr'], ['en', 'it'], 'en')).toBe('en');
+  });
+});
+
+describe(direction, () => {
+  it('follows the script, written or likely', () => {
+    const tags = ['ar', 'he', 'ur-PK', 'pa-PK', 'ku-IQ', 'az-Arab', 'ur-Aran', 'ks_Arab_IN', 'iw'];
+    expect(tags.filter((tag) => direction(tag) !== 'rtl')).toStrictEqual([]);
+    const others = ['en', 'zh-TW', 'ar-Latn', 'pa-IN', 'ks-Deva', 'de-IT-x-sappada', 'not a tag'];
+    expect(others.filter((tag) => direction(tag) !== 'ltr')).toStrictEqual([]);
+  });
+
+  it('agrees with ICU on every two-letter language', () => {
+    const letters = Array.from({ length: 26 }, (_, i) => String.fromCodePoint(97 + i));
+    // Avestan, long dead.
+    const tags = letters.flatMap((a) => letters.map((b) => a + b)).filter((tag) => tag !== 'ae');
+    expect(
+      tags.filter((tag) => direction(tag) !== new Intl.Locale(tag).getTextInfo().direction),
+    ).toStrictEqual([]);
+  });
+
+  it('follows the script subtag, then the language, where Intl.Locale is missing', () => {
+    vi.stubGlobal('Intl', Object.create(Intl, { Locale: { value: undefined } }));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const tags = ['ar', 'he-IL', 'pa-Arab', 'ur_PK'];
+    expect(tags.filter((tag) => direction(tag) !== 'rtl')).toStrictEqual([]);
+    const others = ['en', 'ar-Latn', 'zh-Hant', '1234'];
+    expect(others.filter((tag) => direction(tag) !== 'ltr')).toStrictEqual([]);
   });
 });
 

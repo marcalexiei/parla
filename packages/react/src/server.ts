@@ -18,6 +18,7 @@ import type { ReactNode } from 'react';
 // Named rather than `export *`, which would clash with this module's own exports.
 export {
   createRuntime,
+  direction,
   matchLocale,
   parseAcceptLanguage,
   type Catalog,

@@ -30,6 +30,7 @@ await parla.setLocale('it'); // loads what's loaded so far, then switches
 | `Text`                        | A message without params or markup: `() => string`                   |
 | `matchLocale(req, sup, fb)`   | Best supported locale from a preference list                         |
 | `parseAcceptLanguage(h)`      | An `Accept-Language` header's tags by weight, for `matchLocale`      |
+| `direction(locale)`           | `'ltr'` or `'rtl'`, for `<html dir>`                                 |
 | `escapeHtml(text)`            | Escapes `& < > " '`, for `createParla({ escape })`                   |
 
 `createParla` also takes `functions` and `markup`, required with every name the config's
