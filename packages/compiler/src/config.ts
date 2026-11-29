@@ -141,6 +141,18 @@ function isInside(dir: string, file: string): boolean {
   return path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
 }
 
+/** Names of files: on macOS and Windows one would overwrite the other. */
+function checkCase(what: string, names: ReadonlyArray<string>): void {
+  const seen = new Map<string, string>();
+  for (const name of names) {
+    const other = seen.get(name.toLowerCase()) ?? name;
+    if (other !== name) {
+      throw new ConfigError(`${what} "${other}" and "${name}" differ only in case: rename one`);
+    }
+    seen.set(name.toLowerCase(), name);
+  }
+}
+
 export async function loadConfig(cwd: string, configFile?: string): Promise<ResolvedConfig> {
   const file = resolve(cwd, configFile ?? CONFIG_FILE);
   if (!configFile && !existsSync(file)) {
@@ -155,10 +167,12 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
       throw new ConfigError(`Locale "${locale}" is not a locale tag such as "en" or "pt-BR"`);
     }
   }
+  checkCase('Locales', locales);
   if (!locales.includes(sourceLocale)) {
     throw new ConfigError(`sourceLocale "${sourceLocale}" is not in locales`);
   }
 
+  checkCase('Namespaces', Object.keys(config.namespaces ?? {}));
   const outDir = resolve(root, config.outDir ?? 'src/parla');
   const namespaces: Array<ResolvedNamespace> = [];
   const watchFiles = [file];

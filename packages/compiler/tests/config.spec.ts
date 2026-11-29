@@ -31,6 +31,15 @@ describe(loadConfig, () => {
     },
   );
 
+  it('rejects namespaces and locales that differ only in case, one file on some disks', async () => {
+    await expect(configWith({ namespaces: { ...ns('app'), ...ns('App') } })).rejects.toThrow(
+      'Namespaces "app" and "App" differ only in case',
+    );
+    await expect(configWith({ locales: ['en', 'pt-BR', 'pt-br'] })).rejects.toThrow(
+      'Locales "pt-BR" and "pt-br" differ only in case',
+    );
+  });
+
   it.each(['../en', 'en/x', '', 'en us'])('rejects the locale %j, not a tag', async (locale) => {
     await expect(configWith({ locales: [locale], sourceLocale: locale })).rejects.toThrow(
       /is not a locale tag/,
