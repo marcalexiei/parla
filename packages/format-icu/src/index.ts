@@ -1,6 +1,9 @@
 import { mf1ToMessageData } from '@messageformat/icu-messageformat-1';
 import { parse } from '@messageformat/parser';
+import type { Token } from '@messageformat/parser';
 import type { Model } from 'messageformat';
+
+import { dateFunction, numberFunction } from './styles.ts';
 
 const TAG = /<(?<close>\/?)(?<name>[A-Za-z][\w-]*)\s*(?<self>\/?)>/g;
 
@@ -48,49 +51,47 @@ function splitTags(text: string): Model.Pattern {
   return out;
 }
 
-function stripMf1Options(options: Model.Options | undefined): Model.Options {
-  const out: Model.Options = {};
-  for (const [k, v] of Object.entries(options ?? {})) {
-    if (!k.startsWith('mf1:')) {
-      out[k] = v;
-    }
-  }
-  return out;
+/** The argument's type and style as written: the converter's own options lose part of them. */
+function argument(attributes: Model.Attributes | undefined, name: string): string {
+  const value = attributes?.[name];
+  return value && value !== true ? value.value : '';
 }
 
-/** Maps `:mf1:*` functions emitted by the converter onto Parla's canonical function set. */
-function normalizeFunction(fn: Model.FunctionRef): Model.FunctionRef {
-  const options = stripMf1Options(fn.options);
-  switch (fn.name) {
-    case 'mf1:number':
-    case 'mf1:plural':
-      return { type: 'function', name: 'number', options };
-    case 'mf1:currency':
-      return { type: 'function', name: 'currency', options };
-    case 'mf1:date':
-      return { type: 'function', name: 'date', options };
-    case 'mf1:time':
-      return { type: 'function', name: 'time', options };
-    case 'mf1:unit': {
-      const { unit } = options;
-      if (unit?.type === 'literal' && unit.value === 'percent') {
-        delete options['unit'];
-        return { type: 'function', name: 'percent', options };
-      }
-      return { type: 'function', name: 'unit', options };
-    }
-    case 'mf1:duration':
-      throw new Error('ICU `duration` is not supported');
+/** Maps the converter's `:mf1:*` functions onto Parla's canonical function set. */
+function normalizeFunction(
+  fn: Model.FunctionRef,
+  attributes: Model.Attributes | undefined,
+): Model.FunctionRef {
+  const type = argument(attributes, 'mf1:argType');
+  const style = argument(attributes, 'mf1:argStyle');
+  switch (type) {
+    // A selector's, which has no argument.
+    case '':
+      return { ...fn, name: fn.name === 'mf1:plural' ? 'number' : fn.name };
+    case 'number':
+      return numberFunction(style);
+    case 'date':
+    case 'time':
+      return dateFunction(type, style);
+    case 'duration':
+    case 'spellout':
+    case 'ordinal':
+      throw new Error(`ICU \`${type}\` is not supported`);
     default:
+      if (style) {
+        throw new Error(`"${type}" takes no style: "${style}"`);
+      }
       // A custom function (`{x, capitalize}`): the compiler checks it against the config.
-      return { ...fn, name: fn.name.replace(/^mf1:/, ''), options };
+      return { type: 'function', name: type };
   }
 }
 
 function normalizeExpression<E extends Model.Expression>(expr: E): E {
-  const { attributes: _drop, ...rest } = expr;
+  const { attributes, ...rest } = expr;
   return (
-    rest.functionRef ? { ...rest, functionRef: normalizeFunction(rest.functionRef) } : rest
+    rest.functionRef
+      ? { ...rest, functionRef: normalizeFunction(rest.functionRef, attributes) }
+      : rest
   ) as E;
 }
 
@@ -124,6 +125,23 @@ function normalize(msg: Model.Message): Model.Message {
   };
 }
 
+/** `{n}` in a plural of `n` with an offset is a plain number: the converter takes it for `#`. */
+function keepNumbers(tokens: ReadonlyArray<Token>, offset?: string): Array<Token> {
+  return tokens.map((token) => {
+    if (token.type === 'argument' && token.arg === offset) {
+      return { type: 'function', arg: token.arg, key: 'number', ctx: token.ctx };
+    }
+    if ('cases' in token) {
+      const own = token.pluralOffset ? token.arg : offset;
+      return {
+        ...token,
+        cases: token.cases.map((c) => ({ ...c, tokens: keepNumbers(c.tokens, own) })),
+      };
+    }
+    return token;
+  });
+}
+
 /** The compiler's `icu` format: parses one message into the MF2 data model, or throws. */
 export const icu = {
   name: 'icu',
@@ -134,6 +152,6 @@ export const icu = {
     } catch (error) {
       throw new Error(`ICU ${(error as Error).message}`, { cause: error });
     }
-    return normalize(mf1ToMessageData(ast));
+    return normalize(mf1ToMessageData(keepNumbers(ast)));
   },
 };

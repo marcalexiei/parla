@@ -37,12 +37,18 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
   bundler decides what an app ships, and its `.d.ts` types `t`. A name does not type-check.
 - **Import each namespace from its own module**: a barrel cost +28 MB of types and made esbuild
   ship unused chunks.
-- **`t` is the proof of loading**: it has only the loaded namespaces; a child takes
-  `Translations<typeof ns>` and a wider `t` satisfies it. No `ready` flags, no unchecked getters.
+- **`t` is the proof of loading**: it has only the namespaces sure to be loaded, so `Loaded<L>` reads
+  the list as a tuple, without its union elements; a child takes `Translations<typeof ns>` and a wider
+  `t` satisfies it. No `ready` flags, no unchecked getters.
 - **Core's API works in every framework**: a change to it passes the specs of all four adapters.
 - **An adapter whose framework may hold an update back passes `load` and `loaded` the locale on
   screen**, from its own state: `parla.locale` is ahead of it meanwhile. React's store cannot be held.
 - **The MF2 data model is the one IR**: a format adapter only parses into it.
+- **Nothing is dropped silently**: `options.ts` turns every built-in function's options into `Intl`'s,
+  which the runtime passes on as they are, and one it cannot honour fails the build. `formats.spec.ts`
+  compares ICU with `intl-messageformat` and MF2 with `messageformat`.
+- **Borrowed text keeps its language's plural rules** (`locale` in a selector's options), and the
+  page's numbers and dates.
 - **A chunk exports `(($) => accessor)`**, one object literal; `$`'s members are short because every
   chunk repeats them. The parentheses make V8 compile it once: lazily it parses the chunk twice.
 - **V8 builds literals past 127 keys ~100× slower**, so bigger groups are split, in the factory's own

@@ -12,9 +12,10 @@ import { basename, dirname, join, relative } from 'node:path';
 import type { Model } from 'messageformat';
 
 import { CompileError, compileMessage, ModuleScope } from './compile.ts';
-import type { MessageInfo } from './compile.ts';
+import type { MessageInfo, ParamKind } from './compile.ts';
 import { fallbackChain, loadConfig } from './config.ts';
 import type { FormatAdapter, ResolvedConfig, ResolvedNamespace } from './config.ts';
+import { missingPlurals, samePlurals } from './plurals.ts';
 import { exportNames, interfaceNames, namespaceTypes, paramType } from './types.ts';
 
 export interface Diagnostic {
@@ -24,6 +25,8 @@ export interface Diagnostic {
     | 'invalid-resource'
     | 'missing-file'
     | 'missing-translation'
+    | 'missing-param'
+    | 'missing-plural'
     | 'unknown-key'
     | 'param-mismatch'
     | 'key-conflict'
@@ -218,6 +221,50 @@ function registry(name: string, keys: ReadonlyArray<string>): string {
   return members ? `  interface ${name} {\n${members}  }\n` : '';
 }
 
+const selectKeys = (kinds: ReadonlyArray<ParamKind>): Array<string> =>
+  kinds.flatMap((k) => (k.kind === 'select' ? k.keys : []));
+
+/** Whether a param typed by the source's kinds suits the translation's. */
+function accepts(own: ReadonlyArray<ParamKind>, source: ReadonlyArray<ParamKind>): boolean {
+  const [ownType, sourceType] = [paramType(own), paramType(source)];
+  if (ownType === sourceType || ownType === 'string | number') {
+    return true;
+  }
+  const isText = [...own, ...source].every((k) => k.kind === 'select' || k.kind === 'string');
+  // A language may need fewer branches, down to none.
+  return (
+    isText &&
+    source.some((k) => k.kind === 'select') &&
+    selectKeys(own).every((key) => selectKeys(source).includes(key))
+  );
+}
+
+/** What the source message has and a translation leaves out. */
+function omissions(own: MessageInfo, source: MessageInfo): Array<string> {
+  const params = [...source.params]
+    // A language may not need a select, as of gender.
+    .filter(([name, kinds]) => !own.params.has(name) && !kinds.some((k) => k.kind === 'select'))
+    .map(([name]) => `leaves out $${name}, which the source message has`);
+  const markup = [...source.markup]
+    .filter((tag) => !own.markup.has(tag))
+    .map((tag) => `leaves out markup "${tag}", which the source message has`);
+  const { branches } = source;
+  const inBranches = new Map<string, string>();
+  if (branches && own.branches?.param === branches.param) {
+    for (const [key, needs] of branches.needs) {
+      const ownNeeds = own.branches.needs.get(key) ?? own.branches.needs.get(null);
+      for (const name of needs) {
+        if (own.params.has(name) && ownNeeds?.has(name) === false && !inBranches.has(name)) {
+          const when = key === null ? 'another value' : JSON.stringify(key);
+          const at = `$${name} when $${branches.param} is ${when}`;
+          inBranches.set(name, `leaves out ${at}, which the source message has`);
+        }
+      }
+    }
+  }
+  return [...params, ...inBranches.values(), ...markup];
+}
+
 /** A translation's params and markup against the source message's. */
 function mismatches(own: MessageInfo, source: MessageInfo): Array<string> {
   const out: Array<string> = [];
@@ -225,7 +272,7 @@ function mismatches(own: MessageInfo, source: MessageInfo): Array<string> {
     const expected = source.params.get(param);
     if (!expected) {
       out.push(`uses $${param}, which the source message does not have`);
-    } else if (paramType(kinds) !== paramType(expected) && paramType(kinds) !== 'string | number') {
+    } else if (!accepts(kinds, expected)) {
       out.push(`$${param} is ${paramType(kinds)} here but ${paramType(expected)} in the source`);
     }
   }
@@ -438,9 +485,10 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
 
       for (const [key, srcEntry] of source) {
         let entry = own.get(key);
+        let from = locale;
         if (!entry) {
           // the chain ends at the source locale, which has every key
-          const from = chain.find((l) => catalogs.get(l)?.has(key)) ?? config.sourceLocale;
+          from = chain.find((l) => catalogs.get(l)?.has(key)) ?? config.sourceLocale;
           entry = catalogs.get(from)?.get(key) ?? srcEntry;
           if (!gapsAllowed && !reported.has(locale) && !reported.has(`${locale}\0${key}`)) {
             at({
@@ -453,7 +501,11 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
         }
         let compiled;
         try {
-          compiled = compileMessage(entry.model, scope, config.functions);
+          compiled = compileMessage(entry.model, {
+            scope,
+            custom: config.functions,
+            pluralsOf: from === locale || samePlurals(from, locale) ? undefined : from,
+          });
         } catch (error) {
           if (!(error instanceof CompileError)) {
             throw error;
@@ -461,14 +513,22 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
           at({ level: 'error', code: 'invalid-syntax', key, message: error.message });
           continue;
         }
+        // A source message that fails to compile is reported for the source locale.
+        const ref = sourceInfo.get(key)?.info;
         if (locale === config.sourceLocale) {
           sourceInfo.set(key, { info: compiled.info, source: srcEntry.source });
-        } else if (own.has(key)) {
-          // A source message that fails to compile is reported for the source locale.
-          const ref = sourceInfo.get(key);
-          for (const message of ref ? mismatches(compiled.info, ref.info) : []) {
+        } else if (own.has(key) && ref) {
+          for (const message of mismatches(compiled.info, ref)) {
             at({ level: 'error', code: 'param-mismatch', key, message });
           }
+          for (const message of omissions(compiled.info, ref)) {
+            at({ level: 'warning', code: 'missing-param', key, message });
+          }
+        }
+        const missing = own.has(key) ? missingPlurals(locale, compiled.info) : [];
+        if (missing.length > 0) {
+          const message = `has no plural form for ${missing.join(', ')}, which "${locale}" uses`;
+          at({ level: 'warning', code: 'missing-plural', key, message });
         }
         // A message that never reads `p` takes no default, so a call without params allocates nothing.
         const param = /\bp\b/.test(compiled.body) ? 'p = {}' : 'p';

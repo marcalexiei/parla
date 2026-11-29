@@ -5,6 +5,7 @@
 
 import { createParla as createCoreParla } from '@parlajs/core';
 import type {
+  Loaded as CoreLoaded,
   Namespace,
   Parla as CoreParla,
   ParlaOptions as CoreParlaOptions,
@@ -43,6 +44,7 @@ export {
 export type Parla = CoreParla<ReactNode>;
 export type ParlaOptions = CoreParlaOptions<ReactNode>;
 export type Translations<NS extends Namespace> = CoreTranslations<NS, ReactNode>;
+export type Loaded<L extends ReadonlyArray<Namespace>> = CoreLoaded<L, ReactNode>;
 export type WrapRich = CoreWrapRich<ReactNode>;
 
 /** Children passed as arguments, so React does not ask for keys. */

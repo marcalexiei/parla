@@ -11,7 +11,7 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 
-import type { Parla, Translations } from './server.ts';
+import type { Loaded, Parla } from './server.ts';
 
 // The server entry's exports, then the hooks it cannot have.
 export * from './server.ts';
@@ -44,9 +44,9 @@ function useParlaInstance(): Parla {
  * Messages for the namespaces, keyed by namespace. Suspends until they load for the current
  * locale; loaded ones never suspend, and neither does a locale switch: `setLocale` loads first.
  */
-export function useParla<NS extends Namespace>(
-  namespaces: ReadonlyArray<NS>,
-): { readonly t: Translations<NS> } {
+export function useParla<const L extends ReadonlyArray<Namespace>>(
+  namespaces: L,
+): { readonly t: Loaded<L> } {
   const parla = useParlaInstance();
   return { t: use(parla.load(namespaces)) };
 }
@@ -55,9 +55,9 @@ export function useParla<NS extends Namespace>(
  * `{ t }` once the namespaces load for the current locale, `{ t: undefined }` until then: it never
  * suspends. A failed download reaches the error boundary, as with `useParla`.
  */
-export function useParlaLoaded<NS extends Namespace>(
-  namespaces: ReadonlyArray<NS>,
-): { readonly t: Translations<NS> | undefined } {
+export function useParlaLoaded<const L extends ReadonlyArray<Namespace>>(
+  namespaces: L,
+): { readonly t: Loaded<L> | undefined } {
   const parla = useParlaInstance();
   const t = parla.loaded(namespaces);
   const [, rerender] = useReducer((n: number) => n + 1, 0);

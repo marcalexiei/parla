@@ -18,7 +18,7 @@ function compile(
   custom: CustomFunctions = {},
 ): { fn: Message; info: MessageInfo; sig: string } {
   const scope = new ModuleScope();
-  const { body, info } = compileMessage(adapters[format].parse(source), scope, custom);
+  const { body, info } = compileMessage(adapters[format].parse(source), { scope, custom });
   // oxlint-disable-next-line no-new-func, typescript/no-implied-eval -- evaluates the generated chunk code
   const factory = new Function(
     `${scope.consts.join('\n')}\nreturn (p, $) => ${body};`,
@@ -37,8 +37,7 @@ function run(
   return compile(format, source).fn(params, createRuntime(locale));
 }
 
-const body = (source: string): string =>
-  compileMessage(icu.parse(source), new ModuleScope(), {}).body;
+const body = (source: string): string => compileMessage(icu.parse(source)).body;
 
 /** A select on `$x :number`, which a custom format may build without MF2's checks. */
 const selectOf = (keys: Array<string>): Model.SelectMessage => ({
@@ -62,7 +61,7 @@ const selectOf = (keys: Array<string>): Model.SelectMessage => ({
 });
 
 const pick = (keys: Array<string>, x: number): unknown => {
-  const { body: code } = compileMessage(selectOf(keys), new ModuleScope(), {});
+  const { body: code } = compileMessage(selectOf(keys));
   // oxlint-disable-next-line no-new-func, typescript/no-implied-eval -- evaluates the generated chunk code
   const fn = new Function('p', '$', code.startsWith('{') ? code : `return ${code}`) as Message;
   return fn({ x }, createRuntime('en'));
@@ -280,7 +279,7 @@ describe('MF2', () => {
 
   it('writes numeric options a module can parse', () => {
     const scope = new ModuleScope();
-    compileMessage(mf2.parse('{$n :number minimumIntegerDigits=02}'), scope);
+    compileMessage(mf2.parse('{$n :number minimumIntegerDigits=02}'), { scope });
     expect(scope.consts).toStrictEqual(['const v0 = { "minimumIntegerDigits": 2 };']);
     expect(run('mf2', '{$n :number minimumIntegerDigits=02}', { n: 3 })).toBe('03');
   });
@@ -310,7 +309,7 @@ describe('MF2', () => {
       selectors: [{ type: 'variable', name: 'x' }],
       variants: [{ keys: [{ type: '*' }], value: ['B'] }],
     };
-    expect(() => compileMessage(model, new ModuleScope(), {})).toThrow(
+    expect(() => compileMessage(model)).toThrow(
       'selector $x needs an annotation such as :number or :string',
     );
   });

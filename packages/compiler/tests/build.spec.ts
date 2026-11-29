@@ -238,6 +238,23 @@ const maybe = parla.loaded([checkout]);
 // @ts-expect-error undefined until its namespaces load
 maybe.checkout.title();
 maybe?.checkout.title();
+declare const flag: boolean;
+const either = await parla.load([flag ? checkout : common]);
+// @ts-expect-error which of the two loaded is unknown
+either.checkout.title();
+const many: Array<typeof checkout | typeof common> = flag ? [checkout] : [];
+// @ts-expect-error an array may lack any of them
+(await parla.load(many)).checkout.title();
+// @ts-expect-error so may a list that spreads one
+(await parla.load([common, ...many])).checkout.title();
+const lists = await parla.load(flag ? [checkout] : [checkout, common]);
+export const both: string = lists.checkout.title();
+// @ts-expect-error only one of the lists has it
+lists.common.greeting({ name: 'Ada' });
+const list = [checkout, common] as const;
+export const literal: string = (await parla.load(list)).common.greeting({ name: 'Ada' });
+// @ts-expect-error \`loaded\` is no surer than \`load\`
+parla.loaded([flag ? checkout : common])?.checkout.title();
 `,
     );
     expect(typecheck(join(tmp, 'build-test'), { include: ['app/src'] })).toBe('');
@@ -290,6 +307,11 @@ declare const parla: Parla;
 export const loaded: Translations<typeof widget> = await parla.load([widget]);
 // @ts-expect-error a child demanding a namespace needs a \`t\` that loaded it
 export const unloaded: Translations<typeof widget> = await parla.load([]);
+declare const some: Array<typeof widget>;
+// @ts-expect-error an array may be empty
+useParla(some).t.widget.title();
+// @ts-expect-error an array may be empty
+useParlaLoaded(some).t?.widget.title();
 const lazy = useParlaLoaded([widget]).t;
 // @ts-expect-error undefined until it loads
 lazy.widget.title();
@@ -346,6 +368,9 @@ t().other.title();
 useParla(['widget']);
 // @ts-expect-error always a list, even for one namespace
 useParla(widget);
+declare const some: Array<typeof widget>;
+// @ts-expect-error an array may be empty
+useParla(some).t().widget.title();
 export const parla: Parla = createParla({ catalog, markup: { strong: (children) => [children] } });
 // @ts-expect-error declared markup needs its renderer
 createParla({ catalog });
@@ -405,6 +430,10 @@ useParla(widget);
 const lazy = useParlaLoaded([widget]);
 // @ts-expect-error undefined until it loads
 lazy.t.widget.title();
+declare const some: Array<typeof widget>;
+const unsure = ${read.replace('[widget]', 'some')};
+// @ts-expect-error an array may be empty
+unsure.widget.title();
 const parla = createParla({ catalog });
 export const loaded: Translations<typeof widget> = await parla.load([widget], 'it');
 // @ts-expect-error the catalog's locales reached the adapter

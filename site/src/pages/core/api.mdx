@@ -34,14 +34,14 @@ t.checkout.cart.items({ count: 3 }); // "3 articoli"
 
 ## `Parla<Node>`
 
-| Member                | Type                                  |                                                                      |
-| --------------------- | ------------------------------------- | -------------------------------------------------------------------- |
-| `locale`              | `Locale`                              | Current                                                              |
-| `locales`             | `readonly Locale[]`                   | The catalog's                                                        |
-| `load(list)`          | `Promise<Translations<NS, Node>>`     | See [Loading](/core/loading)                                         |
-| `loaded(list)`        | `Translations<NS, Node> \| undefined` | `t` if loaded for the current locale; never downloads                |
-| `setLocale(locale)`   | `Promise<void>`                       | Loads, then switches; see [Switching locale](/core/switching-locale) |
-| `subscribe(listener)` | `() => void`, to unsubscribe          | Called after each switch                                             |
+| Member                | Type                           |                                                                      |
+| --------------------- | ------------------------------ | -------------------------------------------------------------------- |
+| `locale`              | `Locale`                       | Current                                                              |
+| `locales`             | `readonly Locale[]`            | The catalog's                                                        |
+| `load(list)`          | `Promise<Loaded<L, Node>>`     | See [Loading](/core/loading)                                         |
+| `loaded(list)`        | `Loaded<L, Node> \| undefined` | `t` if loaded for the current locale; never downloads                |
+| `setLocale(locale)`   | `Promise<void>`                | Loads, then switches; see [Switching locale](/core/switching-locale) |
+| `subscribe(listener)` | `() => void`, to unsubscribe   | Called after each switch                                             |
 
 `load`'s promise carries `status` and `value` once settled, so React's `use()` reads it without
 suspending.

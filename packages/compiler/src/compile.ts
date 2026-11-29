@@ -1,13 +1,17 @@
 // oxlint-disable max-classes-per-file -- the compiler, its error and its chunk scope belong together
 import type { Model } from 'messageformat';
 
+import { inheritedOptions, intlOptions } from './options.ts';
+
 /** What a custom function's value is: it types the param. */
 export type FunctionKind = 'string' | 'number' | 'date';
 
 /** Message functions beyond the built-in ones, by what their value is. */
 export type CustomFunctions = Readonly<Record<string, FunctionKind>>;
 
-const NUMERIC = new Set(['number', 'integer', 'currency', 'percent', 'unit']);
+const NUMERIC = new Set(['number', 'integer', 'currency', 'percent', 'unit', 'offset']);
+/** MF2 gives the other number functions no selection. */
+const SELECTS = new Set(['number', 'integer', 'percent']);
 const DATES = new Set(['date', 'time', 'datetime']);
 /** The built-in message functions; the config's `functions` add to them. */
 export const BUILTIN_FUNCTIONS: ReadonlySet<string> = new Set([...NUMERIC, ...DATES, 'string']);
@@ -29,6 +33,8 @@ export interface MessageInfo {
    * needs, `null` for any other string. Unset when every key needs the same.
    */
   branches?: { param: string; needs: Map<string | null, Set<string>> };
+  /** Each selector that picks by plural category, with the keys its variants name. */
+  plurals: Array<{ type: Intl.PluralRuleType; keys: Set<string> }>;
 }
 
 export interface CompiledMessage {
@@ -90,6 +96,25 @@ function kindOf(fn: Model.FunctionRef | undefined, custom: CustomKinds): ParamKi
   return { kind: 'string' };
 }
 
+/** `:offset`'s `add` or `subtract`, as an operation. */
+function offsetBy({ options = {} }: Model.FunctionRef): string {
+  const [[name, value] = [], ...rest] = Object.entries(options);
+  const isDigits = value?.type === 'literal' && /^\d+$/.test(value.value);
+  if (!isDigits || rest.length > 0 || (name !== 'add' && name !== 'subtract')) {
+    throw new CompileError(':offset needs one literal integer, add or subtract');
+  }
+  return `${name === 'add' ? '+' : '-'} ${Number(value.value)}`;
+}
+
+/** The number a selector picks by: the one its function writes. */
+function selected(name: string, raw: string): string {
+  if (name === 'integer') {
+    return `Math.round(Number(${raw}))`;
+  }
+  // Rounded, as 0.29 * 100 is 28.999999999999996.
+  return name === 'percent' ? `Math.round(Number(${raw}) * 1e4) / 100` : raw;
+}
+
 interface Selector {
   numeric: boolean;
   raw: string;
@@ -137,20 +162,29 @@ function single(
   return code;
 }
 
+export interface CompileOptions {
+  readonly scope?: ModuleScope;
+  readonly custom?: CustomFunctions;
+  /** The locale whose plural rules apply, when not the chunk's. */
+  readonly pluralsOf?: string | undefined;
+}
+
 type CustomKinds = ReadonlyMap<string, FunctionKind>;
 
 class MessageCompiler {
   private readonly vars = new Map<string, Binding>();
   private readonly scope: ModuleScope;
   private readonly custom: CustomKinds;
-  readonly info: MessageInfo = { params: new Map(), markup: new Set(), rich: false };
+  readonly info: MessageInfo = { params: new Map(), markup: new Set(), rich: false, plurals: [] };
   /** The params read outside any variant, and those the variant being compiled reads. */
   private readonly shared = new Set<string>();
   private reads: Set<string> | undefined;
+  private readonly pluralsOf: string | undefined;
 
-  constructor(scope: ModuleScope, custom: CustomFunctions) {
+  constructor({ scope = new ModuleScope(), custom = {}, pluralsOf }: CompileOptions) {
     this.scope = scope;
     this.custom = new Map(Object.entries(custom));
+    this.pluralsOf = pluralsOf;
   }
 
   private record(param: string, kind: ParamKind): void {
@@ -164,8 +198,8 @@ class MessageCompiler {
     return this.vars.get(name) ?? { raw: `p[${JSON.stringify(name)}]`, param: name };
   }
 
-  private options(fn: Model.FunctionRef): string {
-    const entries = Object.entries(fn.options ?? {});
+  private options(fn: Model.FunctionRef, extra: Record<string, Model.Literal> = {}): string {
+    const entries = Object.entries({ ...this.resolved(fn), ...extra });
     if (entries.length === 0) {
       return '';
     }
@@ -176,6 +210,17 @@ class MessageCompiler {
     const code = `{ ${parts.join(', ')} }`;
     const constant = entries.every(([, v]) => v.type === 'literal');
     return `, ${constant ? this.scope.hoist(code) : code}`;
+  }
+
+  private resolved(fn: Model.FunctionRef): Model.Options {
+    if (this.custom.has(fn.name)) {
+      return fn.options ?? {};
+    }
+    try {
+      return intlOptions(fn);
+    } catch (error) {
+      throw new CompileError((error as Error).message, { cause: error });
+    }
   }
 
   private effective(expr: Model.Expression): Binding {
@@ -192,8 +237,15 @@ class MessageCompiler {
       if (!BUILTIN_FUNCTIONS.has(own.name) && !this.custom.has(own.name)) {
         throw new CompileError(`unknown function :${own.name}`);
       }
-      const inherited = binding.fn?.name === own.name ? binding.fn.options : undefined;
-      binding.fn = inherited ? { ...own, options: { ...inherited, ...own.options } } : own;
+      const { name } = own;
+      const isOffset = name === 'offset' && !this.custom.has(name);
+      const inherited = binding.fn ? inheritedOptions(binding.fn, isOffset ? 'number' : name) : {};
+      if (isOffset) {
+        binding.raw = `(Number(${binding.raw}) ${offsetBy(own)})`;
+        binding.fn = { type: 'function', name: 'number', options: inherited };
+      } else {
+        binding.fn = { ...own, options: { ...inherited, ...own.options } };
+      }
     }
     return binding;
   }
@@ -271,11 +323,12 @@ class MessageCompiler {
           `selector $${sel.name} needs an annotation such as :number or :string`,
         );
       }
-      if (NUMERIC.has(b.fn.name)) {
+      if (SELECTS.has(b.fn.name)) {
         if (b.param) {
           this.record(b.param, { kind: 'number' });
         }
-        return { numeric: true, raw: b.raw, options: this.options(b.fn) };
+        const raw = selected(b.fn.name, b.raw);
+        return { numeric: true, raw, options: this.plural(b.fn, msg, i) };
       }
       if (b.fn.name === 'string') {
         if (b.param) {
@@ -320,6 +373,26 @@ class MessageCompiler {
     }
     const cases = codes.map((code, i) => `case ${i}: return ${code};`);
     return `{ switch (${pick}) { ${cases.join(' ')} } }`;
+  }
+
+  /** A numeric selector's options, noting the categories it picks by. */
+  private plural(fn: Model.FunctionRef, msg: Model.SelectMessage, at: number): string {
+    const keys = new Set<string>();
+    for (const { keys: own } of msg.variants) {
+      const key = own[at];
+      if (key && key.type !== '*') {
+        keys.add(key.value);
+      }
+    }
+    const select = fn.options?.['select'];
+    const kind = select?.type === 'literal' ? select.value : 'cardinal';
+    if (kind === 'exact') {
+      return this.options(fn);
+    }
+    const type = kind === 'ordinal' ? 'ordinal' : 'cardinal';
+    this.info.plurals.push({ type, keys });
+    const { pluralsOf } = this;
+    return this.options(fn, pluralsOf ? { locale: { type: 'literal', value: pluralsOf } } : {});
   }
 
   /** Fills `info.branches` when exactly one selector is a `:string` param's. */
@@ -377,12 +450,8 @@ class MessageCompiler {
   }
 }
 
-export function compileMessage(
-  msg: Model.Message,
-  scope: ModuleScope = new ModuleScope(),
-  custom: CustomFunctions = {},
-): CompiledMessage {
-  const c = new MessageCompiler(scope, custom);
+export function compileMessage(msg: Model.Message, options: CompileOptions = {}): CompiledMessage {
+  const c = new MessageCompiler(options);
   for (const decl of msg.declarations) {
     c.declare(decl);
   }
