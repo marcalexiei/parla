@@ -24,6 +24,8 @@ export default defineConfig({
 | `callees` | `['useParla']`             | Hooks that take a list of namespaces and return `{ t }` |
 | `configs` | every `**/parla.config.ts` | Configs to read, relative to x18n's root                |
 
+The plugin imports, and so runs, every config it reads: set `configs` where others may add files.
+
 In `.vue`, `.svelte` and `.astro` files it reads the scripts (Astro's frontmatter) and the
 template's expressions, so `{t.ns.key()}` in markup counts; add them to `usage.include`.
 
