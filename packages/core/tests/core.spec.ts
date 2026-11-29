@@ -222,9 +222,44 @@ describe(createParla, () => {
     expect(parla.load([checkout])).toHaveProperty('status', 'fulfilled');
   });
 
+  it.each(Array.from({ length: 16 }, (_, i) => i))(
+    'has a namespace loaded %i microtasks into a switch ready once switched, as frameworks render in them',
+    async (microtasks) => {
+      const { common, checkout } = makeNamespaces();
+      const parla = createParla({ catalog });
+      await parla.load([common]);
+      const ready: Array<boolean> = [];
+      let started = false;
+      parla.subscribe(() => {
+        ready.push(!started || parla.loaded([checkout]) !== undefined);
+      });
+      const switching = parla.setLocale('it');
+      for (let i = 0; i < microtasks; i += 1) {
+        // oxlint-disable-next-line no-await-in-loop -- one microtask each
+        await Promise.resolve();
+      }
+      if (parla.locale === 'en') {
+        started = true;
+        void parla.load([checkout]);
+      }
+      await switching;
+      expect(ready).toStrictEqual([true]);
+    },
+  );
+
   it('has no getters, which keep a dropped instance in memory until a full collection', () => {
     const props = Object.values(Object.getOwnPropertyDescriptors(createParla({ catalog })));
     expect(props.filter((prop) => 'get' in prop)).toStrictEqual([]);
+  });
+
+  it('notifies after the call that switches returns, though nothing is left to load', async () => {
+    const parla = createParla({ catalog });
+    const listener = vi.fn<() => void>();
+    parla.subscribe(listener);
+    const switching = parla.setLocale('it');
+    expect(listener).not.toHaveBeenCalled();
+    await switching;
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the last of several concurrent switches', async () => {
@@ -280,6 +315,30 @@ describe(createParla, () => {
     const italian = parla.loaded([common]);
     expect((italian?.['common'] as Common | undefined)?.nav.home()).toBe('Inizio');
     expect(calls).toStrictEqual(['en/checkout', 'en/common', 'it/checkout', 'it/common']);
+  });
+
+  it('loads and reads another locale than the current one, as a framework holding a switch needs', async () => {
+    const { common, calls } = makeNamespaces();
+    const parla = createParla({ catalog });
+    const english = await parla.load([common]);
+    await parla.setLocale('it');
+    // The screen still shows English.
+    expect(parla.loaded([common], 'en')).toBe(english);
+    await expect(parla.load([common], 'en')).resolves.toBe(english);
+    const italian = parla.loaded([common]);
+    expect(italian?.['common']).toHaveProperty('nav');
+    expect(italian).not.toBe(english);
+    expect(parla.locale).toBe('it');
+    expect(calls).toStrictEqual(['en/common', 'it/common']);
+  });
+
+  it('rejects an unknown locale to load or read', () => {
+    const { common } = makeNamespaces();
+    const parla = createParla({ catalog });
+    expect(() => {
+      void parla.load([common], 'fr');
+    }).toThrow(/unknown locale "fr"/);
+    expect(() => parla.loaded([common], 'fr')).toThrow(/unknown locale "fr"/);
   });
 
   it('rejects an unknown locale', () => {

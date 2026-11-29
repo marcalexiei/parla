@@ -20,17 +20,17 @@ t.checkout.cart.items({ count: 3 }); // "3 items"
 await parla.setLocale('it'); // loads what's loaded so far, then switches
 ```
 
-| API                         |                                                                      |
-| --------------------------- | -------------------------------------------------------------------- |
-| `parla.load(ns[])`          | `t` keyed by name; the same list, the same promise                   |
-| `parla.loaded(ns[])`        | `t` if loaded for the current locale, else `undefined`; never loads  |
-| `parla.setLocale(locale)`   | Loads first, then notifies; rejects, unswitched, if a download fails |
-| `parla.subscribe(listener)` | Called after each switch                                             |
-| `Translations<typeof a>`    | The type of `t` for those namespaces                                 |
-| `Text`                      | A message without params or markup: `() => string`                   |
-| `matchLocale(req, sup, fb)` | Best supported locale from a preference list                         |
-| `parseAcceptLanguage(h)`    | An `Accept-Language` header's tags by weight, for `matchLocale`      |
-| `escapeHtml(text)`          | Escapes `& < > " '`, for `createParla({ escape })`                   |
+| API                           |                                                                      |
+| ----------------------------- | -------------------------------------------------------------------- |
+| `parla.load(ns[], locale?)`   | `t` keyed by name; the same list, the same promise                   |
+| `parla.loaded(ns[], locale?)` | `t` if loaded for that locale, else `undefined`; never loads         |
+| `parla.setLocale(locale)`     | Loads first, then notifies; rejects, unswitched, if a download fails |
+| `parla.subscribe(listener)`   | Called after each switch                                             |
+| `Translations<typeof a>`      | The type of `t` for those namespaces                                 |
+| `Text`                        | A message without params or markup: `() => string`                   |
+| `matchLocale(req, sup, fb)`   | Best supported locale from a preference list                         |
+| `parseAcceptLanguage(h)`      | An `Accept-Language` header's tags by weight, for `matchLocale`      |
+| `escapeHtml(text)`            | Escapes `& < > " '`, for `createParla({ escape })`                   |
 
 `createParla` also takes `functions` and `markup`, required with every name the config's
 `functions` and `markup` declare. A function gets one object: `value`, `options`, `locale`, and `locales`, the locale then its
