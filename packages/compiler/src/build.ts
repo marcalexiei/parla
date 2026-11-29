@@ -602,10 +602,19 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
   return { config, diagnostics, written };
 }
 
+/** Catalogs are others' text: no new lines, which a CI may read as commands, nor terminal codes. */
+const printable = (text: string): string =>
+  text.replaceAll(/\p{Cc}/gu, (char) => {
+    const code = char.codePointAt(0) ?? 0;
+    return `\\u${code.toString(16).padStart(4, '0')}`;
+  });
+
 export function formatDiagnostic(d: Diagnostic, root?: string): string {
   const where = [d.namespace, d.locale, d.key].filter(Boolean).join(' › ');
   const file = d.file && root ? ` (${relative(root, d.file)})` : '';
-  return `${d.level === 'error' ? 'error  ' : 'warning'} [${d.code}] ${where}: ${d.message}${file}`;
+  return printable(
+    `${d.level === 'error' ? 'error  ' : 'warning'} [${d.code}] ${where}: ${d.message}${file}`,
+  );
 }
 
 export interface Report {
