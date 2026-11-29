@@ -131,7 +131,7 @@ export default defineConfig({
     },
     {
       // The runtime runs in browsers too, so it reads no Node globals.
-      files: ['packages/core/src/**', 'packages/react/src/**', 'packages/format-*/src/**'],
+      files: ['packages/{core,react,solid,svelte,vue}/src/**', 'packages/format-*/src/**'],
       rules: {
         'no-restricted-globals': ['error', 'process', 'window', 'document', 'navigator'],
         // Hermes (React Native) lacks `toSorted`: sort a copy instead.
@@ -141,6 +141,12 @@ export default defineConfig({
           { property: 'toSorted', message: 'Hermes lacks it: sort a copy.' },
         ],
       },
+    },
+    {
+      // Svelte's compiler provides the runes; a component renders itself through a self-import.
+      files: ['packages/svelte/**'],
+      globals: { $derived: 'readonly', $props: 'readonly', $state: 'readonly' },
+      rules: { 'import/no-cycle': 'off', 'import/no-self-import': 'off' },
     },
     {
       // Only these run on Node alone; the runtime also runs in the browser.

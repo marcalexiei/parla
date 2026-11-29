@@ -283,6 +283,122 @@ export const later: ReactNode = lazy?.widget.terms({ link: (children) => childre
   });
 });
 
+describe('types for a package on the Solid adapter', () => {
+  const pkg = join(tmp, 'build-test-solid');
+
+  it('augment it, so rich text is a Solid Element and `t()` proves its namespaces loaded', async () => {
+    rmSync(pkg, { recursive: true, force: true });
+    put(
+      pkg,
+      'parla.config.ts',
+      configModule({
+        locales: ['en', 'it'],
+        runtime: '@parlajs/solid',
+        markup: ['strong'],
+        namespaces: { widget: { format: 'icu', path: 'locales/{locale}/widget.json' } },
+      }),
+    );
+    const messages = { title: 'Widget', terms: 'Read <strong>the</strong> <link>terms</link>' };
+    put(pkg, 'locales/en/widget.json', messages);
+    put(pkg, 'locales/it/widget.json', messages);
+    const built = await build({ cwd: pkg });
+    expect(built.diagnostics).toStrictEqual([]);
+    expect(readFileSync(join(pkg, 'src/parla/catalog.d.ts'), 'utf8')).toContain(
+      "declare module '@parlajs/solid'",
+    );
+
+    put(
+      pkg,
+      'src/usage.ts',
+      `import type { Element } from 'solid-js';
+import { createParla as createReact } from '@parlajs/react';
+import { createParla, useLocale, useParla } from '@parlajs/solid';
+import type { Locale, Parla, Translations } from '@parlajs/solid';
+import { catalog } from './parla/catalog.js';
+import { widget } from './parla/namespaces/widget.js';
+const { t } = useParla([widget]);
+export const title: string = t().widget.title();
+export const terms: Element = t().widget.terms({ link: (children) => children });
+// @ts-expect-error an accessor: components run once, so \`t\` is read where it is used
+t.widget.title();
+// @ts-expect-error an Element is not a string, so the adapter's node type reached the types
+export const wrong: string = t().widget.terms({ link: (children) => children });
+// @ts-expect-error only the listed namespaces are in \`t()\`
+t().other.title();
+// @ts-expect-error a name is not a namespace
+useParla(['widget']);
+// @ts-expect-error always a list, even for one namespace
+useParla(widget);
+export const parla: Parla = createParla({ catalog, markup: { strong: (children) => [children] } });
+// @ts-expect-error declared markup needs its renderer
+createParla({ catalog });
+export const loaded: Translations<typeof widget> = await parla.load([widget]);
+// @ts-expect-error a child demanding a namespace needs a \`t\` that loaded it
+export const unloaded: Translations<typeof widget> = await parla.load([]);
+const react = createReact({ catalog, markup: { strong: (children) => children } });
+// @ts-expect-error a React \`t\` is not a Solid instance's
+export const reactT: Translations<typeof widget> = await react.load([widget]);
+export const locale: Locale = useLocale().locale();
+// @ts-expect-error the catalog's locales reached the adapter
+void useLocale().setLocale('de');
+`,
+    );
+    expect(typecheck(pkg)).toBe('');
+  });
+});
+
+describe('types for a package on another adapter', () => {
+  it.each([
+    { name: 'vue', node: 'VNodeChild', from: 'vue', read: '(await useParla([widget])).t.value' },
+    { name: 'svelte', node: 'Rich', from: '@parlajs/svelte', read: 'await useParla([widget]).t' },
+  ])('augment @parlajs/$name, so rich text is a $node', async ({ name, node, from, read }) => {
+    const pkg = join(tmp, `build-test-${name}`);
+    rmSync(pkg, { recursive: true, force: true });
+    put(
+      pkg,
+      'parla.config.ts',
+      configModule({
+        locales: ['en', 'it'],
+        runtime: `@parlajs/${name}`,
+        namespaces: { widget: { format: 'icu', path: 'locales/{locale}/widget.json' } },
+      }),
+    );
+    const messages = { title: 'Widget', terms: 'Read the <link>terms</link>' };
+    put(pkg, 'locales/en/widget.json', messages);
+    put(pkg, 'locales/it/widget.json', messages);
+    const built = await build({ cwd: pkg });
+    expect(built.diagnostics).toStrictEqual([]);
+    put(
+      pkg,
+      'src/usage.ts',
+      `import type { ${node} } from '${from}';
+import { createParla, useLocale, useParla, useParlaLoaded } from '@parlajs/${name}';
+import type { Translations } from '@parlajs/${name}';
+import { catalog } from './parla/catalog.js';
+import { widget } from './parla/namespaces/widget.js';
+const t = ${read};
+export const title: string = t.widget.title();
+export const terms: ${node} = t.widget.terms({ link: (children) => children });
+// @ts-expect-error the adapter's node type reached the types
+export const wrong: string = t.widget.terms({ link: (children) => children });
+// @ts-expect-error only the listed namespaces are in \`t\`
+t.other.title();
+// @ts-expect-error always a list, even for one namespace
+useParla(widget);
+const lazy = useParlaLoaded([widget]);
+// @ts-expect-error undefined until it loads
+lazy.t.widget.title();
+const parla = createParla({ catalog });
+export const loaded: Translations<typeof widget> = await parla.load([widget], 'it');
+// @ts-expect-error the catalog's locales reached the adapter
+void parla.load([widget], 'de');
+void useLocale().setLocale('it');
+`,
+    );
+    expect(typecheck(pkg)).toBe('');
+  });
+});
+
 describe('one namespace, two node types', () => {
   const dir = join(tmp, 'build-test-nodes');
 

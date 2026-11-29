@@ -1,0 +1,49 @@
+{
+  "name": "@parlajs/svelte",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Svelte adapter for Parla (prototype).",
+  "license": "MIT",
+  "author": {
+    "name": "Marco Pasqualetti",
+    "url": "https://github.com/marcalexiei"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marcalexiei/parla.git",
+    "directory": "packages/svelte"
+  },
+  "files": [
+    "build",
+    "src",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "@parlajs/source": "./src/index.ts",
+      "default": "./build/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint:publish": "attw --pack . --profile esm-only && publint --strict",
+    "test": "vitest",
+    "typecheck": "tsc -p tsconfig.typecheck.json"
+  },
+  "dependencies": {
+    "@parlajs/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "happy-dom": "catalog:default",
+    "svelte": "5.59.2",
+    "vitest": "catalog:default"
+  },
+  "peerDependencies": {
+    "svelte": ">=5.36"
+  },
+  "engines": {
+    "node": "^24 || >=26"
+  }
+}
