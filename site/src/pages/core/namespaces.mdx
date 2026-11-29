@@ -39,6 +39,8 @@ namespaces: { scopeAudit: { format: 'icu', path: 'locales/{locale}/scope_audit.j
 
 - A name that is no identifier (`foo-bar`) exports as `fooBar` while `t` keeps `foo-bar`; the build
   warns.
+- Two names that differ only in case, which some disks write to one file, fail the build; so do two
+  locales.
 - Alias a clash with a local name as `<name>Namespace`: `import { user as userNamespace }`.
 - Rename one that clashes often rather than prefixing them all.
 
