@@ -46,7 +46,7 @@ const shop: Namespace<'shop', ShopKind, 'en' | 'it'> = {
       return {
         default: ($) => ({
           title: () => 'Shop',
-          terms: (p: Record<string, unknown>) => $.rich(['Read the ', $.tag(p, 'link', ['terms'])]),
+          terms: (p: Record<string, unknown>) => $.r(['Read the ', $.m(p, 'link', ['terms'])]),
         }),
       };
     },
@@ -55,8 +55,7 @@ const shop: Namespace<'shop', ShopKind, 'en' | 'it'> = {
       return {
         default: ($) => ({
           title: () => 'Negozio',
-          terms: (p: Record<string, unknown>) =>
-            $.rich(['Leggi i ', $.tag(p, 'link', ['termini'])]),
+          terms: (p: Record<string, unknown>) => $.r(['Leggi i ', $.m(p, 'link', ['termini'])]),
         }),
       };
     },
@@ -374,7 +373,7 @@ describe('params holding HTML', () => {
           Promise.resolve({
             default: ($) => ({
               hi: (p: Record<string, unknown>) =>
-                $.rich(['Hi ', $.tag(p, 'b', [$.str(p['name'])]), ', ', $.str(p['name'])]),
+                $.r(['Hi ', $.m(p, 'b', [$.t(p['name'])]), ', ', $.t(p['name'])]),
             }),
           }),
         it: offline,

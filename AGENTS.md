@@ -50,7 +50,10 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
   faster and 40% more gzip.
 - **Small integers skip `Intl`**: the first `NumberFormat` costs ~8 ms. The compiler lists the locales
   that allow it, `catalog.plainDigits`, as asking at run time costs as much.
-- **`$.pick` is for several selectors**: one compiles to a ternary or a `switch` on `$.c` or `$.s`.
+- **Selectors compile to ternaries around what differs**: variants repeat each other, and ICU multiplies
+  a message's plurals into one list. Text is shared from 8 characters: less costs a third of a
+  plural's speed for ~1% of gzip.
+- **A chunk reads `p?.["x"]`**, as a call from JavaScript may pass no params: `p = {}` cost 1% more gzip.
 - **Instances of one catalog and options share runtimes and accessors**, for a server's instance per
   request. Only a catalog's last options are kept, so options made per request free themselves.
 - **No getter on what `createParla` returns**: V8 keeps the instance and all it closes over until a

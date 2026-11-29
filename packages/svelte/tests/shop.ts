@@ -21,7 +21,7 @@ const shopIn =
     return {
       default: ($) => ({
         title: () => title,
-        terms: (p: Record<string, unknown>) => $.rich([read, $.tag(p, 'link', [$.str(p['name'])])]),
+        terms: (p: Record<string, unknown>) => $.r([read, $.m(p, 'link', [$.t(p['name'])])]),
       }),
     };
   };

@@ -20,7 +20,7 @@ export const notes: Namespace<'notes', NotesKind> = {
     en: async () =>
       Promise.resolve({
         default: ($) => ({
-          hi: (p: Record<string, unknown>) => $.rich(['A ', $.tag(p, 'b', ['bold']), ' note']),
+          hi: (p: Record<string, unknown>) => $.r(['A ', $.m(p, 'b', ['bold']), ' note']),
         }),
       }),
   },

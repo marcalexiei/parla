@@ -107,7 +107,7 @@ describe(build, () => {
     expect(missing).toStrictEqual([]);
     const chunk = readFileSync(join(out, 'messages/it/checkout.js'), 'utf8');
     expect(chunk).not.toContain('"extra"');
-    expect(chunk).toContain('articoli');
+    expect(chunk).toContain('articol');
     expect(chunk).not.toContain('Checkout');
     expect(readFileSync(join(out, 'namespaces/checkout.js'), 'utf8')).toContain(
       'export const checkout = {\n  name: "checkout",\n  load: {\n    "en": () => import("../messages/en/checkout.js"),',
@@ -546,11 +546,12 @@ describe('chunks', () => {
     put(
       dir,
       'locales/en/app.json',
-      `{ "__proto__": "Proto", "plain": "Plain", "nav": { "home": "Home" }, "terms": "Read the <link>terms</link>", "big": ${JSON.stringify({ ...big, nested: { ...big, k129: 'Nested 129' } }).slice(0, -1)}, "__proto__": "Big proto" } }`,
+      `{ "__proto__": "Proto", "plain": "Plain", "hi": "Hi {name}!", "count": "{n, plural, one {# item} other {# items}}", "nav": { "home": "Home" }, "terms": "Read the <link>terms</link>", "big": ${JSON.stringify({ ...big, nested: { ...big, k129: 'Nested 129' } }).slice(0, -1)}, "__proto__": "Big proto" } }`,
     );
     await build({ cwd: dir });
     const chunk = readFileSync(join(dir, 'src/parla/messages/en/app.js'), 'utf8');
     expect(chunk).toContain('"plain": (p) => "Plain",');
+    expect(chunk).toContain('"hi": (p) => "Hi " + $.t(p?.["name"]) + "!",');
     // V8 compiles a parenthesised factory at once, and runs a function nested in it ~5× slower.
     expect(chunk).toContain('export default (($) => {');
     expect(chunk).not.toContain('() => {');
@@ -580,6 +581,11 @@ describe('chunks', () => {
       | (() => string)
       | undefined;
     expect(bigProto?.()).toBe('Big proto');
+    // A call without params writes what it can, as before.
+    expect([(t['hi'] as () => string)(), (t['count'] as () => string)()]).toStrictEqual([
+      'Hi !',
+      'NaN items',
+    ]);
     // Markup without its callback keeps the children, as before.
     expect(t.terms()).toBe('Read the terms');
   });

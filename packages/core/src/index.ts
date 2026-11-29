@@ -7,7 +7,6 @@ export {
   type MessageFunctionInput,
   type MessageRuntime,
   type RuntimeOptions,
-  type SelectorValue,
   type WrapRich,
 } from './runtime.ts';
 
@@ -152,10 +151,10 @@ export function escapeHtml(text: string): string {
   return text.replaceAll(/[&<>"']/g, (c) => ENTITIES[c] ?? c);
 }
 
-// Every param becomes text through `str` or `f`; translations and markup output never do.
+// Every param becomes text through `t`, `n` or `f`; translations and markup output never do.
 const escaping = (rt: MessageRuntime, escape: (text: string) => string): MessageRuntime => ({
   ...rt,
-  str: (value) => escape(rt.str(value)),
+  t: (value) => escape(rt.t(value)),
   f: (name, value, options) => escape(rt.f(name, value, options)),
   n: (value) => escape(rt.n(value)),
 });

@@ -35,12 +35,12 @@ function HermesNumberFormat(): { format: (value: unknown) => string } {
 
 describe(createRuntime, () => {
   it('formats unannotated values by type', () => {
-    expect(rt.str('text')).toBe('text');
-    expect(rt.str(1234.5)).toBe('1,234.5');
-    expect(rt.str(12n)).toBe('12');
-    expect(rt.str(when)).toBe(intl({}));
-    expect(rt.str(null)).toBe('');
-    expect(rt.str(undefined)).toBe('');
+    expect(rt.t('text')).toBe('text');
+    expect(rt.t(1234.5)).toBe('1,234.5');
+    expect(rt.t(12n)).toBe('12');
+    expect(rt.t(when)).toBe(intl({}));
+    expect(rt.t(null)).toBe('');
+    expect(rt.t(undefined)).toBe('');
   });
 
   it('formats numbers with each number function', () => {
@@ -58,8 +58,7 @@ describe(createRuntime, () => {
     const shared = { currency: 'EUR' };
     expect(fresh.f('currency', 1, shared)).toBe('€1.00');
     expect(fresh.f('number', 1, shared)).toBe('1');
-    expect(fresh.sn(2, { select: 'ordinal' })).toStrictEqual({ n: 2, cat: 'two' });
-    expect(fresh.sn(2)).toStrictEqual({ n: 2, cat: 'other' });
+    expect([fresh.c(2, { select: 'ordinal' }), fresh.c(2)]).toStrictEqual(['two', 'other']);
   });
 
   it('formats dates, honouring explicit fields over a style', () => {
@@ -86,7 +85,7 @@ describe(createRuntime, () => {
     expect(rome.f('time', late, { hour: 'numeric' })).toBe(
       inZone('Europe/Rome', { hour: 'numeric' }),
     );
-    expect(rome.str(late)).toBe(inZone('Europe/Rome'));
+    expect(rome.t(late)).toBe(inZone('Europe/Rome'));
   });
 
   it('formats strings and rejects unknown functions', () => {
@@ -102,18 +101,18 @@ describe(createRuntime, () => {
     });
     const plain = createRuntime('it', { plainDigits: true });
     for (const n of [0, 7, 999]) {
-      expect([plain.str(n), plain.n(n)]).toStrictEqual([String(n), String(n)]);
+      expect([plain.t(n), plain.n(n)]).toStrictEqual([String(n), String(n)]);
     }
     expect(numbers).not.toHaveBeenCalled();
     const expected = new Intl.NumberFormat('it');
-    // `n` takes whatever `Number` does; `str` writes text as it is.
+    // `n` takes whatever `Number` does; `t` writes text as it is.
     for (const n of [-0, -5, 0.5, 1000, 12_345, 1e21, Number.NaN, Infinity, 12n, 12_345n]) {
-      expect([plain.str(n), plain.n(n)]).toStrictEqual([expected.format(n), expected.format(n)]);
+      expect([plain.t(n), plain.n(n)]).toStrictEqual([expected.format(n), expected.format(n)]);
     }
     expect(plain.n('5')).toBe('5');
     expect(plain.f('number', 5, { minimumFractionDigits: 1 })).toBe('5,0');
     const arabic = createRuntime('ar-EG');
-    expect([arabic.str(12), arabic.n(12)]).toStrictEqual(['١٢', '١٢']);
+    expect([arabic.t(12), arabic.n(12)]).toStrictEqual(['١٢', '١٢']);
   });
 
   it('keeps the plural category of small integers, per type and offset', () => {
@@ -133,32 +132,6 @@ describe(createRuntime, () => {
     const en = createRuntime('en');
     expect([en.c(2), en.c(2, { select: 'ordinal' })]).toStrictEqual(['other', 'two']);
     expect([en.c(2, { offset: 1 }), en.c(1, { select: 'exact' })]).toStrictEqual(['one', '']);
-  });
-
-  it('picks exact matches over categories, and the last variant when nothing matches', () => {
-    const variants = [['1'], ['one'], [null]];
-    expect(rt.pick([rt.sn(1)], variants)).toBe(0);
-    expect(rt.pick([rt.sn(1, { select: 'exact' })], [['one'], [null]])).toBe(1);
-    expect(rt.pick([rt.ss('x')], [['a'], ['b']])).toBe(1);
-    expect(rt.pick([], [['a']])).toBe(0);
-  });
-
-  it('matches a number exactly only against a number literal', () => {
-    expect(rt.pick([rt.sn(-2)], [['-2'], [null]])).toBe(0);
-    expect(rt.pick([rt.sn(0.5)], [['0.5'], [null]])).toBe(0);
-    expect(rt.pick([rt.sn(Infinity)], [['Infinity'], [null]])).toBe(1);
-    expect(rt.pick([rt.sn(0, { select: 'exact' })], [[''], ['0']])).toBe(1);
-  });
-
-  it('lets the first differing key decide between variants, then the earlier variant', () => {
-    const variants = [
-      ['one', null],
-      [null, 'x'],
-      [null, null],
-      ['one', null],
-    ];
-    expect(rt.pick([rt.sn(1), rt.ss('x')], variants)).toBe(0);
-    expect(rt.pick([rt.sn(2), rt.ss('x')], variants)).toBe(1);
   });
 
   it('keeps a bounded formatter cache, dropping the oldest', () => {
@@ -185,11 +158,11 @@ describe(createRuntime, () => {
       numbers.mockRestore();
       dates.mockRestore();
     });
-    createRuntime('en').str(1.5);
+    createRuntime('en').t(1.5);
     createRuntime('en').f('number', 2.5);
     expect(numbers).toHaveBeenCalledTimes(1);
-    expect(createRuntime('qaa', { fallbacks: ['it'] }).str(1.5)).toBe('1,5');
-    expect(createRuntime('qaa').str(1.5)).not.toBe('1,5');
+    expect(createRuntime('qaa', { fallbacks: ['it'] }).t(1.5)).toBe('1,5');
+    expect(createRuntime('qaa').t(1.5)).not.toBe('1,5');
     expect(numbers).toHaveBeenCalledTimes(3);
 
     // Nov 28 in Rome, still Nov 27 in Los Angeles
@@ -205,12 +178,14 @@ describe(createRuntime, () => {
   it('joins text parts, and wraps every part once one is not text', () => {
     const node = { node: true };
     const wrapped = createRuntime('en', { wrapRich: (parts) => ({ wrapped: parts }) });
-    expect(wrapped.rich(['a', 'b'])).toBe('ab');
-    expect(wrapped.rich(['a ', node, ' b'])).toStrictEqual({ wrapped: ['a ', node, ' b'] });
+    expect(wrapped.r(['a', 'b'])).toBe('ab');
+    expect(wrapped.r(['a ', node, ' b'])).toStrictEqual({ wrapped: ['a ', node, ' b'] });
   });
 
   it('keeps markup children when no callback is passed', () => {
-    expect(rt.tag({}, 'b', ['bold'])).toBe('bold');
+    expect(rt.m({}, 'b', ['bold'])).toBe('bold');
+    // A call whose markup is all optional may pass no params.
+    expect(rt.m(undefined, 'b', ['bold'])).toBe('bold');
   });
 
   it('calls custom functions after the built-in ones, with the options and locale', () => {
@@ -229,9 +204,9 @@ describe(createRuntime, () => {
   it('formats with the first fallback Intl has data for', () => {
     // `qaa` is a private-use code: no engine has data for it.
     const fur = createRuntime('qaa', { fallbacks: ['it', 'en'] });
-    expect(fur.str(12_345.5)).toBe('12.345,5');
+    expect(fur.t(12_345.5)).toBe('12.345,5');
     expect(fur.f('currency', 2, { currency: 'EUR' })).toBe('2,00\u00A0€');
-    expect(fur.sn(1_000_000)).toStrictEqual({ n: 1_000_000, cat: 'many' });
+    expect(fur.c(1_000_000)).toBe('many');
   });
 
   it('passes custom functions the fallback chain', () => {
@@ -247,9 +222,9 @@ describe(createRuntime, () => {
 
   it('renders default markup unless the call passes its own', () => {
     const ext = createRuntime('en', { markup: { b: (c) => `*${String(c)}*` } });
-    expect(ext.tag({}, 'b', ['bold'])).toBe('*bold*');
-    expect(ext.tag({ b: (c: unknown) => `_${String(c)}_` }, 'b', ['bold'])).toBe('_bold_');
-    expect(ext.tag({}, 'i', ['plain'])).toBe('plain');
+    expect(ext.m({}, 'b', ['bold'])).toBe('*bold*');
+    expect(ext.m({ b: (c: unknown) => `_${String(c)}_` }, 'b', ['bold'])).toBe('_bold_');
+    expect(ext.m({}, 'i', ['plain'])).toBe('plain');
   });
 });
 
@@ -257,27 +232,27 @@ describe('an engine without full Intl', () => {
   it('names the polyfill for a missing PluralRules, and formats without it', () => {
     stubIntl({ PluralRules: undefined });
     const hermes = createRuntime('en');
-    expect(() => hermes.sn(1)).toThrow(
+    expect(() => hermes.c(1)).toThrow(
       '[parla] Intl.PluralRules is missing: import a polyfill such as @formatjs/intl-pluralrules first',
     );
-    expect(hermes.sn(1, { select: 'exact' })).toStrictEqual({ n: 1, cat: '' });
-    expect(hermes.str(1234.5)).toBe('1,234.5');
+    expect(hermes.c(1, { select: 'exact' })).toBe('');
+    expect(hermes.t(1234.5)).toBe('1,234.5');
   });
 
   it('names the polyfill for missing formatters, or a missing Intl', () => {
     stubIntl({ NumberFormat: undefined, DateTimeFormat: undefined });
     const bare = createRuntime('en');
     expect(() => bare.f('number', 1)).toThrow('@formatjs/intl-numberformat');
-    expect(() => bare.str(12n)).toThrow('@formatjs/intl-numberformat');
+    expect(() => bare.t(12n)).toThrow('@formatjs/intl-numberformat');
     expect(() => bare.f('date', when)).toThrow('@formatjs/intl-datetimeformat');
     vi.stubGlobal('Intl', undefined);
-    expect(() => createRuntime('en').str(when)).toThrow('[parla] Intl.DateTimeFormat is missing');
+    expect(() => createRuntime('en').t(when)).toThrow('[parla] Intl.DateTimeFormat is missing');
   });
 
   it('prints a bigint as digits where NumberFormat takes numbers only', () => {
     stubIntl({ NumberFormat: HermesNumberFormat });
     const hermes = createRuntime('en');
-    expect(hermes.str(12_345_678_901_234_567_890n)).toBe('12345678901234567890');
-    expect(hermes.str(5)).toBe('#5');
+    expect(hermes.t(12_345_678_901_234_567_890n)).toBe('12345678901234567890');
+    expect(hermes.t(5)).toBe('#5');
   });
 });

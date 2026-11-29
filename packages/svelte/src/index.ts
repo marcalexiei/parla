@@ -34,7 +34,6 @@ export {
   type RuntimeOptions,
   type Namespace,
   type NamespaceKind,
-  type SelectorValue,
   type Text,
 } from '@parlajs/core';
 

@@ -41,7 +41,10 @@ const body = (source: string): string =>
   compileMessage(icu.parse(source), new ModuleScope(), {}).body;
 
 /** A select on `$x :number`, which a custom format may build without MF2's checks. */
-const selectOf = (keys: Array<string>): Model.SelectMessage => ({
+const selectOf = (
+  keys: Array<string>,
+  options: Record<string, Model.Literal> = {},
+): Model.SelectMessage => ({
   type: 'select',
   declarations: [
     {
@@ -50,7 +53,7 @@ const selectOf = (keys: Array<string>): Model.SelectMessage => ({
       value: {
         type: 'expression',
         arg: { type: 'variable', name: 'x' },
-        functionRef: { type: 'function', name: 'number' },
+        functionRef: { type: 'function', name: 'number', options },
       },
     },
   ],
@@ -61,10 +64,15 @@ const selectOf = (keys: Array<string>): Model.SelectMessage => ({
   })),
 });
 
-const pick = (keys: Array<string>, x: number): unknown => {
-  const { body: code } = compileMessage(selectOf(keys), new ModuleScope(), {});
+const pick = (
+  keys: Array<string>,
+  x: number,
+  options: Record<string, Model.Literal> = {},
+): unknown => {
+  const scope = new ModuleScope();
+  const { body: code } = compileMessage(selectOf(keys, options), scope, {});
   // oxlint-disable-next-line no-new-func, typescript/no-implied-eval -- evaluates the generated chunk code
-  const fn = new Function('p', '$', code.startsWith('{') ? code : `return ${code}`) as Message;
+  const fn = new Function('p', '$', `${scope.consts.join('\n')}\nreturn ${code}`) as Message;
   return fn({ x }, createRuntime('en'));
 };
 
@@ -87,10 +95,9 @@ describe('ICU', () => {
     ).toBe('3 articoli');
   });
 
-  it('selects by one selector without pick, the first of equal keys', () => {
+  it('selects by one selector, the first of equal keys', () => {
     const rt = createRuntime('ar');
     const plural = '{n, plural, =0 {none} =2 {pair} one {single} few {some} other {many}}';
-    expect(body(plural)).not.toContain('pick');
     expect([0, 1, 2, 3, 11].map((n) => compile('icu', plural).fn({ n }, rt))).toStrictEqual([
       'none',
       'single',
@@ -98,9 +105,8 @@ describe('ICU', () => {
       'some',
       'many',
     ]);
-    // An exact key and a category: a ternary, the exact key first wherever it is written.
+    // The exact key first, wherever it is written.
     const late = '{n, plural, one {single} =1 {exact} other {many}}';
-    expect(body(late)).not.toContain('switch');
     expect([1, 5].map((n) => run('icu', late, { n }))).toStrictEqual(['exact', 'many']);
     const strings = '{g, select, 1 {one} male {He} other {They}}';
     // Text, so `1.0` is not `1`.
@@ -113,6 +119,51 @@ describe('ICU', () => {
     expect(pick(['*', 'one', 'one', '*'], 1)).toBe('one1');
     expect(pick(['*', 'one', '*'], 2)).toBe('*0');
     expect(pick(['one', '3'], 7)).toBe('31');
+  });
+
+  it('matches a number exactly only against a number literal', () => {
+    expect(pick(['-2', '*'], -2)).toBe('-20');
+    expect(pick(['0.5', '*'], 0.5)).toBe('0.50');
+    expect(pick(['Infinity', '*'], Infinity)).toBe('*1');
+    const exact = { select: { type: 'literal', value: 'exact' } } as const;
+    expect(pick(['', '0', '*'], 0, exact)).toBe('01');
+    expect(pick(['one', '*'], 1, exact)).toBe('*1');
+  });
+
+  it('writes what variants share once', () => {
+    expect(body('{n, plural, =0 {none} one {# item} other {# items}}')).toBe(
+      'Number(p?.["n"]) === 0 ? "none" : $.n(p?.["n"]) + ($.c(p?.["n"]) === "one" ? " item" : " items")',
+    );
+    expect(body('{g, select, female {She} other {They}} replied to {name}')).toBe(
+      '($.s(p?.["g"]) === "female" ? "She" : "They") + " replied to " + $.t(p?.["name"])',
+    );
+    // Two plurals stay apart, though ICU's data model multiplies their variants.
+    const two =
+      '{a, plural, one {# file} other {# files}} in {b, plural, one {# folder} other {# folders}}';
+    expect(body(two)).toBe(
+      '$.n(p?.["a"]) + ($.c(p?.["a"]) === "one" ? " file in " : " files in ") + $.n(p?.["b"]) + ($.c(p?.["b"]) === "one" ? " folder" : " folders")',
+    );
+    expect(run('icu', two, { a: 1, b: 2 })).toBe('1 file in 2 folders');
+    // Long text splits, but not inside a character; short text costs more than it saves.
+    expect(body('{n, plural, one {1 notification 😀} other {1 notification 😁}}')).toBe(
+      '"1 notification " + ($.c(p?.["n"]) === "one" ? "😀" : "😁")',
+    );
+    expect(body('{n, plural, one {a page} other {a pages}}')).toBe(
+      '$.c(p?.["n"]) === "one" ? "a page" : "a pages"',
+    );
+    expect(body('{n, plural, one {same} other {same}}')).toBe('"same"');
+  });
+
+  it('passes numbers and plural rules only the options they read', () => {
+    expect(body('{n, selectordinal, one {#st} other {#th}}')).toBe(
+      '$.n(p?.["n"]) + ($.c(p?.["n"], v0) === "one" ? "st" : "th")',
+    );
+    const scope = new ModuleScope();
+    const decimals =
+      '.input {$n :number minimumFractionDigits=1}\n.match $n\none {{{$n}!}}\n* {{{$n}}}';
+    expect(compileMessage(mf2.parse(decimals), scope).body).toBe(
+      '$.f("number", p?.["n"], v0) + ($.c(p?.["n"]) === "one" ? "!" : "")',
+    );
   });
 
   it('supports offset plurals', () => {
@@ -259,6 +310,21 @@ describe('MF2', () => {
     expect(run('mf2', src, { count: 1 })).toBe('1 item');
     expect(run('mf2', src, { count: 7 })).toBe('7 items');
     expect(compile('mf2', src).sig).toBe('(params: { count: number }): string');
+  });
+
+  it('lets the first selector that differs decide, then the earlier variant', () => {
+    const match = '.input {$n :number}\n.input {$g :string}\n.match $n $g\n';
+    const of = (rows: string, n: number, g: string): unknown => run('mf2', match + rows, { n, g });
+    const crossed = 'one * {{A}}\n* x {{B}}\n* * {{C}}';
+    expect([of(crossed, 1, 'x'), of(crossed, 2, 'x'), of(crossed, 2, 'y')]).toStrictEqual([
+      'A',
+      'B',
+      'C',
+    ]);
+    // `1` and `one` have no catch-all of their own: 1 may fall through to either, or past both.
+    const gaps = 'one y {{A}}\n1 x {{B}}\n* x {{C}}\n* * {{D}}';
+    expect(['x', 'y', 'z'].map((g) => of(gaps, 1, g))).toStrictEqual(['B', 'A', 'D']);
+    expect(['x', 'y'].map((g) => of(gaps, 2, g))).toStrictEqual(['C', 'D']);
   });
 
   it('matches on several selectors', () => {

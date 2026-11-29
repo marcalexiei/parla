@@ -32,7 +32,7 @@ const catalog: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
 // A chunk that formats a number, so the locale `Intl` picked shows.
 const amountChunk: Loader = async () =>
   Promise.resolve({
-    default: (rt: MessageRuntime): object => ({ n: (): string => rt.str(12_345.5) }),
+    default: (rt: MessageRuntime): object => ({ n: (): string => rt.t(12_345.5) }),
   });
 
 type Built = Namespace<string, NamespaceKind, 'en' | 'it'>;
@@ -176,9 +176,9 @@ describe(createParla, () => {
           Promise.resolve({
             default: (rt) => ({
               welcome: (p: Record<string, unknown>) =>
-                rt.rich([
+                rt.r([
                   '<p>Hi ',
-                  rt.tag(p, 'b', [rt.str(p['name'])]),
+                  rt.m(p, 'b', [rt.t(p['name'])]),
                   ', ',
                   rt.f('string', p['name']),
                   '</p>',

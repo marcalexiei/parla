@@ -12,7 +12,7 @@ const notes = {
   name: 'notes',
   load: {
     en: async () => ({
-      default: (rt) => ({ hi: (p) => rt.rich(['A ', rt.tag(p, 'b', ['bold'])]), plain: () => 'Plain' }),
+      default: (rt) => ({ hi: (p) => rt.r(['A ', rt.m(p, 'b', ['bold'])]), plain: () => 'Plain' }),
     }),
   },
 };

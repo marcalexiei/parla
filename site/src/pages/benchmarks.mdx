@@ -28,7 +28,8 @@ process, as a server does.
 - **The start does**: a first `Intl.NumberFormat` costs about 8 ms. Parla skips it for integers from 0 to
   999, in scripts without digits of their own. i18next and Paraglide skip it by printing `1234`, not
   `1,234`.
-- **Paraglide's build has one locale** and no React binding; it reloads the page to switch.
+- **Paraglide's build has one locale** and no React binding; it reloads the page to switch. Its chunk is
+  smaller for leaving out the keys.
 
 What each library types: [Why Parla](/why#what-each-library-has-and-lacks).
 

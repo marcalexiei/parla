@@ -1,36 +1,24 @@
-/** Selector value computed at runtime: numeric (exact + plural category) or string. */
-export type SelectorValue = { n: number; cat: string } | { s: string };
-
 /** Helpers compiled messages call. One instance per locale. */
 export interface MessageRuntime {
   readonly locale: string;
   /** Formats a value with no function annotation. */
-  readonly str: (value: unknown) => string;
+  readonly t: (value: unknown) => string;
   /** Formats `value` with a message function (`number`, `date`, …). */
   readonly f: (name: string, value: unknown, options?: Record<string, unknown>) => string;
   /** `f('number', value)`, the commonest. */
   readonly n: (value: unknown) => string;
-  /** The plural category a message's only selector picks by. */
+  /** The plural category a numeric selector picks by. */
   readonly c: (value: unknown, options?: Record<string, unknown>) => string;
-  /** The text a message's only selector picks by. */
+  /** The text a string selector picks by. */
   readonly s: (value: unknown) => string;
-  /** Numeric selector. */
-  readonly sn: (value: unknown, options?: Record<string, unknown>) => SelectorValue;
-  /** String selector. */
-  readonly ss: (value: unknown) => SelectorValue;
-  /** Index of the best matching variant; `null` keys are catch-alls. */
-  readonly pick: (
-    selectors: Array<SelectorValue>,
-    variants: ReadonlyArray<ReadonlyArray<string | null>>,
-  ) => number;
   /** Calls the markup callback `name` from params with its children. */
-  readonly tag: (
-    params: Record<string, unknown>,
+  readonly m: (
+    params: Record<string, unknown> | undefined,
     name: string,
     children: Array<unknown>,
   ) => unknown;
   /** Joins message parts: a string when every part is text, otherwise the adapter's rich node. */
-  readonly rich: (parts: Array<unknown>) => unknown;
+  readonly r: (parts: Array<unknown>) => unknown;
 }
 
 export type WrapRich<Node> = (parts: Array<Node | string>) => Node;
@@ -95,8 +83,7 @@ const NUMBER_STYLE: Record<string, Intl.NumberFormatOptions> = {
 };
 
 function numberOptions(name: string, options: Record<string, unknown>): Intl.NumberFormatOptions {
-  const { select: _select, offset: _offset, ...rest } = options;
-  return { ...rest, ...NUMBER_STYLE[name] };
+  return { ...options, ...NUMBER_STYLE[name] };
 }
 
 function dateOptions(
@@ -150,42 +137,6 @@ function text(value: unknown): string {
     return value.toString();
   }
   return '';
-}
-
-/**
- * Each key ranks exact match 0, plural category 1, catch-all 2, read as base-3 digits so the first
- * differing key decides; `Infinity` when a key does not match.
- */
-function scoreOf(
-  keys: ReadonlyArray<string | null>,
-  selectors: ReadonlyArray<SelectorValue>,
-): number {
-  let score = 0;
-  // Indexed loops: `entries()` measured 2–5× slower in this hot path.
-  for (let j = 0; j < keys.length; j += 1) {
-    const key = keys[j];
-    const sel = selectors[j];
-    let rank: number;
-    if (key === null) {
-      rank = 2;
-    } else if (!sel) {
-      return Infinity;
-    } else if ('s' in sel) {
-      if (key !== sel.s) {
-        return Infinity;
-      }
-      rank = 0;
-    } else if (key === sel.cat) {
-      rank = 1;
-      // A letter starts a category, never a number: parsing costs more than the rest of `pick`.
-    } else if ((key?.codePointAt(0) ?? 65) < 65 && Number(key) === sel.n) {
-      rank = 0;
-    } else {
-      return Infinity;
-    }
-    score = score * 3 + rank;
-  }
-  return score;
 }
 
 function toDate(value: unknown): Date {
@@ -267,7 +218,7 @@ export function createRuntime(
   const scope = `${tags.join(',')}\u0000${timeZone ?? ''}\u0000`;
   const functions = new Map(Object.entries(extensions.functions ?? {}));
   const markup = new Map(Object.entries(extensions.markup ?? {}));
-  // Per runtime too: the shared cache's key costs more than `str`'s formatting around it.
+  // Per runtime too: the shared cache's key costs more than `t`'s formatting around it.
   let plain: Intl.NumberFormat | undefined;
   let plainDate: Intl.DateTimeFormat | undefined;
   const rules: Partial<Record<Intl.PluralRuleType, Select>> = {};
@@ -295,7 +246,7 @@ export function createRuntime(
 
   const rt: MessageRuntime = {
     locale,
-    str(value) {
+    t(value) {
       if (plainDigits && isSmall(value)) {
         return String(value);
       }
@@ -358,29 +309,13 @@ export function createRuntime(
       return select(Number(value) - Number(options['offset'] ?? 0));
     },
     s: text,
-    sn: (value, options) => ({ n: Number(value), cat: rt.c(value, options) }),
-    ss(value) {
-      return { s: text(value) };
-    },
-    pick(selectors, variants) {
-      let best = variants.length - 1;
-      let bestScore = Infinity;
-      for (let i = 0; i < variants.length; i += 1) {
-        const score = scoreOf(variants[i] ?? [], selectors);
-        if (score < bestScore) {
-          best = i;
-          bestScore = score;
-        }
-      }
-      return best;
-    },
-    tag(params, name, children) {
-      const own = params[name];
+    m(params, name, children) {
+      const own = params?.[name];
       const cb = typeof own === 'function' ? (own as MarkupRenderer) : markup.get(name);
-      const inner = rt.rich(children);
+      const inner = rt.r(children);
       return cb ? cb(inner) : inner;
     },
-    rich(parts) {
+    r(parts) {
       let joined = '';
       for (const part of parts) {
         if (typeof part !== 'string') {

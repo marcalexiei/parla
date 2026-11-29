@@ -470,9 +470,7 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
             at({ level: 'error', code: 'param-mismatch', key, message });
           }
         }
-        // A message that never reads `p` takes no default, so a call without params allocates nothing.
-        const param = /\bp\b/.test(compiled.body) ? 'p = {}' : 'p';
-        messages.push([key, `(${param}) => ${compiled.body}`]);
+        messages.push([key, `(p) => ${compiled.body}`]);
       }
 
       const consts = scope.consts.length > 0 ? `${scope.consts.join('\n')}\n` : '';

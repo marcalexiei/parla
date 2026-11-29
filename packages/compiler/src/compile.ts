@@ -8,6 +8,8 @@ export type FunctionKind = 'string' | 'number' | 'date';
 export type CustomFunctions = Readonly<Record<string, FunctionKind>>;
 
 const NUMERIC = new Set(['number', 'integer', 'currency', 'percent', 'unit']);
+/** The options a plural category depends on. */
+const SELECTING = new Set(['select', 'offset']);
 const DATES = new Set(['date', 'time', 'datetime']);
 /** The built-in message functions; the config's `functions` add to them. */
 export const BUILTIN_FUNCTIONS: ReadonlySet<string> = new Set([...NUMERIC, ...DATES, 'string']);
@@ -32,7 +34,7 @@ export interface MessageInfo {
 }
 
 export interface CompiledMessage {
-  /** A function body reading params from `p` and the runtime from `$`. */
+  /** An expression reading params from `p` and the runtime from `$`. */
   body: string;
   info: MessageInfo;
 }
@@ -90,51 +92,162 @@ function kindOf(fn: Model.FunctionRef | undefined, custom: CustomKinds): ParamKi
   return { kind: 'string' };
 }
 
+/** Text, an expression, or a choice of one. */
+type Part =
+  | string
+  | { readonly code: string }
+  | { readonly test: string; readonly yes: Parts; readonly no: Parts };
+
+/** A string as the operands of `+`. */
+type Parts = ReadonlyArray<Part>;
+
+function print(parts: Parts): string {
+  const operands = parts.map((part) => {
+    if (typeof part === 'string') {
+      return JSON.stringify(part);
+    }
+    if ('code' in part) {
+      return part.code;
+    }
+    const code = `${part.test} ? ${print(part.yes)} : ${print(part.no)}`;
+    return parts.length > 1 ? `(${code})` : code;
+  });
+  return operands.join(' + ') || '""';
+}
+
+const printList = (items: Parts): string => `[${items.map((item) => print([item])).join(', ')}]`;
+
+/** One part per character or expression: what two variants may share. */
+const atoms = (parts: Parts): Parts =>
+  // oxlint-disable-next-line typescript/no-misused-spread -- joined again, so code points will do
+  parts.flatMap<Part>((part) => (typeof part === 'string' ? [...part] : [part]));
+
+// Sharing less of a text saves a byte or two, and the `+` it adds slows a plural by a third.
+const MIN_SHARED = 8;
+
+/** How many atoms both start with. */
+function sharedStart(a: Parts, b: Parts, limit: number): number {
+  let count = 0;
+  let textLength = 0;
+  while (count < limit) {
+    const [own = '', other = ''] = [a[count], b[count]];
+    if (own !== other && (typeof own === 'string' || print([own]) !== print([other]))) {
+      break;
+    }
+    textLength = typeof own === 'string' ? textLength + 1 : 0;
+    count += 1;
+  }
+  const cutsText = typeof a[count] === 'string' || typeof b[count] === 'string';
+  return cutsText && textLength < MIN_SHARED ? count - textLength : count;
+}
+
+/** Joins text next to text. */
+function merge(parts: Parts): Parts {
+  const out: Array<Part> = [];
+  for (const part of parts) {
+    const last = out.at(-1);
+    if (typeof last === 'string' && typeof part === 'string') {
+      out[out.length - 1] = last + part;
+    } else {
+      out.push(part);
+    }
+  }
+  return out;
+}
+
+/** `test ? yes : no`, around only what differs: variants mostly repeat each other. */
+function choose(test: string, { yes, no }: { yes: Parts; no: Parts }): Parts {
+  const a = atoms(yes);
+  const b = atoms(no);
+  const shortest = Math.min(a.length, b.length);
+  const start = sharedStart(a, b, shortest);
+  const end = sharedStart(a.toReversed(), b.toReversed(), shortest - start);
+  const choice: Part = {
+    test,
+    yes: merge(a.slice(start, a.length - end)),
+    no: merge(b.slice(start, b.length - end)),
+  };
+  return merge([
+    ...a.slice(0, start),
+    ...(choice.yes.length + choice.no.length > 0 ? [choice] : []),
+    ...a.slice(a.length - end),
+  ]);
+}
+
 interface Selector {
   numeric: boolean;
   raw: string;
   options: string;
 }
 
-function switchOn(value: string, cases: ReadonlyMap<string, string>): string {
-  const body = [...cases].map(([key, code]) => `case ${key}: return ${code};`);
-  return body.length > 0 ? `switch (${value}) { ${body.join(' ')} } ` : '';
+/** `keys` holds one per selector, `null` a catch-all. */
+interface Variant {
+  keys: ReadonlyArray<string | null>;
+  parts: Parts;
 }
 
-/** One selector needs no `pick`: exact numbers first, then the category or text, then the catch-all. */
-function single(
-  { numeric, raw, options }: Selector,
-  variants: ReadonlyArray<{ key: string | null; code: string }>,
-): string {
-  const exact = new Map<string, string>();
-  const named = new Map<string, string>();
-  let rest: string | undefined;
-  for (const { key, code } of variants) {
-    if (key === null) {
-      rest ??= code;
-      continue;
-    }
-    // A letter starts a category, never a number.
-    const isExact = numeric && (key.codePointAt(0) ?? 65) < 65;
-    const cases = isExact ? exact : named;
-    const literal = isExact ? String(Number(key)) : JSON.stringify(key);
-    cases.set(literal, cases.get(literal) ?? code);
+// A letter starts a category, never a number.
+const isExact = (selector: Selector | undefined, key: string): boolean =>
+  selector?.numeric === true && (key.codePointAt(0) ?? 65) < 65;
+
+function testOf(selector: Selector, key: string | null): string | null {
+  const { numeric, raw, options } = selector;
+  if (key === null) {
+    return null;
   }
-  // Both formats require a catch-all; without one, `pick` takes the last variant too.
-  rest ??= variants.at(-1)?.code ?? '""';
-  const number = `Number(${raw})`;
-  const value = numeric ? `$.c(${raw}${options})` : `$.s(${raw})`;
-  if (exact.size > 1 || named.size > 1) {
-    return `{ ${switchOn(number, exact)}${switchOn(value, named)}return ${rest}; }`;
+  if (isExact(selector, key)) {
+    return `Number(${raw}) === ${Number(key)}`;
   }
-  let code = rest;
-  for (const [key, matched] of named) {
-    code = `${value} === ${key} ? ${matched} : ${code}`;
+  return `${numeric ? `$.c(${raw}${options})` : `$.s(${raw})`} === ${JSON.stringify(key)}`;
+}
+
+/** Exact numbers and text rank first, then plural categories, then catch-alls. */
+function rankOf(selector: Selector | undefined, key: string | null): number {
+  if (key === null) {
+    return 2;
   }
-  for (const [key, matched] of exact) {
-    code = `${number} === ${key} ? ${matched} : ${code}`;
+  return selector?.numeric && !isExact(selector, key) ? 1 : 0;
+}
+
+/** A test per variant, best rank first. */
+function chain(selectors: ReadonlyArray<Selector>, variants: ReadonlyArray<Variant>): Parts {
+  const ranked = variants
+    .map(({ keys, parts }) => ({
+      rank: keys.map((key, i) => rankOf(selectors[i], key)).join(''),
+      test: selectors
+        .flatMap((selector, i) => testOf(selector, keys[i] ?? null) ?? [])
+        .join(' && '),
+      parts,
+    }))
+    .toSorted((a, b) => a.rank.localeCompare(b.rank));
+  // Both formats require a catch-all; without one, the last variant.
+  let out = variants.at(-1)?.parts ?? [];
+  for (const { test, parts } of ranked.toReversed()) {
+    out = test ? choose(test, { yes: parts, no: out }) : parts;
   }
-  return code;
+  return out;
+}
+
+/** The best variant's text: the first selector outranks the next. */
+function decide(selectors: ReadonlyArray<Selector>, variants: ReadonlyArray<Variant>): Parts {
+  const [selector, ...others] = selectors;
+  const groups = new Map<string | null, Array<Variant>>();
+  for (const { keys, parts } of variants) {
+    const [key = null, ...rest] = keys;
+    const own = groups.get(key) ?? [];
+    groups.set(key, [...own, { keys: rest, parts }]);
+  }
+  // A tree tests each value once, but a group without a catch-all may fall through to another.
+  const covered = [...groups.values()].every((own) =>
+    own.some(({ keys }) => keys.every((key) => key === null)),
+  );
+  if (!selector || others.length === 0 || !covered) {
+    return chain(selectors, variants);
+  }
+  return chain(
+    [selector],
+    [...groups].map(([key, own]) => ({ keys: [key], parts: decide(others, own) })),
+  );
 }
 
 type CustomKinds = ReadonlyMap<string, FunctionKind>;
@@ -161,11 +274,11 @@ class MessageCompiler {
   }
 
   private resolve(name: string): Binding {
-    return this.vars.get(name) ?? { raw: `p[${JSON.stringify(name)}]`, param: name };
+    return this.vars.get(name) ?? { raw: `p?.[${JSON.stringify(name)}]`, param: name };
   }
 
-  private options(fn: Model.FunctionRef): string {
-    const entries = Object.entries(fn.options ?? {});
+  private options(fn: Model.FunctionRef, read: (option: string) => boolean): string {
+    const entries = Object.entries(fn.options ?? {}).filter(([option]) => read(option));
     if (entries.length === 0) {
       return '';
     }
@@ -215,40 +328,41 @@ class MessageCompiler {
       this.record(b.param, kindOf(b.fn, this.custom));
     }
     if (!b.fn) {
-      return `$.str(${b.raw})`;
+      return `$.t(${b.raw})`;
     }
-    const options = this.options(b.fn);
+    const numeric = NUMERIC.has(b.fn.name);
+    const options = this.options(b.fn, (option) => !numeric || option !== 'select');
     if (b.fn.name === 'number' && !options) {
       return `$.n(${b.raw})`;
     }
     return `$.f(${JSON.stringify(b.fn.name)}, ${b.raw}${options})`;
   }
 
-  pattern(pattern: Model.Pattern): { code: string; rich: boolean } {
-    const root: Array<string> = [];
-    const stack: Array<{ name: string; items: Array<string> }> = [];
+  pattern(pattern: Model.Pattern): Parts {
+    const root: Array<Part> = [];
+    const stack: Array<{ name: string; items: Array<Part> }> = [];
     let rich = false;
-    const top = (): Array<string> => stack.at(-1)?.items ?? root;
+    const top = (): Array<Part> => stack.at(-1)?.items ?? root;
     for (const part of pattern) {
       if (typeof part === 'string') {
         if (part) {
-          top().push(JSON.stringify(part));
+          top().push(part);
         }
       } else if (part.type === 'expression') {
-        top().push(this.expression(part));
+        top().push({ code: this.expression(part) });
       } else {
         rich = true;
         this.info.markup.add(part.name);
         if (part.kind === 'open') {
           stack.push({ name: part.name, items: [] });
         } else if (part.kind === 'standalone') {
-          top().push(`$.tag(p, ${JSON.stringify(part.name)}, [])`);
+          top().push({ code: `$.m(p, ${JSON.stringify(part.name)}, [])` });
         } else {
           const open = stack.pop();
           if (open?.name !== part.name) {
             throw new CompileError(`closing markup {/${part.name}} has no matching open`);
           }
-          top().push(`$.tag(p, ${JSON.stringify(part.name)}, [${open.items.join(', ')}])`);
+          top().push({ code: `$.m(p, ${JSON.stringify(part.name)}, ${printList(open.items)})` });
         }
       }
     }
@@ -258,12 +372,12 @@ class MessageCompiler {
     }
     if (rich) {
       this.info.rich = true;
-      return { code: `$.rich([${root.join(', ')}])`, rich };
+      return [{ code: `$.r(${printList(root)})` }];
     }
-    return { code: root.length > 0 ? root.join(' + ') : '""', rich };
+    return merge(root);
   }
 
-  select(msg: Model.SelectMessage): string {
+  select(msg: Model.SelectMessage): Parts {
     const selectors = msg.selectors.map((sel, i) => {
       const b = this.resolve(sel.name);
       if (!b.fn) {
@@ -275,7 +389,8 @@ class MessageCompiler {
         if (b.param) {
           this.record(b.param, { kind: 'number' });
         }
-        return { numeric: true, raw: b.raw, options: this.options(b.fn) };
+        const options = this.options(b.fn, (option) => SELECTING.has(option));
+        return { numeric: true, raw: b.raw, options };
       }
       if (b.fn.name === 'string') {
         if (b.param) {
@@ -296,30 +411,18 @@ class MessageCompiler {
       throw new CompileError(`:${b.fn.name} cannot be used as a selector`);
     });
     const reads: Array<Set<string>> = [];
-    const codes = msg.variants.map((v) => {
+    const patterns = msg.variants.map((v) => {
       this.reads = new Set();
       reads.push(this.reads);
-      return this.pattern(v.value).code;
+      return this.pattern(v.value);
     });
     this.reads = undefined;
     this.branch(msg, reads);
-    const keys = msg.variants.map((v) => v.keys.map((k) => (k.type === '*' ? null : k.value)));
-    const [only] = selectors;
-    if (only && selectors.length === 1) {
-      return single(
-        only,
-        keys.map(([key = null], i) => ({ key, code: codes[i] ?? '""' })),
-      );
-    }
-    const values = selectors.map((s) => `$.${s.numeric ? 'sn' : 'ss'}(${s.raw}${s.options})`);
-    const pick = `$.pick([${values.join(', ')}], ${this.scope.hoist(JSON.stringify(keys))})`;
-    // `one`/`other` is the commonest select, and a ternary a fraction of a switch's size.
-    if (codes.length === 2) {
-      const [first, second] = codes as [string, string];
-      return `${pick} ? ${second} : ${first}`;
-    }
-    const cases = codes.map((code, i) => `case ${i}: return ${code};`);
-    return `{ switch (${pick}) { ${cases.join(' ')} } }`;
+    const variants = msg.variants.map((v, i) => ({
+      keys: v.keys.map((k) => (k.type === '*' ? null : k.value)),
+      parts: patterns[i] ?? [],
+    }));
+    return decide(selectors, variants);
   }
 
   /** Fills `info.branches` when exactly one selector is a `:string` param's. */
@@ -386,6 +489,6 @@ export function compileMessage(
   for (const decl of msg.declarations) {
     c.declare(decl);
   }
-  const body = msg.type === 'message' ? c.pattern(msg.pattern).code : c.select(msg);
-  return { body, info: c.info };
+  const parts = msg.type === 'message' ? c.pattern(msg.pattern) : c.select(msg);
+  return { body: print(parts), info: c.info };
 }
