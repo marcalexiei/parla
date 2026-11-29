@@ -146,6 +146,38 @@ function check(tokens: ReadonlyArray<Token>): void {
   }
 }
 
+/** The converter multiplies selectors; five plurals of Arabic's six forms make 7,776 variants. */
+const MAX_VARIANTS = 10_000;
+
+/** Each selector's keys, by argument: the converter joins those of one argument. */
+function selectorKeys(
+  tokens: ReadonlyArray<Token>,
+  out = new Map<string, Set<string>>(),
+): Map<string, Set<string>> {
+  for (const token of tokens) {
+    if ('cases' in token) {
+      const id = JSON.stringify([token.type, token.arg, token.pluralOffset]);
+      const keys = out.get(id) ?? new Set();
+      out.set(id, keys);
+      for (const c of token.cases) {
+        keys.add(c.key);
+        selectorKeys(c.tokens, out);
+      }
+    }
+  }
+  return out;
+}
+
+/** Throws before the converter writes a message's text once per variant. */
+function limitVariants(tokens: ReadonlyArray<Token>): void {
+  const count = [...selectorKeys(tokens).values()].reduce((product, { size }) => product * size, 1);
+  if (count > MAX_VARIANTS) {
+    throw new Error(
+      `ICU plurals and selects multiply to over ${MAX_VARIANTS} variants: split the message`,
+    );
+  }
+}
+
 /** `{n}` in a plural of `n` with an offset is a plain number: the converter takes it for `#`. */
 function keepNumbers(tokens: ReadonlyArray<Token>, offset?: string): Array<Token> {
   return tokens.map((token) => {
@@ -174,6 +206,7 @@ export const icu = {
       throw new Error(`ICU ${(error as Error).message}`, { cause: error });
     }
     check(ast);
+    limitVariants(ast);
     return normalize(mf1ToMessageData(keepNumbers(ast)));
   },
 };
