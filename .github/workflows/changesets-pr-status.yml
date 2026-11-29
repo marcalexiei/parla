@@ -1,6 +1,6 @@
 name: Changesets PR Status
 
-# `pull_request_target` supports PRs from forks: no PR code is executed here
+# No PR code is executed here
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers]
 
@@ -13,8 +13,8 @@ concurrency:
 jobs:
   pr-status:
     name: Generate PR status
-    # skip the release PR opened by `changesets/action`: it never has changesets
-    if: ${{ !startsWith(github.head_ref, 'changeset-release/') }}
+    # skip forks, whose text the comment would carry, and the release PR, which never has changesets
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'changeset-release/') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
 
