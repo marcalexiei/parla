@@ -4,6 +4,8 @@
 
 <p align="center">Type-safe i18n: one API, per-locale lazy loading, ICU and MessageFormat 2.</p>
 
+_Parla_ is Italian for "speaks", from the verb _parlare_, "to speak".
+
 > **Status:** experimental (`0.0.0`), not on npm yet.
 
 ```tsx
