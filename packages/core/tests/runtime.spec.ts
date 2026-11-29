@@ -182,6 +182,17 @@ describe(createRuntime, () => {
     expect(made).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps no formatter under a long key', () => {
+    const fresh = createRuntime('en');
+    const made = vi.spyOn(Intl, 'NumberFormat');
+    onTestFinished(() => {
+      made.mockRestore();
+    });
+    fresh.f('number', 1, { note: 'x'.repeat(2000) });
+    fresh.f('number', 1, { note: 'x'.repeat(2000) });
+    expect(made).toHaveBeenCalledTimes(2);
+  });
+
   it('shares formatters between runtimes of one locale, fallbacks and zone', () => {
     const numbers = vi.spyOn(Intl, 'NumberFormat');
     const dates = vi.spyOn(Intl, 'DateTimeFormat');
