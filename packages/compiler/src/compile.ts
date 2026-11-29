@@ -79,6 +79,10 @@ function literalValue(value: string): string {
   return JSON.stringify(value);
 }
 
+/** Where markup finds its callback, without what objects inherit: a check at run time costs 30%. */
+const params = (markup: string): string =>
+  markup in Object.prototype ? '{ __proto__: null, ...p }' : 'p';
+
 function kindOf(fn: Model.FunctionRef | undefined, custom: CustomKinds): ParamKind {
   if (!fn) {
     return { kind: 'any' };
@@ -303,13 +307,15 @@ class MessageCompiler {
         if (part.kind === 'open') {
           stack.push({ name: part.name, items: [] });
         } else if (part.kind === 'standalone') {
-          top().push(`$.tag(p, ${JSON.stringify(part.name)}, [])`);
+          top().push(`$.tag(${params(part.name)}, ${JSON.stringify(part.name)}, [])`);
         } else {
           const open = stack.pop();
           if (open?.name !== part.name) {
             throw new CompileError(`closing markup {/${part.name}} has no matching open`);
           }
-          top().push(`$.tag(p, ${JSON.stringify(part.name)}, [${open.items.join(', ')}])`);
+          top().push(
+            `$.tag(${params(part.name)}, ${JSON.stringify(part.name)}, [${open.items.join(', ')}])`,
+          );
         }
       }
     }

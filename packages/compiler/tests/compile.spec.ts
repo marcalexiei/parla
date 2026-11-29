@@ -302,6 +302,15 @@ describe('MF2', () => {
     expect(out).toStrictEqual(['Read the ', { a: 'guide' }, { br: true }, 'now']);
   });
 
+  it('reads no callback every object inherits', () => {
+    const source = '{#toString}guide{/toString}{#valueOf/}';
+    expect(run('mf2', source)).toBe('guide');
+    expect(run('mf2', source, { toString: link, valueOf: () => '!' })).toStrictEqual([
+      { link: 'guide' },
+      '!',
+    ]);
+  });
+
   it('takes literal operands and options, or none', () => {
     expect(run('mf2', '{$n :number useGrouping=false}', { n: 12_345 })).toBe('12345');
     expect(run('mf2', '{|hello| :string}')).toBe('hello');
