@@ -26,7 +26,7 @@ export default defineConfig({
 | `locales`      | `string[]`: tags such as `en`, `pt-BR`          | `[sourceLocale]`                                       |
 | `sourceLocale` | `string`, one of `locales`                      | `'en'`                                                 |
 | `fallbacks`    | `Record<locale, locale[]>`, for keys and `Intl` | `{}`, see [Fallbacks](/core/fallbacks)                 |
-| `outDir`       | Relative to the config                          | `'src/parla'`                                          |
+| `outDir`       | Relative to the config, with no catalog in it   | `'src/parla'`                                          |
 | `namespaces`   | `Record<name, { format, path }>`                | `{}`                                                   |
 | `functions`    | `Record<name, 'string' \| 'number' \| 'date'>`  | `{}`                                                   |
 | `markup`       | `string[]`: tags a call may leave out           | `[]`                                                   |
