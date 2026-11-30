@@ -2,8 +2,9 @@
 
 [Parla](https://github.com/marcalexiei/parla)'s plugin for [x18n](https://x18n.dev): it reads each
 catalog under the namespace its `parla.config.ts` gives it, finds every `t.ns.key()` on a `t` from
-`useParla([ns])`, `useParlaLoaded([ns])` or a parameter `t` or `{ t }` typed `Translations<typeof ns>`, and
-reads params and markup with Parla's own ICU and MF2 parsers and the config's `functions` and `markup`.
+`useParla([ns])`, `useParlaLoaded([ns])`, `await parla.load([ns])`, `parla.loaded([ns])` or a
+parameter `t` or `{ t }` typed `Translations<typeof ns>`, and reads params and markup with
+Parla's own ICU and MF2 parsers and the config's `functions` and `markup`.
 
 ```ts
 import parla from '@parlajs/x18n-plugin';

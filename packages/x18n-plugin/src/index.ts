@@ -120,17 +120,17 @@ function staticKeys(node: unknown): Array<string> | undefined {
   return keys;
 }
 
-/** A `const { t } = useParla([a, b])`, visible inside `scope`; `t` is keyed by namespace. */
-interface Binding {
-  readonly name: string;
-  readonly namespaces: ReadonlyArray<string>;
-  readonly scope: Node;
-}
+/** What a name holds: a `t` keyed by namespace, or one namespace's messages. */
+type Holds = { readonly namespaces: ReadonlyArray<string> } | { readonly namespace: string };
+
+/** A name that holds messages, visible inside `scope`. */
+type Binding = Holds & { readonly name: string; readonly scope: Node };
 
 const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 
 // Parla writes each namespace to `namespaces/<name>.js`, so the path names it whatever the binding.
-const NAMESPACE_MODULE = /\/namespaces\/(?<name>[^/]+)\.js$/;
+// A bundler needs no extension.
+const NAMESPACE_MODULE = /\/namespaces\/(?<name>[^/]+?)(?:\.js)?$/;
 
 /** Local names of the namespace objects a file imports, to their namespace. */
 function namespaceImports(program: Node): Map<string, string> {
@@ -209,6 +209,47 @@ function tName(pattern: Node): string | undefined {
   return undefined;
 }
 
+const WRAPPERS = new Set(['TSNonNullExpression', 'ParenthesizedExpression', 'ChainExpression']);
+
+/** The namespaces of `await x.load([a, b])` or `x.loaded([a, b])`, whatever `x` is. */
+function loadedBy(init: unknown, imports: ReadonlyMap<string, string>): Array<string> | undefined {
+  let node = init;
+  let awaited = false;
+  while (isNode(node) && (node.type === 'AwaitExpression' || WRAPPERS.has(node.type))) {
+    awaited ||= node.type === 'AwaitExpression';
+    node = node['argument'] ?? node['expression'];
+  }
+  if (!isNode(node) || node.type !== 'CallExpression') {
+    return undefined;
+  }
+  const { callee } = node;
+  const method = isNode(callee) && callee.type === 'MemberExpression' && segmentOf(callee)?.name;
+  const [arg] = node['arguments'] as Array<Node>;
+  return method === 'loaded' || (method === 'load' && awaited)
+    ? namespacesOf(arg, imports)
+    : undefined;
+}
+
+/** `const t = …`, or `const { checkout: messages } = …`, of a `t` with these namespaces. */
+function boundNames(
+  id: unknown,
+  namespaces: ReadonlyArray<string>,
+): Array<Holds & { readonly name: string }> {
+  if (!isNode(id)) {
+    return [];
+  }
+  if (id.type === 'Identifier') {
+    return [{ name: id['name'] as string, namespaces }];
+  }
+  const properties = id.type === 'ObjectPattern' ? (id['properties'] as Array<Node>) : [];
+  return properties.flatMap(({ key, value }) => {
+    const namespace = isNode(key) ? (stringValue(key) ?? (key['name'] as string)) : '';
+    return namespaces.includes(namespace) && isNode(value) && value.type === 'Identifier'
+      ? [{ name: value['name'] as string, namespace }]
+      : [];
+  });
+}
+
 /** `t: Translations<typeof ns>`, or `{ t }: { t: Translations<typeof ns> }`, in a function's params. */
 function paramBinding(
   param: Node,
@@ -252,6 +293,10 @@ function collectBindings(node: Node, scope: Node, collect: Collect): void {
   if (node.type === 'VariableDeclarator') {
     const { init } = node;
     const { id } = node;
+    const loaded = loadedBy(init, imports);
+    for (const bound of loaded ? boundNames(id, loaded) : []) {
+      out.push({ ...bound, scope: inner });
+    }
     if (
       isNode(init) &&
       init.type === 'CallExpression' &&
@@ -325,13 +370,19 @@ function accessorScanner(callees: ReadonlySet<string>, declared: Declared): Scan
       /** `t.ns.…` on a bound `t`, with the key split from its namespace. */
       const keyChain = (
         node: Node,
-      ): (Chain & { namespace: Segment; key: Array<Segment> }) | undefined => {
+      ): (Chain & { namespace: string; key: ReadonlyArray<Segment> }) | undefined => {
         const chain = memberChain(node);
         const binding = chain && resolve(bindings, chain.root['name'] as string, node.start);
+        if (!binding) {
+          return undefined;
+        }
+        if ('namespace' in binding) {
+          return { ...chain, namespace: binding.namespace, key: chain.segments };
+        }
         // `t` is keyed by namespace: `t.checkout.title()`.
-        const [namespace, ...key] = chain?.segments ?? [];
-        return chain && namespace && binding?.namespaces.includes(namespace.name)
-          ? { ...chain, namespace, key }
+        const [namespace, ...key] = chain.segments;
+        return namespace && binding.namespaces.includes(namespace.name)
+          ? { ...chain, namespace: namespace.name, key }
           : undefined;
       };
       const markRead = ({ members }: Chain): void => {
@@ -351,7 +402,7 @@ function accessorScanner(callees: ReadonlySet<string>, declared: Declared): Scan
             return;
           }
           markRead(chain);
-          const namespace = chain.namespace.name;
+          const { namespace } = chain;
           const [params] = call['arguments'] as Array<Node>;
           const raw = keyOf(chain.key);
           usages.push({
@@ -375,7 +426,7 @@ function accessorScanner(callees: ReadonlySet<string>, declared: Declared): Scan
           markRead(chain);
           const { namespace, key, isStatic } = chain;
           const raw = keyOf(key);
-          const usage = { kind: 'accessor' as const, namespace: namespace.name };
+          const usage = { kind: 'accessor' as const, namespace };
           const [first] = key;
           const last = key.at(-1);
           if (isStatic && first && last) {
