@@ -128,7 +128,10 @@ async function importConfig(file: string, version: number): Promise<ParlaConfig>
   try {
     mod = await import(url);
   } catch (error) {
-    throw new ConfigError(`Cannot load ${file}: ${(error as Error).message}`);
+    const { message, stack = '' } = error as Error;
+    // Only the stack tells where, a syntax error's included.
+    const [position = ''] = /^(?::\d+)+/.exec(stack.split(url)[1] ?? '') ?? [];
+    throw new ConfigError(`Cannot load ${file}${position}: ${message}`);
   }
   const config = (mod as { default?: unknown }).default;
   if (typeof config !== 'object' || config === null) {
