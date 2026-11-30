@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Parla">
-<circle cx="46" cy="54" r="34" fill="#2563EB"/>
-<path d="M24 78L12 108L44 87Z" fill="#2563EB"/>
-<g fill="none" stroke="#38BDF8" stroke-width="9" stroke-linecap="round">
-<path d="M82.25 25.68A46 46 0 0 1 82.25 82.32"/>
-<path d="M93.28 17.06A60 60 0 0 1 93.28 90.94"/>
+<path d="M36 8H84A30 30 0 0 1 114 38V64A30 30 0 0 1 84 94H38L6 116V38A30 30 0 0 1 36 8Z" fill="#2563EB"/>
+<g fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+<path d="M47 24A11 11 0 0 0 36 35V41Q36 51 23 51Q36 51 36 61V67A11 11 0 0 0 47 78"/>
+<path d="M73 24A11 11 0 0 1 84 35V41Q84 51 97 51Q84 51 84 61V67A11 11 0 0 1 73 78"/>
 </g>
+<circle cx="60" cy="51" r="10.5" fill="#38BDF8"/>
 </svg>
