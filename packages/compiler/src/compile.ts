@@ -83,6 +83,13 @@ function literalValue(value: string): string {
 const params = (markup: string): string =>
   markup in Object.prototype ? '{ __proto__: null, ...p }' : 'p';
 
+/** A call's `{ __proto__: value }` sets the object's prototype, so the message would never get it. */
+function checkName(name: string): void {
+  if (name === '__proto__') {
+    throw new CompileError('a param or markup cannot be named "__proto__": rename it');
+  }
+}
+
 function kindOf(fn: Model.FunctionRef | undefined, custom: CustomKinds): ParamKind {
   if (!fn) {
     return { kind: 'any' };
@@ -192,6 +199,7 @@ class MessageCompiler {
   }
 
   private record(param: string, kind: ParamKind): void {
+    checkName(param);
     const list = this.info.params.get(param) ?? [];
     list.push(kind);
     this.info.params.set(param, list);
@@ -303,6 +311,7 @@ class MessageCompiler {
         top().push(this.expression(part));
       } else {
         rich = true;
+        checkName(part.name);
         this.info.markup.add(part.name);
         if (part.kind === 'open') {
           stack.push({ name: part.name, items: [] });

@@ -342,4 +342,20 @@ describe('MF2', () => {
       'MF2 missing-fallback',
     );
   });
+
+  it.each([
+    ['icu', 'Hi {__proto__}'],
+    ['icu', '{__proto__, plural, other {#}}'],
+    ['mf2', 'Hi {$__proto__}'],
+    ['mf2', '{#__proto__}x{/__proto__}'],
+    ['mf2', '{#__proto__ /}'],
+  ] as const)('rejects a name no call can pass, in %s: %s', (format, source) => {
+    expect(() => compile(format, source)).toThrow('cannot be named "__proto__"');
+  });
+
+  it('lets a local variable be named "__proto__"', () => {
+    expect(
+      compile('mf2', '.local $__proto__ = {|z|}\n{{{$__proto__}}}').fn({}, createRuntime('en')),
+    ).toBe('z');
+  });
 });
