@@ -33,7 +33,7 @@ const relative = (root: string, file: string): string =>
   file.startsWith(`${root}/`) ? file.slice(root.length + 1) : file;
 
 export interface ParlaOptions {
-  /** Hooks that take a list of namespaces and return `{ t }`. Default: `useParla`. */
+  /** Hooks that take a list of namespaces and return `{ t }`. Default: both of Parla's. */
   readonly callees?: ReadonlyArray<string>;
   /** Parla configs whose namespaces x18n reads, relative to the root. Default: every `parla.config.ts`. */
   readonly configs?: ReadonlyArray<string>;
@@ -518,7 +518,9 @@ export default function parla(options: ParlaOptions = {}): Plugin {
     enforce: 'pre',
     runtime: 'node',
     localeFinders: [configFinder(options.configs, declared)],
-    scanners: [accessorScanner(new Set(options.callees ?? ['useParla']), declared)],
+    scanners: [
+      accessorScanner(new Set(options.callees ?? ['useParla', 'useParlaLoaded']), declared),
+    ],
     placeholders: [placeholders(declared)],
   };
 }
