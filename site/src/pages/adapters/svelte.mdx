@@ -1,0 +1,153 @@
+---
+description: Svelte 5 bindings, a prototype. Re-exports @parlajs/core with rich text as data that a component renders.
+showAskAi: false
+---
+
+import { Badge } from 'vocs';
+
+# `@parlajs/svelte`
+
+<Badge>Framework adapter</Badge> <Badge>Prototype</Badge> Requires Svelte 5.36. Re-exports
+[`@parlajs/core`](/core/api), with rich text typed as data that a component renders.
+
+:::warning
+Not published: it proves core's API in Svelte. To try it, run `pnpm pack:all` in a checkout of
+[Parla](https://github.com/marcalexiei/parla), which packs it into `.packs/`. The
+[playground](https://marcalexiei.github.io/parla-playground/svelte/) runs on it.
+:::
+
+## Setup
+
+`parla.config.ts` names the adapter, whose types the namespaces use:
+
+```ts
+export default defineConfig({
+  runtime: '@parlajs/svelte',
+  // locales, namespaces…
+});
+```
+
+`vite.config.ts`:
+
+```ts
+import { parla } from '@parlajs/compiler/vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: [parla(), svelte()] });
+```
+
+`svelte.config.js`, for `useParla` only:
+
+```js
+export default { compilerOptions: { experimental: { async: true } } };
+```
+
+The root component:
+
+```svelte
+<script lang="ts">
+  import { createParla, setParla } from '@parlajs/svelte';
+
+  import App from './App.svelte';
+  import { catalog } from './parla/catalog.js';
+
+  setParla(createParla({ catalog }));
+</script>
+
+<svelte:boundary>
+  <App />
+  {#snippet pending()}…{/snippet}
+  {#snippet failed(error)}Failed{/snippet}
+</svelte:boundary>
+```
+
+| Export                    |                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `createParla(options)`    | Core's, with rich text as `Rich`                                              |
+| `setParla(parla)`         | Puts the instance in context: call it in the root component                   |
+| `useParla(list)`          | `{ t }`, a promise to `await` in `$derived`. Needs `experimental.async`       |
+| `useParlaLoaded(list)`    | `{ t }`, `undefined` until loaded                                             |
+| `useLocale()`             | `{ locale, locales, setLocale }`: read them from the object, not destructured |
+| `Translations<typeof ns>` | The type of `t`, with `Rich` rich text                                        |
+
+A failed download reaches the nearest boundary; a failed switch rejects `setLocale`. The functions
+throw without `setParla`.
+
+## Loading
+
+```svelte
+<script lang="ts">
+  import { useParla } from '@parlajs/svelte';
+  import { checkout } from './parla/namespaces/checkout.js';
+  import Terms from './Terms.svelte';
+
+  const { count }: { count: number } = $props();
+  const messages = useParla([checkout]);
+  const t = $derived(await messages.t); // waits in <svelte:boundary>
+</script>
+
+<h1>{t.checkout.items({ count })}</h1>
+<Terms {t} />
+```
+
+Without `experimental.async`:
+
+```svelte
+<script lang="ts">
+  import { useParlaLoaded } from '@parlajs/svelte';
+  import { checkout } from './parla/namespaces/checkout.js';
+
+  const messages = useParlaLoaded([checkout]);
+</script>
+
+<span>{messages.t?.checkout.title() ?? '…'}</span>
+```
+
+## Switching locale
+
+`setLocale` loads first, then [switches](/core/switching-locale): nothing waits again.
+
+```svelte
+<script lang="ts">
+  import { useLocale } from '@parlajs/svelte';
+
+  const locales = useLocale();
+</script>
+
+{#each locales.locales as l}
+  <button disabled={l === locales.locale} onclick={() => locales.setLocale(l)}>{l}</button>
+{/each}
+```
+
+## Rich text and typed props
+
+Svelte has no element values, so a tag's callback returns a snippet and its children. The app renders
+them with a component of its own, `Rich.svelte`:
+
+```svelte
+<script lang="ts">
+  import type { Rich } from '@parlajs/svelte';
+  import Self from './Rich.svelte';
+
+  const { value }: { value: Rich } = $props();
+</script>
+
+{#if typeof value === 'string'}{value}{:else if 'snippet' in value}{@render value.snippet(value.children)}{:else}{#each value as part}<Self value={part} />{/each}{/if}
+```
+
+A child takes `t` as a prop:
+
+```svelte
+<script lang="ts">
+  import type { Rich as Parts, Translations } from '@parlajs/svelte';
+  import type { checkout } from './parla/namespaces/checkout.js';
+  import Rich from './Rich.svelte';
+
+  const { t }: { t: Translations<typeof checkout> } = $props();
+</script>
+
+{#snippet link(children: Parts)}<a href="/terms"><Rich value={children} /></a>{/snippet}
+
+<p><Rich value={t.checkout.terms({ link: (children) => ({ snippet: link, children }) })} /></p>
+```

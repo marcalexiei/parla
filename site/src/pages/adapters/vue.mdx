@@ -1,0 +1,144 @@
+---
+description: Vue 3 bindings, a prototype. Re-exports @parlajs/core with rich text as Vue's `VNodeChild`.
+showAskAi: false
+---
+
+import { Badge } from 'vocs';
+
+# `@parlajs/vue`
+
+<Badge>Framework adapter</Badge> <Badge>Prototype</Badge> Requires Vue 3.5. Re-exports
+[`@parlajs/core`](/core/api), with rich text typed as Vue's `VNodeChild`.
+
+:::warning
+Not published: it proves core's API in Vue. To try it, run `pnpm pack:all` in a checkout of
+[Parla](https://github.com/marcalexiei/parla), which packs it into `.packs/`. The
+[playground](https://marcalexiei.github.io/parla-playground/vue/) runs on it.
+:::
+
+## Setup
+
+`parla.config.ts` names the adapter, whose types the namespaces use:
+
+```ts
+export default defineConfig({
+  runtime: '@parlajs/vue',
+  // locales, namespaces…
+});
+```
+
+`vite.config.ts`:
+
+```ts
+import { parla } from '@parlajs/compiler/vite';
+import vue from '@vitejs/plugin-vue';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: [parla(), vue()] });
+```
+
+The root component:
+
+```vue
+<script setup lang="ts">
+import { createParla, ParlaProvider } from '@parlajs/vue';
+
+import App from './App.vue';
+import { catalog } from './parla/catalog.js';
+
+const parla = createParla({ catalog });
+</script>
+
+<template>
+  <ParlaProvider :parla>
+    <Suspense>
+      <App />
+      <template #fallback>…</template>
+    </Suspense>
+  </ParlaProvider>
+</template>
+```
+
+| Export                    |                                                                   |
+| ------------------------- | ----------------------------------------------------------------- |
+| `createParla(options)`    | Core's, with rich text rendered as vnodes                         |
+| `<ParlaProvider :parla>`  | Provides the instance, the same for life                          |
+| `await useParla(list)`    | `{ t }`, a computed ref, once loaded: for an async `setup`        |
+| `useParlaLoaded(list)`    | `{ t }`, whose value is `undefined` until loaded. Never suspends  |
+| `useLocale()`             | `{ locale, locales, setLocale }`; the first two are computed refs |
+| `Translations<typeof ns>` | The type of `t`'s value, with `VNodeChild` rich text              |
+
+A failed switch rejects `setLocale`. They throw outside `<ParlaProvider>`.
+
+## Loading
+
+`await useParla` waits in the nearest `<Suspense>`:
+
+```vue
+<script setup lang="ts">
+import { useParla } from '@parlajs/vue';
+import { checkout } from './parla/namespaces/checkout.js';
+import Terms from './Terms.vue';
+
+defineProps<{ count: number }>();
+const { t } = await useParla([checkout]); // waits in <Suspense>
+</script>
+
+<template>
+  <h1>{{ t.checkout.items({ count }) }}</h1>
+  <Terms :t />
+</template>
+```
+
+`useParlaLoaded` needs none:
+
+```vue
+<script setup lang="ts">
+import { useParlaLoaded } from '@parlajs/vue';
+import { checkout } from './parla/namespaces/checkout.js';
+
+const { t } = useParlaLoaded([checkout]);
+</script>
+
+<template>
+  <span>{{ t?.checkout.title() ?? '…' }}</span>
+</template>
+```
+
+## Switching locale
+
+`setLocale` loads first, then [switches](/core/switching-locale): nothing waits again.
+
+```vue
+<script setup lang="ts">
+import { useLocale } from '@parlajs/vue';
+
+const { locale, locales, setLocale } = useLocale();
+</script>
+
+<template>
+  <button v-for="l in locales" :key="l" :disabled="l === locale" @click="setLocale(l)">
+    {{ l }}
+  </button>
+</template>
+```
+
+## Rich text and typed props
+
+Each tag's callback returns a `VNodeChild`, which `<component :is>` renders from a function. A child
+takes `t` as a prop:
+
+```vue
+<script setup lang="ts">
+import type { Translations } from '@parlajs/vue';
+import { h } from 'vue';
+import type { checkout } from './parla/namespaces/checkout.js';
+
+const props = defineProps<{ t: Translations<typeof checkout> }>();
+const terms = () => props.t.checkout.terms({ link: (c) => h('a', { href: '/terms' }, [c]) });
+</script>
+
+<template>
+  <p><component :is="terms" /></p>
+</template>
+```

@@ -1,0 +1,124 @@
+---
+description: Solid 2 bindings, a prototype. Re-exports @parlajs/core with rich text as Solid's `Element`.
+showAskAi: false
+---
+
+import { Badge } from 'vocs';
+
+# `@parlajs/solid`
+
+<Badge>Framework adapter</Badge> <Badge>Prototype</Badge> Requires Solid 2. Re-exports
+[`@parlajs/core`](/core/api), with rich text typed as Solid's `Element`.
+
+:::warning
+Not published: it proves core's API in Solid. To try it, run `pnpm pack:all` in a checkout of
+[Parla](https://github.com/marcalexiei/parla), which packs it into `.packs/`. The
+[playground](https://marcalexiei.github.io/parla-playground/solid/) runs on it.
+:::
+
+## Setup
+
+`parla.config.ts` names the adapter, whose types the namespaces use:
+
+```ts
+export default defineConfig({
+  runtime: '@parlajs/solid',
+  // locales, namespaces…
+});
+```
+
+`vite.config.ts`:
+
+```ts
+import { parla } from '@parlajs/compiler/vite';
+import solid from '@solidjs/vite-plugin';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: [parla(), solid()] });
+```
+
+The app:
+
+```tsx
+import { createParla, ParlaProvider } from '@parlajs/solid';
+import { render } from '@solidjs/web';
+import { Errored, Loading } from 'solid-js';
+
+import { catalog } from './parla/catalog.js';
+
+const parla = createParla({ catalog });
+
+render(
+  () => (
+    <ParlaProvider parla={parla}>
+      <Errored fallback={<p>Failed</p>}>
+        <Loading fallback={<p>…</p>}>
+          <App />
+        </Loading>
+      </Errored>
+    </ParlaProvider>
+  ),
+  root,
+);
+```
+
+| Export                    |                                                               |
+| ------------------------- | ------------------------------------------------------------- |
+| `createParla(options)`    | Core's, with rich text rendered as Solid elements             |
+| `<ParlaProvider parla>`   | Puts the instance in context                                  |
+| `useParla(list)`          | `{ t }`, an accessor. Reading it waits until loaded           |
+| `useLocale()`             | `{ locale, locales, setLocale }`; the first two are accessors |
+| `Translations<typeof ns>` | The type of `t()`, with `Element` rich text                   |
+
+A failed download reaches the nearest `<Errored>`; a failed switch rejects `setLocale`. The hooks
+throw outside `<ParlaProvider>`.
+
+## Loading
+
+Reading `t()` waits in the nearest `<Loading>`; loaded namespaces never wait.
+
+```tsx
+function Cart(props: { count: number }) {
+  const { t } = useParla([checkout]); // an accessor: reading it waits until loaded
+  return <h1>{t().checkout.items({ count: props.count })}</h1>;
+}
+```
+
+## Switching locale
+
+`setLocale` loads first, then [switches](/core/switching-locale): nothing waits again.
+
+```tsx
+function Switcher() {
+  const { locale, locales, setLocale } = useLocale();
+  return (
+    <For each={locales()}>
+      {(l) => (
+        <button disabled={l === locale()} onClick={() => setLocale(l).catch(reportError)}>
+          {l}
+        </button>
+      )}
+    </For>
+  );
+}
+```
+
+## Rich text and typed props
+
+Each tag's callback returns an `Element`. A child takes `t` as a prop:
+
+```tsx
+function Terms(props: { t: Translations<typeof checkout> }) {
+  return <p>{props.t.checkout.terms({ link: (c) => <a href="/terms">{c}</a> })}</p>;
+}
+
+function Page() {
+  const { t } = useParla([checkout]);
+  return <Terms t={t()} />;
+}
+```
+
+## Server
+
+A server loads what it renders. Before hydrating, `await parla.load([…])`: Solid warns of a mismatch
+where a boundary hydrates without its namespaces.
