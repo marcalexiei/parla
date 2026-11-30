@@ -1,4 +1,6 @@
 // x18n's JS scanner does not read accessor chains yet, so Parla's `t.cart.items()` needs its own.
+import { sep } from 'node:path';
+
 import { compileMessage, defaultFormats, loadConfig } from '@parlajs/compiler';
 import type { CustomFunctions, FormatAdapter, ResolvedConfig } from '@parlajs/compiler';
 import type { Plugin, Scanner } from '@x18n/core';
@@ -28,9 +30,13 @@ interface Declared {
   readonly branchy: Set<string>;
 }
 
-/** `file` relative to `root`, as x18n names resources. */
-const relative = (root: string, file: string): string =>
-  file.startsWith(`${root}/`) ? file.slice(root.length + 1) : file;
+const posix = (path: string): string => path.replaceAll(sep, '/');
+
+/** `file` relative to `root`, as x18n names resources: with `/` on Windows too. */
+function relative(root: string, file: string): string {
+  const [dir, path] = [posix(root), posix(file)];
+  return path.startsWith(`${dir}/`) ? path.slice(dir.length + 1) : path;
+}
 
 export interface ParlaOptions {
   /** Hooks that take a list of namespaces and return `{ t }`. Default: both of Parla's. */

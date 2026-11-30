@@ -602,9 +602,12 @@ describe(direction, () => {
     const letters = Array.from({ length: 26 }, (_, i) => String.fromCodePoint(97 + i));
     // Avestan, long dead.
     const tags = letters.flatMap((a) => letters.map((b) => a + b)).filter((tag) => tag !== 'ae');
-    expect(
-      tags.filter((tag) => direction(tag) !== new Intl.Locale(tag).getTextInfo().direction),
-    ).toStrictEqual([]);
+    const locales = tags.map(
+      (tag): Intl.Locale & { textInfo?: Intl.TextInfo } => new Intl.Locale(tag),
+    );
+    // Node 22 has the getter only.
+    const icu = locales.map((l) => (l.textInfo ?? l.getTextInfo()).direction);
+    expect(tags.filter((tag, i) => direction(tag) !== icu[i])).toStrictEqual([]);
   });
 
   it('follows the script subtag, then the language, where Intl.Locale is missing', () => {
