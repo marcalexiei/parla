@@ -132,6 +132,47 @@ async function mail(parla) {
     ]);
   });
 
+  it('counts every key of a namespace taken out of a load and passed on', async () => {
+    const text = `${header}
+async function mail(parla) {
+  const { checkout: page, common: texts } = await parla.load([checkout, shared]);
+  pick(texts);
+  const all = { page, texts: texts as Texts, [texts]: 1 };
+  texts.title();
+  return cond ? [texts!] : other.texts;
+}
+function other(parla) {
+  const { common: texts } = parla.loaded([shared]);
+  type T = typeof texts;
+  const skipped = [(texts) => 1, function (texts) {}];
+  function params(texts) {}
+  const t = parla.loaded([checkout]);
+  pick(t);
+  try {} catch (texts) {}
+  class A { texts = 1; texts() {} }
+  return texts.title();
+}
+pick(texts);`;
+    const { usages: found } = await scanner().scan({ path: 'app.ts', text } as never, context);
+    expect(
+      found.map(({ raw, namespace, dynamic, range }) => [
+        raw,
+        namespace,
+        dynamic,
+        text.slice(range.start, range.end),
+        text.slice(0, range.start).split('\n').length,
+      ]),
+    ).toStrictEqual([
+      ['title', 'common', false, 'title', 8],
+      ['title', 'common', false, 'title', 20],
+      ['', 'common', 'prefix', 'texts', 6],
+      ['', 'checkout', 'prefix', 'page', 7],
+      ['', 'common', 'prefix', 'texts', 7],
+      ['', 'common', 'prefix', 'texts', 7],
+      ['', 'common', 'prefix', 'texts', 9],
+    ]);
+  });
+
   it('skips a promise of t, another method, and a list with anything else', async () => {
     await expect(
       usages(`${header}

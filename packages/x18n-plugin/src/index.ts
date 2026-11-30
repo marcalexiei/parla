@@ -327,6 +327,36 @@ function collectBindings(node: Node, scope: Node, collect: Collect): void {
   }
 }
 
+/** Children that name something, rather than read a value. */
+const NAMES: Readonly<Record<string, string>> = {
+  VariableDeclarator: 'id',
+  FunctionDeclaration: 'params',
+  FunctionExpression: 'params',
+  ArrowFunctionExpression: 'params',
+  CatchClause: 'param',
+};
+const KEYED = new Set(['MemberExpression', 'Property', 'PropertyDefinition', 'MethodDefinition']);
+
+/** Every identifier read as a value: no declaration, key or type. */
+function valuesIn(node: Node, out: Array<Node>): void {
+  if (node.type === 'Identifier') {
+    out.push(node);
+    return;
+  }
+  const isType = node.type.startsWith('TS');
+  for (const [name, value] of Object.entries(node)) {
+    const isKey = KEYED.has(node.type) && !node['computed'] && /^(?:key|property)$/.test(name);
+    // Of TypeScript's nodes, only `x as T` and its like hold a value.
+    if (NAMES[node.type] !== name && !isKey && (!isType || name === 'expression')) {
+      for (const child of Array.isArray(value) ? value : [value]) {
+        if (isNode(child)) {
+          valuesIn(child, out);
+        }
+      }
+    }
+  }
+}
+
 /** The innermost binding of `name` whose scope holds `position`. */
 function resolve(
   bindings: ReadonlyArray<Binding>,
@@ -385,7 +415,8 @@ function accessorScanner(callees: ReadonlySet<string>, declared: Declared): Scan
           ? { ...chain, namespace: namespace.name, key }
           : undefined;
       };
-      const markRead = ({ members }: Chain): void => {
+      const markRead = ({ root: name, members }: Chain): void => {
+        read.add(name);
         for (const member of members) {
           read.add(member);
         }
@@ -449,6 +480,26 @@ function accessorScanner(callees: ReadonlySet<string>, declared: Declared): Scan
           });
         },
       }).visit(program);
+
+      // A namespace taken out of a load, then passed on: any key may be used.
+      const values: Array<Node> = [];
+      if (bindings.some((binding) => 'namespace' in binding)) {
+        valuesIn(root, values);
+      }
+      for (const node of values) {
+        const binding = read.has(node)
+          ? undefined
+          : resolve(bindings, node['name'] as string, node.start);
+        if (binding && 'namespace' in binding) {
+          usages.push({
+            kind: 'accessor',
+            namespace: binding.namespace,
+            raw: '',
+            range: { start: node.start, end: node.end },
+            dynamic: 'prefix',
+          });
+        }
+      }
 
       return { usages };
     },
