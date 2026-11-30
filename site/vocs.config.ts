@@ -1,5 +1,7 @@
 import { defineConfig } from 'vocs/config';
 
+import { readPosts } from './src/blog/readPosts.ts';
+
 const repo = 'https://github.com/marcalexiei/parla';
 
 export default defineConfig({
@@ -27,6 +29,31 @@ export default defineConfig({
   sitemap: false,
   // GitHub Pages serves files: every page is prerendered.
   renderStrategy: 'full-static',
+  markdown: {
+    output: {
+      // the pages as Markdown, for LLMs: what its components become
+      validation: 'fail',
+      components: [
+        { module: 'vocs', export: 'HomePage.Logo', render: (): string => 'Parla' },
+        {
+          module: './src/blog/Posts.tsx',
+          export: 'Posts',
+          render: (): string =>
+            readPosts()
+              .map(
+                ({ title, description, date, slug }) =>
+                  `- [${title}](/blog/${slug}), ${date.toISOString().slice(0, 10)}: ${description}`,
+              )
+              .join('\n'),
+        },
+        ...['HomeDemo', 'RichTextDemo', 'FormatsDemo', 'SelectsDemo'].map((name) => ({
+          module: `./src/examples/${name}.tsx`,
+          export: name,
+          render: (): string => '(A live demo, on the website.)',
+        })),
+      ],
+    },
+  },
   editLink: { link: `${repo}/edit/main/site/src/pages/:path`, text: 'Edit on GitHub' },
   socials: [{ icon: 'github', link: repo }],
   topNav: [
