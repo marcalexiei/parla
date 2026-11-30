@@ -104,6 +104,8 @@ A string instance inserts params as they are. For HTML, pass `escape`: it escape
 i18next's `escapeValue`, and leaves translations and markup as written. React escapes on its own, so
 `@parlajs/react` takes no `escape`.
 
+Translations are HTML here: write `&lt;` for a literal `<`, and trust or review whoever writes them.
+
 ```ts
 import { createParla, escapeHtml } from '@parlajs/core';
 
