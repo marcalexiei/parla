@@ -239,6 +239,13 @@ export const child: Translations<typeof common> = t;
 const one = await parla.load([checkout]);
 // @ts-expect-error only the loaded namespaces are in \`t\`
 export const unloaded: Translations<typeof common> = one;
+// A child may demand several, from a \`t\` that loaded them or more.
+function page(props: { t: Translations<typeof checkout | typeof common> }): string {
+  return props.t.checkout.title() + props.t.common.greeting({ name: 'Ada' });
+}
+page({ t });
+// @ts-expect-error one of them was not loaded
+page({ t: one });
 // @ts-expect-error a name is not a namespace
 await parla.load(['checkout']);
 // @ts-expect-error always a list, even of one

@@ -29,6 +29,21 @@ export const shop: Namespace<'shop', ShopKind, 'en' | 'it'> = {
   name: 'shop',
   load: { en: shopIn('Shop', 'Read '), it: shopIn('Negozio', 'Leggi ') },
 };
+
+interface ExtraKind extends NamespaceKind {
+  readonly messages: { readonly hello: () => string };
+}
+const extraIn =
+  (hello: string): Loader =>
+  async () => {
+    await wait(10);
+    return { default: () => ({ hello: () => hello }) };
+  };
+export const extra: Namespace<'extra', ExtraKind, 'en' | 'it'> = {
+  name: 'extra',
+  load: { en: extraIn('Hello'), it: extraIn('Ciao') },
+};
+
 const offline: Loader = async () => {
   await wait(10);
   throw new Error('offline');
