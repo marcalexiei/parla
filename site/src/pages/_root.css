@@ -3,9 +3,15 @@
 }
 
 /* A mask takes the text's colour, in light and dark. Icons: Simple Icons, CC0. */
-:is(h1#parlajsreact, h1#parlajssolid, h1#parlajssvelte, h1#parlajsvue)::before,
+:is(
+  h1#parlajsreact,
+  h1#components-and-routes,
+  h1#parlajssolid,
+  h1#parlajssvelte,
+  h1#parlajsvue
+)::before,
 [data-v-sidebar-item]:is(
-    [href$='/adapters/react'],
+    [href*='/adapters/react'],
     [href$='/adapters/solid'],
     [href$='/adapters/svelte'],
     [href$='/adapters/vue']
@@ -22,7 +28,8 @@
 }
 
 h1#parlajsreact,
-[data-v-sidebar-item][href$='/adapters/react'] {
+h1#components-and-routes,
+[data-v-sidebar-item][href*='/adapters/react'] {
   --adapter-icon: url('../icons/react.svg');
 }
 
