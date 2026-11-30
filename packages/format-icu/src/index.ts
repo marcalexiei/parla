@@ -203,7 +203,9 @@ export const icu = {
     try {
       ast = parse(quoteTags(source), { strict: false });
     } catch (error) {
-      throw new Error(`ICU ${(error as Error).message}`, { cause: error });
+      // Past its first line, which ends in `at line 1 col 5:`, the parser quotes the message.
+      const [what = ''] = (error as Error).message.split('\n');
+      throw new Error(`ICU ${what.replace(/:$/, ' of the message')}`, { cause: error });
     }
     check(ast);
     limitVariants(ast);
