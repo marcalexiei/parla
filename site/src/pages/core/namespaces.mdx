@@ -55,6 +55,29 @@ await parla.load([byName[route.namespace]]);
 
 A missed lookup passes `undefined`, and `load` throws a `TypeError`.
 
+## Keys from data
+
+A group is an object of functions, so a key typed as one of its own needs nothing:
+
+```ts
+declare const status: 'open' | 'closed';
+t.orders.status[status]();
+```
+
+For any string, narrow it first:
+
+```ts
+function hasKey<T extends object>(group: T, key: PropertyKey): key is keyof T {
+  return Object.hasOwn(group, key);
+}
+
+const { status } = t.orders;
+const label = hasKey(status, code) ? status[code]() : code;
+```
+
+The call needs the params of every message in the group. [x18n](/tooling/x18n) counts the whole group
+as used.
+
 ## All of them, in a test
 
 Glob them with Vite:

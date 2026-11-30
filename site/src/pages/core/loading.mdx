@@ -69,6 +69,19 @@ total(t, 39.8); // a wider t fits
 type Page = Translations<typeof checkout | typeof common>; // t.checkout and t.common
 ```
 
+A function generic over its namespace takes `Loaded<[N]>`, since `N` may be a union:
+
+```ts
+async function titled<N extends typeof checkout | typeof common>(
+  ns: N,
+  title: (t: Loaded<[N]>) => string,
+): Promise<string> {
+  return title(await parla.load([ns]));
+}
+
+await titled(checkout, (t) => t.checkout.title());
+```
+
 Rich text makes it `Translations<typeof ns, Node>`: see [Rich text](/core/rich-text).
 
 ## Every message is a function
