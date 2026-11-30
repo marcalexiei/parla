@@ -1,0 +1,42 @@
+[data-v-sidebar-item][href*='/adapters/'] {
+  justify-content: flex-start;
+}
+
+/* A mask takes the text's colour, in light and dark. Icons: Simple Icons, CC0. */
+:is(h1#parlajsreact, h1#parlajssolid, h1#parlajssvelte, h1#parlajsvue)::before,
+[data-v-sidebar-item]:is(
+    [href$='/adapters/react'],
+    [href$='/adapters/solid'],
+    [href$='/adapters/svelte'],
+    [href$='/adapters/vue']
+  )::before {
+  content: '';
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.125em;
+  background: currentColor;
+  mask: var(--adapter-icon) center / contain no-repeat;
+}
+
+h1#parlajsreact,
+[data-v-sidebar-item][href$='/adapters/react'] {
+  --adapter-icon: url('../icons/react.svg');
+}
+
+h1#parlajssolid,
+[data-v-sidebar-item][href$='/adapters/solid'] {
+  --adapter-icon: url('../icons/solid.svg');
+}
+
+h1#parlajssvelte,
+[data-v-sidebar-item][href$='/adapters/svelte'] {
+  --adapter-icon: url('../icons/svelte.svg');
+}
+
+h1#parlajsvue,
+[data-v-sidebar-item][href$='/adapters/vue'] {
+  --adapter-icon: url('../icons/vue.svg');
+}
