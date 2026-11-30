@@ -22,7 +22,8 @@
     "site:build": "pnpm run build:packages && pnpm --filter @parlajs/site run build",
     "validate": "node scripts/validate.ts",
     "pack:all": "pnpm run build:packages && rm -rf .packs && pnpm -r --filter \"./packages/*\" exec pnpm pack --pack-destination ../../.packs",
-    "release": "pnpm run build:packages && changeset publish"
+    "release": "pnpm run build:packages && changeset publish",
+    "release:tag": "node scripts/check-published.ts && changeset git-tag"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",

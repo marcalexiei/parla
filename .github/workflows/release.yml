@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+  # After approving staged versions on npm: tags them and creates the GitHub releases.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,26 +24,68 @@ env:
   LEFTHOOK: 0
 
 jobs:
-  release:
-    name: Release
-    # Off until the release helper app and the `release-npm` environment are set up.
-    if: ${{ vars.RELEASE_HELPER_APP_ID != '' }}
+  # No app token and no `id-token`: everything the packages are built with runs here.
+  build:
+    name: Build
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
 
-    environment: release-npm
+    permissions:
+      contents: read # required to check out the repository
+
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      tarballs: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Dependencies
+        uses: $/.github/actions/install
+
+      # `version` with changesets pending, `publish` with a version not yet on npm, or `none`.
+      - name: Select mode
+        id: mode
+        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+
+      - name: Build packages
+        if: ${{ steps.mode.outputs.mode == 'publish' }}
+        run: pnpm run build:packages
+
+      - name: Pack
+        id: pack
+        if: ${{ steps.mode.outputs.mode == 'publish' }}
+        uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        env:
+          pnpm_config_ignore_scripts: 'true' # packing in parallel, each `prepack` would rebuild what another reads
+
+  version:
+    name: Version
+    needs: build
+    if: ${{ needs.build.outputs.mode == 'version' }}
+
+    environment: release-npm # where the release helper's credentials live
 
     runs-on: ubuntu-26.04
     timeout-minutes: 10
 
     permissions:
-      contents: read # the app token, not GITHUB_TOKEN, pushes the release and opens the PR
-      id-token: write # required for npm OIDC trusted publishing
-
-    outputs:
-      published: ${{ steps.changesets.outputs.published }}
-      # `[]` when the action sets no list, so a later `fromJSON` still parses.
-      publishedPackages: ${{ steps.changesets.outputs['published-packages'] || '[]' }}
+      contents: read # the app token, not GITHUB_TOKEN, pushes the release branch and opens the PR
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install Dependencies
+        uses: $/.github/actions/install
+
       # A GitHub App token, not GITHUB_TOKEN: events from the default token do not
       # start other workflows, so CI would never run on the release PR.
       - name: Create release helper token
@@ -50,38 +94,97 @@ jobs:
         with:
           client-id: ${{ vars.RELEASE_HELPER_APP_ID }}
           private-key: ${{ secrets.RELEASE_HELPER_PRIVATE_KEY }}
-          permission-contents: write # pushes the release branch, tags and releases
+          permission-contents: write # pushes the release branch
           permission-pull-requests: write # opens and updates the release PR
 
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Install Dependencies
-        uses: marcalexiei/github-actions/setup-node-and-pnpm@9e41f021a03c7cef0f36d6939c6633189289cf07 # v4.1.0
-        with:
-          save-cache: false
-
-      # `pnpm release` builds, then `changeset publish` publishes every package whose
-      # version is not yet on npm, in dependency order.
-      - name: Create Release Pull Request or Publish to npm
-        id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - name: Create or update the release pull request
+        uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           github-token: ${{ steps.release-helper.outputs.token }}
           commit-message: 'chore: release'
           pr-title: 'chore: release'
           pr-base-branch: main
-          publish-script: 'pnpm release'
+
+  # No app token: a staged version has no tag or release to push yet.
+  publish:
+    name: Publish
+    needs: build
+    if: ${{ needs.build.outputs.mode == 'publish' }}
+
+    environment: release-npm
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    permissions:
+      contents: read # required to check out the repository
+      id-token: write # required for npm OIDC trusted publishing
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Dependencies
+        uses: $/.github/actions/install
+
+      # The tarballs as `build` packed them: nothing is built here.
+      - name: Stage on npm
+        uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          pack-dir-artifact-id: ${{ needs.build.outputs.tarballs }}
+          create-github-releases: false
+          push-git-tags: false
+
+  tag:
+    name: Tag
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+
+    environment: release-npm # where the release helper's credentials live
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    permissions:
+      contents: read # the app token, not GITHUB_TOKEN, pushes the tags and releases
+
+    outputs:
+      published: ${{ steps.changesets.outputs.published }}
+      # `[]` when the action sets no list, so a later `fromJSON` still parses.
+      publishedPackages: ${{ steps.changesets.outputs['published-packages'] || '[]' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the check reads the tags
+
+      - name: Install Dependencies
+        uses: $/.github/actions/install
+
+      - name: Create release helper token
+        id: release-helper
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_HELPER_APP_ID }}
+          private-key: ${{ secrets.RELEASE_HELPER_PRIVATE_KEY }}
+          permission-contents: write # pushes the tags and releases
+
+      - name: Tag the approved versions
+        id: changesets
+        uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          github-token: ${{ steps.release-helper.outputs.token }}
+          script: pnpm release:tag
 
   # Its own job, so a comment that fails is a red job to re-run rather than an error swallowed
   # inside a green release: the packages are already on npm by the time it runs.
   comment:
     name: Comment
-    needs: release
-    if: ${{ needs.release.outputs.published == 'true' }}
+    needs: tag
+    if: ${{ needs.tag.outputs.published == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
 
@@ -111,4 +214,4 @@ jobs:
         uses: marcalexiei/changesets-release-commenter@05af9622283286a660465ac50f552b7f4151377e # v0.4.0
         with:
           github-token: ${{ steps.release-helper.outputs.token }}
-          published-packages: ${{ needs.release.outputs.publishedPackages }}
+          published-packages: ${{ needs.tag.outputs.publishedPackages }}
