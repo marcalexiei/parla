@@ -45,5 +45,5 @@ export function watch<const L extends ReadonlyArray<Namespace>>(
 }
 ```
 
-A listener's `loaded` already has the new locale's `t`. Vue, Svelte, Solid and Angular fit this
-shape; there are no packages for them yet.
+A listener's `loaded` already has the new locale's `t`. The prototypes to copy from:
+[Solid](/adapters/solid), [Svelte](/adapters/svelte) and [Vue](/adapters/vue).
