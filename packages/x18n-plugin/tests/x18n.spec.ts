@@ -91,6 +91,69 @@ function Badge() {
     ]);
   });
 
+  it('reads a t from an awaited load, or from loaded', async () => {
+    await expect(
+      usages(`${header}
+async function mail(parla) {
+  const t = await parla.load([checkout, shared]);
+  t.checkout.total({ amount });
+  t.common[key]();
+}
+function now({ parla }) {
+  const t = parla.loaded([checkout]);
+  t?.checkout.title();
+  const sure = instance.parla?.loaded([shared])!;
+  sure.common.title();
+}`),
+    ).resolves.toStrictEqual([
+      { raw: 'total', namespace: 'checkout', params: ['amount'] },
+      { raw: '', namespace: 'common', params: undefined },
+      { raw: 'title', namespace: 'checkout', params: [] },
+      { raw: 'title', namespace: 'common', params: [] },
+    ]);
+  });
+
+  it('reads namespaces taken out of a load', async () => {
+    await expect(
+      usages(`${header}
+async function mail(parla) {
+  const { checkout: texts, common, other } = await parla.load([checkout, shared]);
+  texts.cart.items({ count });
+  common.title();
+  common[key]();
+  other.title();
+}`),
+    ).resolves.toStrictEqual([
+      { raw: 'cart.items', namespace: 'checkout', params: ['count'] },
+      { raw: 'title', namespace: 'common', params: [] },
+      { raw: '', namespace: 'common', params: undefined },
+    ]);
+  });
+
+  it('skips a promise of t, another method, and a list with anything else', async () => {
+    await expect(
+      usages(`${header}
+async function mail(parla) {
+  const promise = parla.load([checkout]);
+  promise.checkout.title();
+  const a = await parla.fetch([checkout]);
+  a.checkout.title();
+  const b = await parla.load([checkout, ns]);
+  b.checkout.title();
+  const c = await load([checkout]);
+  c.checkout.title();
+}`),
+    ).resolves.toStrictEqual([]);
+  });
+
+  it('reads an import without its extension', async () => {
+    await expect(
+      usages(`import { mails } from './parla/namespaces/app.mails';
+const t = await parla.load([mails]);
+t['app.mails'].title();`),
+    ).resolves.toStrictEqual([{ raw: 'title', namespace: 'app.mails', params: [] }]);
+  });
+
   it('skips calls outside the hook, on namespaces it did not load, or on another t', async () => {
     await expect(
       usages(`${header}
