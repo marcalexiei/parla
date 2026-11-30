@@ -8,7 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 
 import type { Model } from 'messageformat';
 
@@ -622,7 +622,8 @@ const printable = (text: string): string =>
 
 export function formatDiagnostic(d: Diagnostic, root?: string): string {
   const where = [d.namespace, d.locale, d.key].filter(Boolean).join(' › ');
-  const file = d.file && root ? ` (${relative(root, d.file)})` : '';
+  // `/` on Windows too, where its terminals open both.
+  const file = d.file && root ? ` (${relative(root, d.file).replaceAll(sep, '/')})` : '';
   return printable(
     `${d.level === 'error' ? 'error  ' : 'warning'} [${d.code}] ${where}: ${d.message}${file}`,
   );
