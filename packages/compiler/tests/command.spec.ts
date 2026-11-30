@@ -232,6 +232,33 @@ describe('parla build --watch', { timeout: 20_000 }, () => {
     });
     expect(edited.last).toMatch(/· 0 warnings/);
   });
+
+  it('follows catalogs the config adds, in a folder made later', async () => {
+    fixture();
+    put('locales/it/app.json', { a: 'A', b: 'B', c: 'C' });
+    const { run, out } = await parla('build', '--watch');
+    watching = run;
+    // `more` is in a folder that does not exist yet
+    await edit(out, {
+      'parla.config.ts': CONFIG.replace(
+        '"namespaces":{',
+        '"namespaces":{"more":{"format":"icu","path":"more/{locale}/more.json"},',
+      ),
+    });
+    put('more/en/more.json', { hi: 'Hi' });
+    put('more/it/more.json', { hi: 'Ciao' });
+    await vi.waitFor(
+      () => {
+        expect(summary(out.at(-1))).toMatch(/2 namespaces × 2 locales · 0 errors · 0 warnings/);
+      },
+      { timeout: 5000 },
+    );
+    await settle();
+    const { lines } = await edit(out, { 'more/it/more.json': {} });
+    expect(lines).toStrictEqual([
+      'warning [missing-translation] more › it › hi: untranslated, using "en" (more/it/more.json)',
+    ]);
+  });
 });
 
 /** Runs the bin itself, as a terminal would. */
