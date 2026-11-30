@@ -86,11 +86,14 @@ const { t } = await useParla([checkout]); // waits in <Suspense>
 
 <template>
   <h1>{{ t.checkout.items({ count }) }}</h1>
-  <Terms :t />
+  <Terms />
 </template>
 ```
 
-`useParlaLoaded` needs none:
+Each component calls `useParla` for what it reads: a namespace loads once per locale. Nested
+ones load in turn, unless the route loader did first, with `await parla.load([…])`.
+
+`useParlaLoaded` needs no `<Suspense>`, which once resolved shows no fallback for what mounts later:
 
 ```vue
 <script setup lang="ts">
@@ -123,19 +126,18 @@ const { locale, locales, setLocale } = useLocale();
 </template>
 ```
 
-## Rich text and typed props
+## Rich text
 
-Each tag's callback returns a `VNodeChild`, which `<component :is>` renders from a function. A child
-takes `t` as a prop:
+Each tag's callback returns a `VNodeChild`, which `<component :is>` renders from a function:
 
 ```vue
 <script setup lang="ts">
-import type { Translations } from '@parlajs/vue';
+import { useParla } from '@parlajs/vue';
 import { h } from 'vue';
-import type { checkout } from './parla/namespaces/checkout.js';
+import { checkout } from './parla/namespaces/checkout.js';
 
-const props = defineProps<{ t: Translations<typeof checkout> }>();
-const terms = () => props.t.checkout.terms({ link: (c) => h('a', { href: '/terms' }, [c]) });
+const { t } = await useParla([checkout]);
+const terms = () => t.value.checkout.terms({ link: (c) => h('a', { href: '/terms' }, [c]) });
 </script>
 
 <template>

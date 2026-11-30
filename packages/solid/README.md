@@ -23,7 +23,6 @@ function Cart(props: { count: number }) {
 ```
 
 - Set `runtime: '@parlajs/solid'` in `parla.config.ts`.
-- A child takes `t: Translations<typeof checkout>`: pass `t={t()}`, read `props.t`.
 - A server loads what it renders. Before hydrating, `await parla.load([...])`: Solid warns of a
   mismatch where a boundary hydrates without its namespaces.
 

@@ -88,8 +88,11 @@ throw without `setParla`.
 </script>
 
 <h1>{t.checkout.items({ count })}</h1>
-<Terms {t} />
+<Terms />
 ```
+
+Each component calls `useParla` for what it reads: a namespace loads once per locale. To load
+before a page renders, `await parla.load([…])` in its route loader.
 
 Without `experimental.async`:
 
@@ -120,7 +123,7 @@ Without `experimental.async`:
 {/each}
 ```
 
-## Rich text and typed props
+## Rich text
 
 Svelte has no element values, so a tag's callback returns a snippet and its children. The app renders
 them with a component of its own, `Rich.svelte`:
@@ -136,15 +139,17 @@ them with a component of its own, `Rich.svelte`:
 {#if typeof value === 'string'}{value}{:else if 'snippet' in value}{@render value.snippet(value.children)}{:else}{#each value as part}<Self value={part} />{/each}{/if}
 ```
 
-A child takes `t` as a prop:
+A component then passes it a tag's snippet:
 
 ```svelte
 <script lang="ts">
-  import type { Rich as Parts, Translations } from '@parlajs/svelte';
-  import type { checkout } from './parla/namespaces/checkout.js';
+  import { useParla } from '@parlajs/svelte';
+  import type { Rich as Parts } from '@parlajs/svelte';
+  import { checkout } from './parla/namespaces/checkout.js';
   import Rich from './Rich.svelte';
 
-  const { t }: { t: Translations<typeof checkout> } = $props();
+  const messages = useParla([checkout]);
+  const t = $derived(await messages.t);
 </script>
 
 {#snippet link(children: Parts)}<a href="/terms"><Rich value={children} /></a>{/snippet}
