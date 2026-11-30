@@ -7,6 +7,7 @@ import type { Catalog, Parla } from '../src/index.ts';
 import Held from './Held.svelte';
 import Lazy from './Lazy.svelte';
 import { page } from './page.svelte.ts';
+import Parent from './Parent.svelte';
 import Root from './Root.svelte';
 import Shop from './Shop.svelte';
 import { broken, shop } from './shop.ts';
@@ -115,6 +116,18 @@ describe('@parlajs/svelte', () => {
     show({ parla: createParla({ catalog }), child: Lazy, namespace: broken });
     await vi.waitFor(() => {
       expect(text('em')).toBe('offline');
+    });
+  });
+
+  it('passes a `t` of several namespaces down', async () => {
+    const parla = createParla({ catalog });
+    show({ parla, child: Parent });
+    await vi.waitFor(() => {
+      expect(text('b')).toBe('Hello Shop');
+    });
+    await parla.setLocale('it');
+    await vi.waitFor(() => {
+      expect(text('b')).toBe('Ciao Negozio');
     });
   });
 
