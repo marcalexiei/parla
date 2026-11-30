@@ -57,7 +57,7 @@
     "vitest": "catalog:default"
   },
   "peerDependencies": {
-    "solid-js": ">=2"
+    "solid-js": "^2.0.0"
   },
   "engines": {
     "node": "^22.18 || ^24 || >=26"
