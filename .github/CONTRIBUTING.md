@@ -23,7 +23,7 @@ overrides:
   '@parlajs/format-mf2': file:../parla/.packs/parlajs-format-mf2-0.0.0.tgz
 ```
 
-[parla-playground](https://github.com/marcalexiei/parla-playground) is set up this way.
+[parla-showcase](https://github.com/marcalexiei/parla-showcase) is set up this way.
 
 ## Workflows that commit
 

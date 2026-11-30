@@ -26,7 +26,7 @@ Parla focuses on type-checking rather than on performance.
 - **ICU and MF2**, formatted with `Intl`: no locale data to ship.
 
 **[Documentation](https://marcalexiei.github.io/parla/)** ·
-[Playground](https://github.com/marcalexiei/parla-playground) ·
+[Showcase](https://github.com/marcalexiei/parla-showcase) ·
 [Benchmarks](https://github.com/marcalexiei/parla-benchmark)
 
 ## Packages

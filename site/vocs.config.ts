@@ -127,7 +127,7 @@ export default defineConfig({
       text: 'Links',
       items: [
         { text: 'GitHub', link: repo },
-        { text: 'Playground', link: 'https://github.com/marcalexiei/parla-playground' },
+        { text: 'Showcase', link: 'https://github.com/marcalexiei/parla-showcase' },
         { text: 'Benchmarks', link: 'https://github.com/marcalexiei/parla-benchmark' },
       ],
     },
