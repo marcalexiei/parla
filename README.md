@@ -31,15 +31,17 @@ Parla focuses on type-checking rather than on performance.
 
 ## Packages
 
-|                   | Package                                                                 |                                         |
-| ----------------- | ----------------------------------------------------------------------- | --------------------------------------- |
-| Core              | [`@parlajs/core`](packages/core)                                        | Runtime: locale state, loading, `Intl`  |
-|                   | [`@parlajs/compiler`](packages/compiler)                                | CLI and Vite plugin: catalogs → modules |
-| Format adapter    | [`@parlajs/format-icu`](packages/format-icu)                            | ICU                                     |
-|                   | [`@parlajs/format-mf2`](packages/format-mf2)                            | MessageFormat 2                         |
-| Framework adapter | [`@parlajs/react`](packages/react)                                      | `useParla`, `useParlaLoaded`            |
-|                   | [Solid](packages/solid), [Svelte](packages/svelte), [Vue](packages/vue) | Prototypes, unpublished                 |
-| Tooling           | [`@parlajs/x18n-plugin`](packages/x18n-plugin)                          | [x18n](https://x18n.dev) plugin         |
+|                   | Package                                        |                                         |
+| ----------------- | ---------------------------------------------- | --------------------------------------- |
+| Core              | [`@parlajs/core`](packages/core)               | Runtime: locale state, loading, `Intl`  |
+|                   | [`@parlajs/compiler`](packages/compiler)       | CLI and Vite plugin: catalogs → modules |
+| Format adapter    | [`@parlajs/format-icu`](packages/format-icu)   | ICU                                     |
+|                   | [`@parlajs/format-mf2`](packages/format-mf2)   | MessageFormat 2                         |
+| Framework adapter | [`@parlajs/react`](packages/react)             | `useParla`, `useParlaLoaded`            |
+|                   | [`@parlajs/solid`](packages/solid)             | `useParla`, `useLocale`                 |
+|                   | [`@parlajs/svelte`](packages/svelte)           | `useParla`, `useParlaLoaded`            |
+|                   | [`@parlajs/vue`](packages/vue)                 | `useParla`, `useParlaLoaded`            |
+| Tooling           | [`@parlajs/x18n-plugin`](packages/x18n-plugin) | [x18n](https://x18n.dev) plugin         |
 
 ## Development
 

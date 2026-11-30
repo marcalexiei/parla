@@ -17,7 +17,7 @@ conventional commit without a scope.
 # pnpm-workspace.yaml
 overrides:
   '@parlajs/core': file:../parla/.packs/parlajs-core-0.0.0.tgz
-  '@parlajs/react': file:../parla/.packs/parlajs-react-0.0.0.tgz
+  '@parlajs/react': file:../parla/.packs/parlajs-react-0.0.0.tgz # or solid, svelte, vue
   '@parlajs/compiler': file:../parla/.packs/parlajs-compiler-0.0.0.tgz
   '@parlajs/format-icu': file:../parla/.packs/parlajs-format-icu-0.0.0.tgz
   '@parlajs/format-mf2': file:../parla/.packs/parlajs-format-mf2-0.0.0.tgz

@@ -11,5 +11,5 @@
   "baseBranch": "main",
   "privatePackages": { "version": true, "tag": true },
   "updateInternalDependencies": "patch",
-  "ignore": ["@parlajs/solid", "@parlajs/svelte", "@parlajs/vue"]
+  "ignore": []
 }

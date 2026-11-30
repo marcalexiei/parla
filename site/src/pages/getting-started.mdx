@@ -6,7 +6,7 @@ showAskAi: false
 # Getting started
 
 Three [layers](/#layers): `@parlajs/compiler` builds the catalogs, `@parlajs/core` runs them, and
-`@parlajs/react` brings core to React. Tooling, such as [x18n](/tooling/x18n), is optional.
+an adapter such as `@parlajs/react` brings core to a framework. Tooling, such as [x18n](/tooling/x18n), is optional.
 
 ## React + Vite
 
@@ -109,7 +109,8 @@ parla check --strict   # in CI: warnings fail too
 }
 ```
 
-Without React, use [`@parlajs/core`](/core/loading).
+Elsewhere, use the [Solid](/adapters/solid), [Svelte](/adapters/svelte) or [Vue](/adapters/vue) adapter, or
+[`@parlajs/core`](/core/loading).
 
 ## What it writes
 

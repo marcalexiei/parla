@@ -1,8 +1,19 @@
 {
   "name": "@parlajs/svelte",
   "version": "0.0.0",
-  "private": true,
-  "description": "Svelte adapter for Parla (prototype).",
+  "description": "Svelte adapter for Parla.",
+  "keywords": [
+    "i18n",
+    "internationalization",
+    "localization",
+    "svelte",
+    "svelte-i18n",
+    "type-safe"
+  ],
+  "homepage": "https://github.com/marcalexiei/parla",
+  "bugs": {
+    "url": "https://github.com/marcalexiei/parla/issues"
+  },
   "license": "MIT",
   "author": {
     "name": "Marco Pasqualetti",
@@ -22,11 +33,16 @@
   "exports": {
     ".": {
       "@parlajs/source": "./src/index.ts",
+      "svelte": "./build/index.js",
       "default": "./build/index.js"
     }
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepack": "pnpm run build",
     "lint:publish": "attw --pack . --profile esm-only && publint --strict",
     "test": "vitest",
     "typecheck": "tsc -p tsconfig.typecheck.json"

@@ -1,8 +1,16 @@
 # @parlajs/solid
 
-Prototype of a Solid 2 adapter for [Parla](https://github.com/marcalexiei/parla). Unpublished.
+Solid bindings for [Parla](https://github.com/marcalexiei/parla). Re-exports
+[`@parlajs/core`](../core), with rich text as Solid's `Element`. Requires Solid 2.
 
 ```tsx
+import { createParla, ParlaProvider, useLocale, useParla } from '@parlajs/solid';
+
+import { catalog } from './parla/catalog.js'; // written by `parla build`
+import { checkout } from './parla/namespaces/checkout.js';
+
+const parla = createParla({ catalog });
+
 function Cart(props: { count: number }) {
   const { t } = useParla([checkout]); // an accessor: reading it waits in <Loading> until loaded
   const { locale, locales, setLocale } = useLocale();
@@ -20,6 +28,17 @@ function Cart(props: { count: number }) {
     </>
   );
 }
+
+render(
+  () => (
+    <ParlaProvider parla={parla}>
+      <Loading fallback={null}>
+        <Cart count={3} />
+      </Loading>
+    </ParlaProvider>
+  ),
+  document.querySelector('#root')!,
+);
 ```
 
 - Set `runtime: '@parlajs/solid'` in `parla.config.ts`.
