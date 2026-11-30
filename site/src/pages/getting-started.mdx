@@ -42,9 +42,8 @@ One catalog per locale and namespace, `locales/en/checkout.json`:
 import { defineConfig } from '@parlajs/compiler';
 
 export default defineConfig({
-  locales: ['en', 'it', 'de'],
+  locales: ['en'], // add each language as its catalogs arrive
   sourceLocale: 'en',
-  fallbacks: { de: ['en'] },
   outDir: 'src/parla',
   namespaces: { checkout: { format: 'mf2', path: 'locales/{locale}/checkout.json' } },
 });
@@ -80,7 +79,7 @@ function Cart() {
   return <h1>{t.checkout.cart.items({ count: 3 })}</h1>;
 }
 
-createRoot(root).render(
+createRoot(document.querySelector('#root')!).render(
   <ParlaProvider parla={parla}>
     <Suspense fallback={null}>
       <Cart />
