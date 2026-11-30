@@ -64,7 +64,7 @@
     "vitest": "catalog:default"
   },
   "peerDependencies": {
-    "react": ">=19"
+    "react": "^19.0.0"
   },
   "engines": {
     "node": "^22.18 || ^24 || >=26"

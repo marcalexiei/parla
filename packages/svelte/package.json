@@ -57,7 +57,7 @@
     "vitest": "catalog:default"
   },
   "peerDependencies": {
-    "svelte": ">=5.36"
+    "svelte": "^5.36.0"
   },
   "engines": {
     "node": "^22.18 || ^24 || >=26"
