@@ -1,5 +1,5 @@
 ---
-description: One hook per component or t passed down, and preloading in route loaders.
+description: One hook per component, and preloading in route loaders.
 showAskAi: false
 ---
 
@@ -7,7 +7,7 @@ showAskAi: false
 
 ## One hook per component
 
-Each component asks for what it reads:
+Any component below `<ParlaProvider>` asks for what it reads:
 
 ```tsx
 function Header() {
@@ -21,38 +21,11 @@ function Cart() {
 }
 ```
 
-## Passing `t` down
-
-One component loads; children take `t` as a prop:
-
-```tsx
-function Page() {
-  const { t } = useParla([common, checkout]);
-  return (
-    <>
-      <Header t={t} />
-      <Cart t={t} />
-    </>
-  );
-}
-
-function Cart({ t }: { t: Translations<typeof checkout> }) {
-  return <p>{t.checkout.cart.items({ count: 3 })}</p>;
-}
-```
-
-|              | One hook per component             | Passing `t` down                     |
-| ------------ | ---------------------------------- | ------------------------------------ |
-| A component  | Self-contained, movable            | Its props name its namespaces        |
-| Suspends     | Wherever a namespace is not loaded | Once, where `t` is loaded            |
-| Nested loads | A waterfall, unless preloaded      | One parallel load                    |
-| Fits         | Leaf components, shared UI         | Pages, lists, components in a family |
-
-Both mix: a wider `t` satisfies any child's `Translations<typeof ns>`.
+A namespace loads once per locale, however many components ask for it.
 
 ## Preload in route loaders
 
-A child that suspends after its parent renders starts downloading late. Load a route's namespaces
+A child that suspends after its parent starts downloading late: a waterfall. Load a route's namespaces
 before it renders:
 
 ```tsx
@@ -63,4 +36,18 @@ export async function loader() {
 }
 ```
 
-`load` caches by namespace, so the components' `useParla` calls resolve at once, whatever their lists.
+The components' `useParla` calls then resolve at once, whatever their lists.
+
+Without a loader, the page's own `useParla` lists its children's namespaces:
+
+```tsx
+function Page() {
+  useParla([common, checkout]); // one parallel load, before the children render
+  return (
+    <>
+      <Header />
+      <Cart />
+    </>
+  );
+}
+```

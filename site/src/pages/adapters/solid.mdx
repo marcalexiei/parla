@@ -84,6 +84,9 @@ function Cart(props: { count: number }) {
 }
 ```
 
+Each component calls `useParla` for what it reads: a namespace loads once per locale. To load
+before a page renders, `await parla.load([…])` in its route loader.
+
 ## Switching locale
 
 `setLocale` loads first, then [switches](/core/switching-locale): nothing waits again.
@@ -103,18 +106,14 @@ function Switcher() {
 }
 ```
 
-## Rich text and typed props
+## Rich text
 
-Each tag's callback returns an `Element`. A child takes `t` as a prop:
+Each tag's callback returns an `Element`:
 
 ```tsx
-function Terms(props: { t: Translations<typeof checkout> }) {
-  return <p>{props.t.checkout.terms({ link: (c) => <a href="/terms">{c}</a> })}</p>;
-}
-
-function Page() {
+function Terms() {
   const { t } = useParla([checkout]);
-  return <Terms t={t()} />;
+  return <p>{t().checkout.terms({ link: (c) => <a href="/terms">{c}</a> })}</p>;
 }
 ```
 
