@@ -103,4 +103,9 @@ t.shop.reply({ who: user.gender }); // a string
 t.shop.reply({ who: 'femal' }); // error: not "female", "male" or "other"
 ```
 
-A value typed by a type parameter, `S extends string`, needs `as string`.
+An enum or a union with members that mean `other`, or a type parameter `S extends string`, is passed as
+any `string`:
+
+```ts
+t.shop.reply<string>({ who: user.role });
+```

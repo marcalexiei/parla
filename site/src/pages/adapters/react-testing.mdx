@@ -16,7 +16,7 @@ import { Fragment } from 'react';
 import type { JSXElementConstructor, ReactNode } from 'react';
 
 import { catalog } from '../src/parla/catalog.js';
-import { functions, markup } from '../src/parlaOptions.ts'; // the app's own, if the config declares any
+import { functions, markup } from '../src/parlaOptions.js'; // the app's own, if the config declares any
 
 const modules = import.meta.glob<Record<string, Namespace>>('../src/parla/namespaces/*.js', {
   eager: true,
@@ -54,7 +54,7 @@ import { vi } from 'vitest';
 
 vi.mock('@testing-library/react', async (importOriginal) => {
   const rtl = await importOriginal<typeof Rtl>();
-  const { withParla } = await import('./parla.tsx');
+  const { withParla } = await import('./parla.js');
   return {
     ...rtl,
     render: (ui: ReactNode, options: Rtl.RenderOptions = {}) =>
