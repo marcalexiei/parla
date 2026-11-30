@@ -75,7 +75,8 @@ const { status } = t.orders;
 const label = hasKey(status, code) ? status[code]() : code;
 ```
 
-The call needs the params of every message in the group. [x18n](/tooling/x18n) counts the whole group
+The call needs the params of every message in the group. For a path, `cart.items`, narrow level by level:
+TypeScript cannot check the params of a message it does not know. [x18n](/tooling/x18n) counts the whole group
 as used.
 
 ## All of them, in a test
