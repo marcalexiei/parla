@@ -1,5 +1,5 @@
 import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
-import { Component, StrictMode, Suspense } from 'react';
+import { Component, startTransition, StrictMode, Suspense, useLayoutEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -266,6 +266,31 @@ describe('@parlajs/react', () => {
     });
     expect(screen.queryByText('loading')).toBeNull();
     expect(screen.getByRole('heading').textContent).toBe('Hello Shop');
+  });
+
+  it('lets a synchronous act finish the transitions a layout effect starts, as routers do', async () => {
+    const consoleError = vi.spyOn(console, 'error');
+    const parla = createParla({ catalog });
+    await parla.load([shop]);
+    function Route(): ReactNode {
+      const { t } = useParla([shop]);
+      const [page, setPage] = useState('pending');
+      useLayoutEffect(() => {
+        startTransition(() => {
+          setPage('ready');
+        });
+      }, []);
+      return (
+        <h1>
+          {t.shop.title()} {page}
+        </h1>
+      );
+    }
+    render(<Route />, { wrapper: wrapperFor(parla) });
+    expect(screen.getByRole('heading').textContent).toBe('Shop ready');
+    // Past the microtasks after which React warns of an `act` that was not awaited.
+    await nextTask();
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it('hands a failed download to the error boundary', async () => {

@@ -48,7 +48,8 @@ export function useParla<const L extends ReadonlyArray<Namespace>>(
   namespaces: L,
 ): { readonly t: Loaded<L> } {
   const parla = useParlaInstance();
-  return { t: use(parla.load(namespaces)) };
+  // No `use` once loaded: in a synchronous `act`, it stops React before updates from effects.
+  return { t: parla.loaded(namespaces) ?? use(parla.load(namespaces)) };
 }
 
 /**
