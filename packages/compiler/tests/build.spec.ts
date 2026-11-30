@@ -714,8 +714,66 @@ describe('select keys', () => {
     const built = await build({ cwd: dir });
     expect(built.diagnostics).toStrictEqual([]);
     expect(readFileSync(join(dir, 'src/parla/namespaces/app.d.ts'), 'utf8')).toContain(
-      'reply(params: { g: "female" | "male" | (string & {}) }): string;',
+      'reply<G extends string>(params: { g: "female" | "male" | "other" | Other<G> }): string;',
     );
+  });
+
+  it('are the only literals a call takes, beside "other" and any string', async () => {
+    rmSync(dir, { recursive: true, force: true });
+    put(
+      dir,
+      'parla.config.ts',
+      configModule({ namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } } }),
+    );
+    put(dir, 'locales/en/app.json', {
+      reply: '{g, select, female {She} male {He} other {They}} replied',
+      status: '{g, select, open {Open} other {Unknown}}',
+      both: '{g, select, female {She} other {They}} and {h, select, male {he} other {they}}',
+      any: 'Hi {g}',
+      rich: '<b>{g, select, female {She} other {They}}</b>',
+    });
+    await build({ cwd: dir });
+    put(
+      dir,
+      'src/usage.ts',
+      `import type { AppMessages } from './parla/namespaces/app.js';
+declare const t: AppMessages<string>;
+declare const g: string;
+declare const listed: 'female' | 'male';
+declare const mixed: 'female' | 'typo';
+declare const template: \`x-\${string}\`;
+declare const branded: string & { readonly brand: 1 };
+declare const key: 'reply' | 'status' | 'both' | 'any';
+enum Gender { Female = 'female', Typo = 'typo' }
+const b = (c: string): string => c;
+export const ok: string[] = [
+  t.reply({ g: 'female' }),
+  t.reply({ g: 'other' }),
+  t.reply({ g }),
+  t.reply({ g: listed }),
+  t.reply({ g: template }),
+  t.reply({ g: branded }),
+  t.reply({ g: Gender.Female }),
+  t.both({ g: 'female', h: 'male' }),
+  t.both({ g: 'other', h: g }),
+  t.both({ g: 'female', h: template }),
+  t.rich({ g: 'female', b }),
+  t[key]({ g, h: g }),
+];
+export const fn: (params: { g: string }) => string = t.reply;
+// @ts-expect-error not a key
+t.reply({ g: 'typo' });
+// @ts-expect-error one of the two is not a key
+t.reply({ g: mixed });
+// @ts-expect-error its value is not a key
+t.reply({ g: Gender.Typo });
+// @ts-expect-error a key of the other select
+t.both({ g: 'male', h: 'male' });
+// @ts-expect-error not a key
+t.rich({ g: 'typo', b });
+`,
+    );
+    expect(typecheck(dir)).toBe('');
   });
 });
 
