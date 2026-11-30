@@ -139,13 +139,23 @@ function flatten(
   value: unknown,
   prefix: string,
   out: Map<string, string>,
-  report: (key: string, msg: string) => void,
+  report: (problem: { key: string; message: string; code: Diagnostic['code'] }) => void,
 ): void {
+  const invalid = (message: string): void => {
+    report({ key: prefix, message, code: 'invalid-resource' });
+  };
   if (prefix.split('.').length > MAX_DEPTH) {
-    report(prefix, `more than ${MAX_DEPTH} levels of keys`);
+    invalid(`more than ${MAX_DEPTH} levels of keys`);
     return;
   }
   if (typeof value === 'string') {
+    if (out.has(prefix)) {
+      report({
+        key: prefix,
+        message: `"${prefix}" is written twice, with dots and in a group`,
+        code: 'key-conflict',
+      });
+    }
     out.set(prefix, value);
     return;
   }
@@ -155,10 +165,7 @@ function flatten(
     }
     return;
   }
-  report(
-    prefix,
-    `expected a string or an object, got ${Array.isArray(value) ? 'array' : typeof value}`,
-  );
+  invalid(`expected a string or an object, got ${Array.isArray(value) ? 'array' : typeof value}`);
 }
 
 interface Entry {
@@ -186,8 +193,8 @@ function readCatalog(
     return { file, entries, exists: true };
   }
   const flat = new Map<string, string>();
-  flatten(tree, '', flat, (key, message) => {
-    diag({ level: 'error', code: 'invalid-resource', key, message, file });
+  flatten(tree, '', flat, (problem) => {
+    diag({ level: 'error', ...problem, file });
   });
   const keys = [...flat.keys()].toSorted();
   for (const [i, key] of keys.entries()) {

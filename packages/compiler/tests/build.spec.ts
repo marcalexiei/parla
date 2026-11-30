@@ -1077,13 +1077,21 @@ describe('diagnostics', () => {
       }),
     );
     put(dir, 'locales/en/json.json', '{ not json');
-    put(dir, 'locales/en/shape.json', { list: ['a'], a: 'A', 'a.b': 'B', bad: '{oops' });
+    put(dir, 'locales/en/shape.json', {
+      list: ['a'],
+      a: 'A',
+      'a.b': 'B',
+      bad: '{oops',
+      'both.c': 'Dotted',
+      both: { c: 'Nested' },
+    });
     const { diagnostics, config, written } = await build({ cwd: dir, write: false });
     expect(written).toStrictEqual([]);
     expect(existsSync(join(dir, 'src'))).toBe(false);
     expect(diagnostics.map((d) => `${d.code}:${d.namespace}:${d.key ?? ''}`)).toStrictEqual([
       'invalid-resource:json:',
       'invalid-resource:shape:list',
+      'key-conflict:shape:both.c',
       'key-conflict:shape:a',
       'invalid-syntax:shape:bad',
       'unknown-format:weird:',
