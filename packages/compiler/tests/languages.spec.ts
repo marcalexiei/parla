@@ -123,6 +123,17 @@ describe('a source message', () => {
     ]);
   });
 
+  it('that fails to compile is an error of the source only, not of a locale that lacks it', async () => {
+    const { reports } = await built('uncompiled', {
+      en: { hi: 'Hi {__proto__}', ok: 'OK' },
+      it: { ok: 'OK' },
+    });
+    expect(reports).toStrictEqual([
+      'error:invalid-syntax:en:hi:a param or markup cannot be named "__proto__": rename it',
+      'warning:missing-translation:it:hi:untranslated, using "en"',
+    ]);
+  });
+
   it('is warned of missing plural forms too', async () => {
     const { reports } = await built('ordinals', {
       en: { rank: '{n, selectordinal, one {#st} other {#th}}' },
