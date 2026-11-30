@@ -58,7 +58,9 @@ export function App(): Array<Element> {
     peers: ['svelte'],
     node: 'Rich',
     from: '@parlajs/svelte',
-    usage: `import { setParla, useLocale, useParla, useParlaLoaded } from '@parlajs/svelte';
+    usage: `import { Rich as RichText, setParla, useLocale, useParla, useParlaLoaded } from '@parlajs/svelte';
+import type { Component } from 'svelte';
+export const rich: Component<{ readonly value: Rich }> = RichText;
 export const provide = (): void => setParla(parla);
 export async function App(): Promise<Array<Rich>> {
   const { locale, locales, setLocale } = useLocale();

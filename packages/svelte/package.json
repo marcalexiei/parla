@@ -41,7 +41,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node -e \"fs.copyFileSync('src/Rich.svelte', 'build/Rich.svelte')\"",
     "prepack": "pnpm run build",
     "lint:publish": "attw --pack . --profile esm-only && publint --strict",
     "test": "vitest",
