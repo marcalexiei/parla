@@ -1,34 +1,22 @@
-import { readdirSync, readFileSync } from 'node:fs';
-
 import type { Plugin } from 'vite';
 
+import { readPosts } from './readPosts.ts';
+import type { PostMeta } from './readPosts.ts';
+
 const SITE = 'https://marcalexiei.github.io/parla';
-const POSTS = new URL('../pages/blog/', import.meta.url);
 
 const escape = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-function item(file: string): { readonly date: Date; readonly xml: string } {
-  const source = readFileSync(new URL(file, POSTS), 'utf8');
-  const read = (line: RegExp): string => {
-    const text = line.exec(source)?.groups?.['text'];
-    if (text === undefined) {
-      throw new Error(`[feed] ${file} has no match for ${String(line)}`);
-    }
-    return text;
-  };
-  const date = new Date(read(/^date: ["']?(?<text>[\d-]+)/mu));
-  const link = `${SITE}/blog/${file.replace('.mdx', '')}/`;
-  return {
-    date,
-    xml: `<item>
-<title>${escape(read(/^# (?<text>.+)$/mu))}</title>
+function item({ title, description, date, slug }: PostMeta): string {
+  const link = `${SITE}/blog/${slug}/`;
+  return `<item>
+<title>${escape(title)}</title>
 <link>${link}</link>
 <guid>${link}</guid>
-<description>${escape(read(/^description: (?<text>.+)$/mu))}</description>
+<description>${escape(description)}</description>
 <pubDate>${date.toUTCString()}</pubDate>
-</item>`,
-  };
+</item>`;
 }
 
 /** Writes the blog's `rss.xml`: Vocs has a feed builder, which it does not export. */
@@ -37,10 +25,6 @@ export function feed(): Plugin {
     name: 'parla-site:feed',
     applyToEnvironment: ({ name }) => name === 'client',
     generateBundle() {
-      const items = readdirSync(POSTS)
-        .filter((file) => file.endsWith('.mdx') && file !== 'index.mdx')
-        .map((file) => item(file))
-        .toSorted((a, b) => b.date.getTime() - a.date.getTime());
       this.emitFile({
         type: 'asset',
         fileName: 'rss.xml',
@@ -51,7 +35,9 @@ export function feed(): Plugin {
 <link>${SITE}/blog/</link>
 <description>News about Parla.</description>
 <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml"/>
-${items.map(({ xml }) => xml).join('\n')}
+${readPosts()
+  .map((post) => item(post))
+  .join('\n')}
 </channel>
 </rss>
 `,
