@@ -28,19 +28,19 @@ parla check [--json]    validate; exit 1 on errors
 Each diagnostic has a `level`, a `code`, and `namespace`, `locale`, `key`, `file`. The text output, and
 its counts, have one line per problem, naming its first keys; `--json` lists them all.
 
-| Code                  | Level                                      |
-| --------------------- | ------------------------------------------ |
-| `invalid-syntax`      | error                                      |
-| `invalid-resource`    | error                                      |
-| `key-conflict`        | error: a key is both a message and a group |
-| `param-mismatch`      | error                                      |
-| `unknown-format`      | error                                      |
-| `missing-file`        | error in the source locale, else warning   |
-| `missing-translation` | warning                                    |
-| `missing-param`       | warning: a param or markup left out        |
-| `missing-plural`      | warning: a plural form left out            |
-| `unknown-key`         | warning                                    |
-| `namespace-name`      | warning: the name is no identifier         |
+| Code                  | Level                                       |
+| --------------------- | ------------------------------------------- |
+| `invalid-syntax`      | error                                       |
+| `invalid-resource`    | error                                       |
+| `key-conflict`        | error: a key written twice, or also a group |
+| `param-mismatch`      | error                                       |
+| `unknown-format`      | error                                       |
+| `missing-file`        | error in the source locale, else warning    |
+| `missing-translation` | warning                                     |
+| `missing-param`       | warning: a param or markup left out         |
+| `missing-plural`      | warning: a plural form left out             |
+| `unknown-key`         | warning                                     |
+| `namespace-name`      | warning: the name is no identifier          |
 
 ## `@parlajs/compiler/vite`
 
