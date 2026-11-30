@@ -56,7 +56,8 @@ const parla = createParla({ catalog });
 | `useLocale()`             | `{ locale, locales, setLocale }`; the first two are computed refs |
 | `Translations<typeof ns>` | The type of `t`'s value, with `VNodeChild` rich text              |
 
-A failed switch rejects `setLocale`. They throw outside `<ParlaProvider>`.
+A failed switch rejects `setLocale`. They throw outside `<ParlaProvider>`,
+and after an `await` outside `<script setup>`: call them before it.
 
 ## Loading
 
