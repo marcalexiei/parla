@@ -46,7 +46,7 @@ export interface ParlaConfig {
   formats?: Record<string, FormatAdapter>;
   /**
    * Module the generated types import and augment: the adapter this package depends on.
-   * Default: the first of `@parlajs/react`, `@parlajs/core` listed in `package.json`.
+   * Default: the first of `@parlajs/react`, `solid`, `svelte`, `vue` and `core` in `package.json`.
    */
   runtime?: string;
 }
@@ -145,7 +145,14 @@ function readPackageJson(dir: string): PackageJson | undefined {
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as PackageJson) : undefined;
 }
 
-const RUNTIMES = ['@parlajs/react', '@parlajs/core'];
+// The adapters first: an app on one may list core too.
+const RUNTIMES = [
+  '@parlajs/react',
+  '@parlajs/solid',
+  '@parlajs/svelte',
+  '@parlajs/vue',
+  '@parlajs/core',
+];
 
 function detectRuntime(dir: string): string {
   const pkg = readPackageJson(dir);

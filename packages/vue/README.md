@@ -21,8 +21,7 @@ const terms = () => t.value.checkout.terms({ link: (c) => h('a', { href: '/terms
 </template>
 ```
 
-Set `runtime: '@parlajs/vue'` in `parla.config.ts`, and wrap the app in
-`<ParlaProvider :parla>`, with `createParla({ catalog })`.
+Wrap the app in `<ParlaProvider :parla>`, with `createParla({ catalog })`.
 
 ## License
 

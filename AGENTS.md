@@ -67,7 +67,7 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
 - **`Intl` constructors go through `intl(name)`** in `runtime.ts`: Hermes lacks `PluralRules`, and
   the error names the polyfill.
 - **Registries carry what is global**: `catalog.d.ts` augments the runtime the package depends on
-  (`@parlajs/react` before `@parlajs/core`, or `runtime`), one member per locale, function or tag,
+  (an adapter before `@parlajs/core`, or `runtime`), one member per locale, function or tag,
   so two catalogs in one program add up instead of clashing.
 - **Rich text's type follows the instance**: a namespace's kind reads `this['node']`, and
   `Parla<Node>` picks `Node` (`string` in core, `ReactNode` in `@parlajs/react`). Only markup takes
