@@ -44,6 +44,8 @@ A style `Intl` cannot honour, such as `duration`, `::permille` or `yyyy-MM-dd`, 
 | `unit-width-short`, `-iso-code` | €5.00, EUR 5.00          | The other way round |
 | `{n}`                           | Formatted: 1,000         | 1000                |
 
+For a year or an ID, `{year, number, ::group-off}` is 2026, not 2,026; or pass it as a string.
+
 `::percent` alone follows FormatJS: `0.25` is 25%.
 
 The same messages in MF2: [Plurals and selects](/core/plurals-and-selects).
