@@ -31,6 +31,8 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
   let logger: Logger | undefined;
   // One plugin serves every environment and rebuild: each would repeat the same warnings.
   const fresh = unreported();
+  // From a change until the build it starts has ended, in dev.
+  let pending: PromiseWithResolvers<void> | undefined;
   // What the overlay shows in dev: the build leaves a broken message out, so the page would fail.
   let shown: ErrorPayload | undefined;
 
@@ -45,6 +47,11 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
     }
     shown = catalogErrors(result);
     return result;
+  };
+
+  const settle = (): void => {
+    pending?.resolve();
+    pending = undefined;
   };
 
   const watched = (): Array<string> =>
@@ -66,6 +73,13 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
       if (isBuild && result.diagnostics.some((d) => d.level === 'error')) {
         this.error('parla: catalog errors, see above');
       }
+    },
+    resolveId: {
+      filter: { id: /\b(?:namespaces\/|catalog\b)/ },
+      // On a branch switch, a page may import a namespace the build is about to generate.
+      async handler() {
+        await pending?.promise;
+      },
     },
     configureServer(server: ViteDevServer) {
       // a save that leaves the config as broken as before repeats nothing
@@ -93,16 +107,26 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
       };
       // One build for files that change together, as on a branch switch.
       let timer: NodeJS.Timeout | undefined;
+      let changes = 0;
+      const rebuildAt = async (change: number): Promise<void> => {
+        await rebuild();
+        if (change === changes) {
+          settle();
+        }
+      };
       const onChange = (file: string): void => {
         if (config?.watches(resolve(file))) {
+          pending ??= Promise.withResolvers();
+          changes += 1;
           clearTimeout(timer);
           timer = setTimeout(() => {
-            void rebuild();
+            void rebuildAt(changes);
           }, 50);
         }
       };
       server.httpServer?.on('close', () => {
         clearTimeout(timer);
+        settle();
       });
       // A page that loads, or reloads as Vite sees the new chunk, has missed it.
       server.ws.on('connection', () => {
