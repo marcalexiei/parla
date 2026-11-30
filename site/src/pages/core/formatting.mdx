@@ -43,6 +43,9 @@ An option may read a param too, `currency=$code`, which the call then needs.
 | Date ones   | `Date \| number` |
 | `:string`   | `string`         |
 
+An invalid date, such as `new Date('soon')`, or an unknown `timeZone` throws a `RangeError` when the
+message is called, as in `Intl`: check data you do not control first.
+
 ## Your own functions
 
 Declare it in the config; implement it on the instance:
