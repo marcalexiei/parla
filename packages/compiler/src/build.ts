@@ -544,7 +544,10 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
           if (!(error instanceof CompileError)) {
             throw error;
           }
-          at({ level: 'error', code: 'invalid-syntax', key, message: error.message });
+          // borrowed text is reported for the locale that wrote it
+          if (from === locale) {
+            at({ level: 'error', code: 'invalid-syntax', key, message: error.message });
+          }
           continue;
         }
         // A source message that fails to compile is reported for the source locale.
