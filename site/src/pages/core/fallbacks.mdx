@@ -38,6 +38,9 @@ same chain for numbers, dates and plurals: with `fur: ['it']`, Friulian formats 
 | A param or markup left out       | `missing-param`                          | warning |
 | A plural form the language uses  | `missing-plural`: `few, many` in Polish  | warning |
 
+A locale that `fallbacks` lists, or whose base language is a locale, leaves gaps by design: no
+`missing-translation` or `missing-file`. For a partial locale, `fallbacks: { it: ['en'] }`.
+
 An empty translation, `""`, is a translation: it renders blank and does not fall back.
 
 A translation may have fewer select branches than its source, as languages without gender do.
