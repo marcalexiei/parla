@@ -47,3 +47,37 @@ h1#parlajsvue,
 [data-v-sidebar-item][href$='/adapters/vue'] {
   --adapter-icon: url('../icons/vue.svg');
 }
+
+.blog-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+
+.blog-byline a {
+  text-decoration: underline;
+}
+
+.blog-posts li + li {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+}
+
+.blog-posts .blog-date {
+  display: block;
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+
+.blog-posts .blog-post-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.blog-posts .blog-post-title:hover {
+  text-decoration: underline;
+}
