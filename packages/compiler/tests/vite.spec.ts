@@ -62,6 +62,9 @@ async function writeUntil(file: string, content: unknown, assertion: () => void)
   );
 }
 
+/** What the config of 'rebuilds once' counts. */
+const builds = (): number => (globalThis as unknown as { parlaBuilds: number }).parlaBuilds;
+
 /** Edits a message, then adds a namespace in a folder that did not exist at start. */
 async function editAndAdd(dir: string): Promise<void> {
   await writeUntil(join(dir, 'locales/en/app.json'), { title: 'Two' }, () => {
@@ -108,6 +111,47 @@ describe('the Vite plugin, so `parla build --watch` is not needed', { timeout: 2
     await server.listen();
     expect(chunk(dir, 'app')).toContain('One');
     await editAndAdd(dir);
+  });
+
+  it('rebuilds once for files that change together', async () => {
+    rmSync(tmp, { recursive: true, force: true });
+    // `parseFile` runs once per build and locale
+    put(
+      join(app, 'parla.config.ts'),
+      `globalThis.parlaBuilds = 0;
+export default {
+  locales: ['en'],
+  formats: { counted: {
+    parseFile: (text) => { globalThis.parlaBuilds += 1; return JSON.parse(text); },
+    parse: (text) => ({ type: 'message', declarations: [], pattern: [text] }),
+  } },
+  namespaces: { app: { format: 'counted', path: 'locales/{locale}/app.json' } },
+};
+`,
+    );
+    const file = join(app, 'locales/en/app.json');
+    put(file, { title: 'One' });
+    put(join(app, 'index.html'), '');
+    server = await createServer({
+      root: app,
+      logLevel: 'silent',
+      // Only the events below
+      server: { port: 0, ws: false, watch: null },
+      plugins: [parla()],
+    });
+    await server.listen();
+    const before = builds();
+    put(file, { title: 'Two' });
+    for (let i = 0; i < 10; i += 1) {
+      server.watcher.emit('change', file);
+    }
+    await eventually(() => {
+      expect(chunk(app, 'app')).toContain('Two');
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+    expect(builds()).toBe(before + 1);
   });
 
   it('rebuilds in `vite build --watch`', async () => {
