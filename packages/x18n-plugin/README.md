@@ -2,8 +2,8 @@
 
 [Parla](https://github.com/marcalexiei/parla)'s plugin for [x18n](https://x18n.dev): it reads each
 catalog under the namespace its `parla.config.ts` gives it, finds every `t.ns.key()` on a `t` from
-`useParla([ns])` or a `{ t }: { t: Translations<typeof ns> }` parameter, and reads params and markup
-with Parla's own ICU and MF2 parsers and the config's `functions` and `markup`.
+`useParla([ns])`, `useParlaLoaded([ns])` or a `{ t }: { t: Translations<typeof ns> }` parameter, and
+reads params and markup with Parla's own ICU and MF2 parsers and the config's `functions` and `markup`.
 
 ```ts
 import parla from '@parlajs/x18n-plugin';
@@ -19,10 +19,10 @@ export default defineConfig({
 });
 ```
 
-| Option    | Default                    |                                                         |
-| --------- | -------------------------- | ------------------------------------------------------- |
-| `callees` | `['useParla']`             | Hooks that take a list of namespaces and return `{ t }` |
-| `configs` | every `**/parla.config.ts` | Configs to read, relative to x18n's root                |
+| Option    | Default                          |                                                         |
+| --------- | -------------------------------- | ------------------------------------------------------- |
+| `callees` | `['useParla', 'useParlaLoaded']` | Hooks that take a list of namespaces and return `{ t }` |
+| `configs` | every `**/parla.config.ts`       | Configs to read, relative to x18n's root                |
 
 The plugin imports, and so runs, every config it reads: set `configs` where others may add files.
 

@@ -76,6 +76,21 @@ function Cart() {
     ]);
   });
 
+  it('reads a t from useParlaLoaded, narrowed or chained', async () => {
+    await expect(
+      usages(`${header}
+function Badge() {
+  const { t } = useParlaLoaded([checkout, shared]);
+  const label = t?.common.title();
+  if (!t) return null;
+  return t.checkout.cart.items({ count: 3 });
+}`),
+    ).resolves.toStrictEqual([
+      { raw: 'title', namespace: 'common', params: [] },
+      { raw: 'cart.items', namespace: 'checkout', params: ['count'] },
+    ]);
+  });
+
   it('skips calls outside the hook, on namespaces it did not load, or on another t', async () => {
     await expect(
       usages(`${header}
