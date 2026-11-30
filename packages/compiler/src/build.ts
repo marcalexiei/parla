@@ -14,7 +14,7 @@ import type { Model } from 'messageformat';
 
 import { CompileError, compileMessage, ModuleScope } from './compile.ts';
 import type { MessageInfo, ParamKind } from './compile.ts';
-import { fallbackChain, loadConfig } from './config.ts';
+import { fallbackChain, loadConfig, parents } from './config.ts';
 import type { FormatAdapter, ResolvedConfig, ResolvedNamespace } from './config.ts';
 import { missingPlurals, samePlurals } from './plurals.ts';
 import { exportNames, interfaceNames, namespaceTypes, paramType } from './types.ts';
@@ -226,10 +226,7 @@ function readCatalog(
 
 /** A locale with a parent (a fallback or its base) leaves gaps by design; the parent reports its own. */
 function inherits(config: ResolvedConfig, locale: string): boolean {
-  const [base = locale] = locale.split('-');
-  return [...(config.fallbacks[locale] ?? []), base].some(
-    (l) => l !== locale && config.locales.includes(l),
-  );
+  return parents(config, locale).some((l) => l !== locale && config.locales.includes(l));
 }
 
 /** One registry augmentation, or nothing when it has no member. */

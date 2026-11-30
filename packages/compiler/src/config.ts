@@ -193,6 +193,36 @@ function checkCase(what: string, names: ReadonlyArray<string>): void {
   }
 }
 
+/** A fallback outside `locales` lends no text, only its `Intl` formats. */
+function checkFallbacks(
+  fallbacks: Record<string, Array<string>>,
+  {
+    locales,
+    hasCatalog,
+  }: {
+    readonly locales: ReadonlyArray<string>;
+    readonly hasCatalog: (locale: string) => boolean;
+  },
+): void {
+  for (const [locale, chain] of Object.entries(fallbacks)) {
+    if (!locales.includes(locale)) {
+      throw new ConfigError(`"fallbacks" lists "${locale}", which is not in locales`);
+    }
+    for (const fallback of chain.filter((l) => !locales.includes(l))) {
+      if (hasCatalog(fallback)) {
+        throw new ConfigError(
+          `"${locale}" falls back to "${fallback}", whose catalogs are not read: add it to locales`,
+        );
+      }
+      if (Intl.NumberFormat.supportedLocalesOf(fallback).length === 0) {
+        throw new ConfigError(
+          `"${locale}" falls back to "${fallback}", neither in locales nor known to Intl`,
+        );
+      }
+    }
+  }
+}
+
 export async function loadConfig(cwd: string, configFile?: string): Promise<ResolvedConfig> {
   const file = resolve(cwd, configFile ?? CONFIG_FILE);
   if (!configFile && !existsSync(file)) {
@@ -212,6 +242,10 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
     checkLocale(locale);
   }
   checkCase('Locales', locales);
+  const repeated = locales.find((l, i) => locales.indexOf(l) !== i);
+  if (repeated !== undefined) {
+    throw new ConfigError(`Locale "${repeated}" is listed twice`);
+  }
   if (!locales.includes(sourceLocale)) {
     throw new ConfigError(`sourceLocale "${sourceLocale}" is not in locales`);
   }
@@ -243,6 +277,11 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
     namespaces.push(resolved);
     catalogs.push(...files);
   }
+
+  checkFallbacks(fallbacks, {
+    locales,
+    hasCatalog: (locale) => namespaces.some((ns) => existsSync(ns.file(locale))),
+  });
 
   const watchFiles = [file, ...catalogs];
   const extensions = new Set(catalogs.map((f) => extname(f)));
@@ -279,15 +318,19 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
   };
 }
 
+/** The locales listed for `locale`, then its parents: `zh-Hant-TW` → `zh-Hant`, `zh`. */
+export function parents(config: ResolvedConfig, locale: string): Array<string> {
+  const subtags = locale.split('-');
+  const bases = subtags.map((_, i) => subtags.slice(0, -1 - i).join('-'));
+  return [
+    ...(config.fallbacks[locale] ?? []),
+    ...bases.filter((base) => config.locales.includes(base)),
+  ];
+}
+
 /** Locales to try, in order, when `locale` lacks a key. */
 export function fallbackChain(config: ResolvedConfig, locale: string): Array<string> {
-  const chain = [...(config.fallbacks[locale] ?? [])];
-  const [base = locale] = locale.split('-');
-  if (base !== locale && config.locales.includes(base) && !chain.includes(base)) {
-    chain.push(base);
-  }
-  if (locale !== config.sourceLocale && !chain.includes(config.sourceLocale)) {
-    chain.push(config.sourceLocale);
-  }
-  return chain.filter((l) => l !== locale);
+  return [...new Set([...parents(config, locale), config.sourceLocale])].filter(
+    (l) => l !== locale,
+  );
 }

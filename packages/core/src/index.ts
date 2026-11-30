@@ -240,17 +240,16 @@ function entry<K>(map: Map<K, Reads>, key: K): Reads {
 /** One locale's runtime, and the accessors built on it. */
 interface Shared {
   readonly rt: MessageRuntime;
-  readonly accessors: WeakMap<Loader, Promise<unknown>>;
-  /** What `accessors` resolved to, so an instance reads without waiting what another loaded. */
+  /** Resolves to nothing: an accessor with a `then` message would be awaited as a promise. */
+  readonly accessors: WeakMap<Loader, Promise<void>>;
+  /** What `accessors` loaded, so an instance reads without waiting what another loaded. */
   readonly values: WeakMap<Loader, unknown>;
 }
 
-async function fetchAccessor(loader: Loader, { rt, accessors, values }: Shared): Promise<unknown> {
+async function fetchAccessor(loader: Loader, { rt, accessors, values }: Shared): Promise<void> {
   try {
     const mod = await loader();
-    const value = mod.default(rt);
-    values.set(loader, value);
-    return value;
+    values.set(loader, mod.default(rt));
   } catch (error) {
     // A loader may throw before the promise is cached: wait, then let the next call retry.
     await Promise.resolve();
@@ -328,7 +327,7 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
     perLocale.get(locale)?.values.has(loaderOf(id, locale)) === true;
 
   // oxlint-disable-next-line typescript/promise-function-async -- `async` would add microtasks
-  const accessor = (id: number, locale: string): Promise<unknown> => {
+  const accessor = (id: number, locale: string): Promise<void> => {
     let shared = perLocale.get(locale);
     if (!shared) {
       const rt = createRuntime(locale, {
@@ -361,8 +360,8 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
     key: string,
   ): Promise<object> => {
     try {
-      const values = await Promise.all(list.map(async ([, id]) => accessor(id, locale)));
-      const value = Object.fromEntries(list.map(([name], i) => [name, values[i]]));
+      await Promise.all(list.map(async ([, id]) => accessor(id, locale)));
+      const value = Object.fromEntries(list.map(([name, id]) => [name, valueOf(id, locale)]));
       void Object.assign(translations.get(key) as object, { status: 'fulfilled', value });
       return value;
     } catch (error) {

@@ -4,11 +4,12 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { ConfigError, defineConfig, loadConfig } from '../src/config.ts';
+import { ConfigError, defineConfig, fallbackChain, loadConfig } from '../src/config.ts';
+import type { ResolvedConfig } from '../src/config.ts';
 
 const dir = fileURLToPath(new URL('../../../.tmp/config-test', import.meta.url));
 
-async function configWith(config: object): Promise<unknown> {
+async function configWith(config: object): Promise<ResolvedConfig> {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'parla.config.ts'), `export default ${JSON.stringify(config)};`);
@@ -54,6 +55,47 @@ describe(loadConfig, () => {
     await expect(configWith(config)).rejects.toThrow(
       'Locale "pt_BR" is not a locale tag: write "pt-BR"',
     );
+  });
+
+  it('rejects a locale listed twice', async () => {
+    await expect(configWith({ locales: ['en', 'it', 'en'] })).rejects.toThrow(
+      'Locale "en" is listed twice',
+    );
+  });
+
+  it.each([
+    ['not in locales', { pl: ['en'] }, '"fallbacks" lists "pl", which is not in locales'],
+    ['unknown', { it: ['qaa'] }, '"it" falls back to "qaa", neither in locales nor known to Intl'],
+  ])('rejects a fallback %s', async (_, fallbacks, message) => {
+    await expect(configWith({ locales: ['en', 'it'], fallbacks })).rejects.toThrow(message);
+  });
+
+  it('rejects a fallback whose catalogs are not read', async () => {
+    const at = join(dir, '..', 'config-test-catalogs');
+    const config = {
+      locales: ['en', 'it'],
+      namespaces: { app: { format: 'icu', path: '../config-test-catalogs/{locale}.json' } },
+    };
+    rmSync(at, { recursive: true, force: true });
+    mkdirSync(at, { recursive: true });
+    writeFileSync(join(at, 'fr.json'), '{}');
+    await expect(configWith({ ...config, fallbacks: { it: ['fr'] } })).rejects.toThrow(
+      '"it" falls back to "fr", whose catalogs are not read: add it to locales',
+    );
+    await expect(configWith({ ...config, fallbacks: { it: ['de'] } })).resolves.toBeDefined();
+  });
+
+  it('falls back to every parent of a locale', async () => {
+    const locales = ['en', 'zh', 'zh-Hant', 'zh-Hant-TW', 'zh-Hant-HK'];
+    const fallbacks = { 'zh-Hant-HK': ['zh-Hant-TW'] };
+    const config = await configWith({ locales, fallbacks });
+    expect(locales.map((l) => fallbackChain(config, l))).toStrictEqual([
+      [],
+      ['en'],
+      ['zh', 'en'],
+      ['zh-Hant', 'zh', 'en'],
+      ['zh-Hant-TW', 'zh-Hant', 'zh', 'en'],
+    ]);
   });
 
   it.each([

@@ -18,7 +18,7 @@ import { createParla, ParlaProvider, useLocale, useParla, useParlaLoaded } from 
 
 const parla = createParla({ catalog });
 
-createRoot(root).render(
+createRoot(document.querySelector('#root')!).render(
   <ParlaProvider parla={parla}>
     <Suspense fallback={null}>
       <App />

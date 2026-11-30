@@ -86,6 +86,18 @@ describe(createParla, () => {
     expect((t['amount'] as { n: () => string }).n()).toBe('12.345,5');
   });
 
+  it('loads a namespace with a message named then', async () => {
+    // oxlint-disable-next-line unicorn/no-thenable -- the key under test
+    const messages = chunk({ then: 'Then' });
+    const load = async (): Promise<MessageModule> => Promise.resolve(messages);
+    const steps: Built = { name: 'steps', load: { en: load, it: load } };
+    const parla = createParla({ catalog });
+    const t = await parla.load([steps]);
+    expect(Object.entries(t['steps'] as object)).toStrictEqual([['then', expect.any(Function)]]);
+    await parla.setLocale('it');
+    expect(parla.loaded([steps])).toBeDefined();
+  });
+
   it("skips Intl for small integers in the catalog's plainDigits locales", async () => {
     const small: Namespace<string, NamespaceKind, 'en' | 'ar-EG'> = {
       name: 'small',

@@ -27,7 +27,7 @@ function Cart({ count }: { count: number }) {
   );
 }
 
-createRoot(root).render(
+createRoot(document.querySelector('#root')!).render(
   <ParlaProvider parla={parla}>
     <Suspense fallback={null}>
       <Cart count={3} />
