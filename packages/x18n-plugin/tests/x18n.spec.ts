@@ -68,11 +68,13 @@ function Cart() {
   t.checkout.cart.items({ count: 3, ...rest });
   t.common.title();
   t.checkout.total({ amount });
+  t.checkout.reply<string>({ who });
 }`),
     ).resolves.toStrictEqual([
       { raw: 'cart.items', namespace: 'checkout', params: undefined },
       { raw: 'title', namespace: 'common', params: [] },
       { raw: 'total', namespace: 'checkout', params: ['amount'] },
+      { raw: 'reply', namespace: 'checkout', params: ['who'] },
     ]);
   });
 

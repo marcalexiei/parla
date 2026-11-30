@@ -759,7 +759,11 @@ export const ok: string[] = [
   t.both({ g: 'female', h: template }),
   t.rich({ g: 'female', b }),
   t[key]({ g, h: g }),
+  t.reply<string>({ g: mixed }),
+  t.reply<string>({ g: Gender.Typo }),
+  t.rich<string>({ g: mixed, b }),
 ];
+export const own = <S extends string>(s: S): string => t.reply<string>({ g: s });
 export const fn: (params: { g: string }) => string = t.reply;
 // @ts-expect-error not a key
 t.reply({ g: 'typo' });
@@ -767,6 +771,9 @@ t.reply({ g: 'typo' });
 t.reply({ g: mixed });
 // @ts-expect-error its value is not a key
 t.reply({ g: Gender.Typo });
+export const bare = <S extends string>(s: S): string =>
+  // @ts-expect-error S may be any literal
+  t.reply({ g: s });
 // @ts-expect-error a key of the other select
 t.both({ g: 'male', h: 'male' });
 // @ts-expect-error not a key
