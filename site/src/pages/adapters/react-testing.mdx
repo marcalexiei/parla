@@ -16,12 +16,13 @@ import { Fragment } from 'react';
 import type { JSXElementConstructor, ReactNode } from 'react';
 
 import { catalog } from '../src/parla/catalog.js';
+import { functions, markup } from '../src/parlaOptions.ts'; // the app's own, if the config declares any
 
 const modules = import.meta.glob<Record<string, Namespace>>('../src/parla/namespaces/*.js', {
   eager: true,
 });
 
-export const parla = createParla({ catalog });
+export const parla = createParla({ catalog, functions, markup });
 await parla.load(Object.values(modules).flatMap((mod) => Object.values(mod)));
 
 type Wrapper = JSXElementConstructor<{ children: ReactNode }>;
@@ -40,9 +41,6 @@ export const withParla = (Inner: Wrapper = Fragment): Wrapper =>
 ```tsx
 render(<Cart />, { wrapper: withParla() });
 ```
-
-`createParla` needs the config's `functions` and `markup` here too: export them from one module for the
-app and the tests.
 
 ## Every `render` at once
 
