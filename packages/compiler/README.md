@@ -37,7 +37,7 @@ export default defineConfig({
 ```
 
 - `namespaces`: the ones this package owns. Others' come from importing their built objects.
-- `fallbacks`: where a locale's missing keys come from, before its base language and the source
+- `fallbacks`: where a locale's missing keys come from, before its parents (`pt` of `pt-BR`) and the source
   locale. `Intl` follows the same chain where it lacks a locale's data, such as `fur` in browsers.
 - `functions`: message functions beyond the built-in ones, by their value's type (`string`,
   `number`, `date`); `createParla({ functions })` must implement each.

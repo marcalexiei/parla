@@ -17,14 +17,16 @@ export default defineConfig({
 });
 ```
 
-| Locale  | Chain       | Why                                    |
-| ------- | ----------- | -------------------------------------- |
-| `de-AT` | `de` → `en` | `fallbacks`, then the source           |
-| `it`    | `en`        | The source locale is always last       |
-| `pt-BR` | `pt` → `en` | The base language, when it is a locale |
+| Locale       | Chain                   | Why                              |
+| ------------ | ----------------------- | -------------------------------- |
+| `de-AT`      | `de` → `en`             | `fallbacks`, then the source     |
+| `it`         | `en`                    | The source locale is always last |
+| `zh-Hant-TW` | `zh-Hant` → `zh` → `en` | Its parents that are locales     |
 
-`fallbacks` lists extra steps; the base language and the source locale are added. `Intl` follows the
+`fallbacks` lists extra steps; a locale's parents and the source locale are added. `Intl` follows the
 same chain for numbers, dates and plurals: with `fur: ['it']`, Friulian formats like Italian.
+
+A step outside `locales` lends its formats, not its text: one that has catalogs fails the build.
 
 ## What the build reports
 
@@ -38,7 +40,7 @@ same chain for numbers, dates and plurals: with `fur: ['it']`, Friulian formats 
 | A param or markup left out       | `missing-param`                          | warning |
 | A plural form the language uses  | `missing-plural`: `few, many` in Polish  | warning |
 
-A locale that `fallbacks` lists, or whose base language is a locale, leaves gaps by design: no
+A locale that `fallbacks` lists, or whose parent is a locale, leaves gaps by design: no
 `missing-translation` or `missing-file`. For a partial locale, `fallbacks: { it: ['en'] }`.
 
 An empty translation, `""`, is a translation: it renders blank and does not fall back.
