@@ -17,6 +17,8 @@ import { defineConfig } from '@x18n/cli';
 export default defineConfig({
   sourceLocale: 'en',
   locales: ['en', 'it'],
+  // Parla's configs name every catalog; by default x18n also takes every `locales/**`.
+  resources: [],
   // `checkout:cart.items`: Parla's namespaces and keys may contain dots.
   namespace: { separator: ':' },
   plugins: [parla()],
