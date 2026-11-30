@@ -162,8 +162,9 @@ describe(build, () => {
     const out = join(app, 'src/parla');
     const heads = readdirSync(out, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
-      .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8').split('\n')[1]);
-    expect(new Set(heads)).toStrictEqual(new Set(['/* eslint-disable */']));
+      .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8').split('\n'))
+      .map((lines) => lines.slice(1, 3).join(' '));
+    expect(new Set(heads)).toStrictEqual(new Set(['/* eslint-disable */ /* oxlint-disable */']));
   });
 
   it('reports translation problems', () => {
