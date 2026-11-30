@@ -23,7 +23,7 @@ export default defineConfig({
 
 | Option         | Type                                            | Default                                                |
 | -------------- | ----------------------------------------------- | ------------------------------------------------------ |
-| `locales`      | `string[]`: tags such as `en`, `pt-BR`          | `[sourceLocale]`                                       |
+| `locales`      | `string[]`: tags, `pt-BR` and not `pt_BR`       | `[sourceLocale]`                                       |
 | `sourceLocale` | `string`, one of `locales`                      | `'en'`                                                 |
 | `fallbacks`    | `Record<locale, locale[]>`, for keys and `Intl` | `{}`, see [Fallbacks](/core/fallbacks)                 |
 | `outDir`       | Relative to the config, with no catalog in it   | `'src/parla'`                                          |

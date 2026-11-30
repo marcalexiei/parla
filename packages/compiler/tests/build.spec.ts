@@ -130,8 +130,8 @@ describe(build, () => {
 
   it('lists the locales whose whole fallback chain writes plain digits', async () => {
     const dir = join(tmp, 'build-test', 'digits');
-    // `ar` has latin digits in Node, not in every engine; `Intl` knows no script of `zxx`, nor `pt_BR`.
-    const locales = ['en', 'ru', 'ja', 'ar', 'fa', 'fr', 'de-u-nu-arab', 'zxx', 'pt_BR'];
+    // `ar` has latin digits in Node, not in every engine; `Intl` knows no script of `zxx`.
+    const locales = ['en', 'ru', 'ja', 'ar', 'fa', 'fr', 'de-u-nu-arab', 'zxx'];
     put(
       dir,
       'parla.config.ts',

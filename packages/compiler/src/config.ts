@@ -133,8 +133,16 @@ function checkFunctions(functions: Record<string, FunctionKind>): Record<string,
 
 /** Names that become path segments under `outDir`: no separators, no `..`. */
 const NAMESPACE_NAME = /^[\w-]+(?:\.[\w-]+)*$/;
-/** A BCP 47-like tag: `en`, `pt-BR`, `zh-Hant-TW`. */
-const LOCALE_TAG = /^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$/;
+/** A tag `Intl` takes, such as `zh-Hant-TW`: any other would throw at the first plural or number. */
+function checkLocale(locale: string): void {
+  try {
+    Intl.getCanonicalLocales(locale);
+  } catch {
+    const tag = locale.replaceAll('_', '-');
+    const hint = tag === locale ? ' such as "en" or "pt-BR"' : `: write "${tag}"`;
+    throw new ConfigError(`Locale "${locale}" is not a locale tag${hint}`);
+  }
+}
 
 function isInside(dir: string, file: string): boolean {
   const path = relative(dir, file);
@@ -162,10 +170,13 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
   const root = dirname(file);
   const sourceLocale = config.sourceLocale ?? 'en';
   const locales = config.locales ?? [sourceLocale];
-  for (const locale of locales) {
-    if (!LOCALE_TAG.test(locale)) {
-      throw new ConfigError(`Locale "${locale}" is not a locale tag such as "en" or "pt-BR"`);
-    }
+  const fallbacks = config.fallbacks ?? {};
+  for (const locale of [
+    ...locales,
+    ...Object.keys(fallbacks),
+    ...Object.values(fallbacks).flat(),
+  ]) {
+    checkLocale(locale);
   }
   checkCase('Locales', locales);
   if (!locales.includes(sourceLocale)) {
@@ -205,7 +216,7 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
     configFile: file,
     locales,
     sourceLocale,
-    fallbacks: config.fallbacks ?? {},
+    fallbacks,
     outDir,
     runtime: config.runtime ?? detectRuntime(root),
     functions: checkFunctions(config.functions ?? {}),

@@ -102,9 +102,8 @@ describe('a translation', () => {
       // One form for every number is a choice: Italian's "file" is its own plural.
       de: { items: '{n, plural, other {#}}', none },
       ga: { items: '{n, plural, =1 {#} =2 {#} few {#} many {#} other {#}}', none },
-      // `Intl` knows no plurals of these.
+      // `Intl` knows no plurals of it.
       zxx: { items: '{n, plural, few {#} other {#}}', none },
-      pt_BR: { items: '{n, plural, one {#} other {#}}', none },
     });
     expect(reports.filter((r) => !r.includes('untranslated'))).toStrictEqual([
       'warning:missing-plural:pl:items:has no plural form for many, few, which "pl" uses',
@@ -144,7 +143,7 @@ describe('borrowed text', () => {
       },
       ja: {},
       'en-GB': {},
-      pt_BR: {},
+      zxx: {},
     });
     const out = join(dir, 'src/parla');
     const chunk = (locale: string): string =>
@@ -152,7 +151,7 @@ describe('borrowed text', () => {
     expect(chunk('ja')).toContain('"locale": "en"');
     // The same rules need no detour.
     expect(chunk('en-GB')).not.toContain('"locale"');
-    expect(chunk('pt_BR')).toContain('"locale": "en"');
+    expect(chunk('zxx')).toContain('"locale": "en"');
     const { catalog } = await imported<{ catalog: Catalog }>(join(out, 'catalog.js'));
     const { app } = await imported<{ app: Namespace }>(join(out, 'namespaces/app.js'));
     const t = (await createParla({ catalog, locale: 'ja' }).load([app])) as unknown as {
