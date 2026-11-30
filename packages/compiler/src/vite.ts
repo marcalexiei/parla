@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 
-import type { Logger, Plugin, ViteDevServer } from 'vite';
+import type { ErrorPayload, Logger, Plugin, ViteDevServer } from 'vite';
 
 import { build, formatDiagnostics, unreported } from './build.ts';
 import type { BuildOptions, BuildResult } from './build.ts';
@@ -8,6 +8,19 @@ import type { BuildOptions, BuildResult } from './build.ts';
 export interface ParlaViteOptions extends Pick<BuildOptions, 'config'> {
   /** Folder holding the config. Defaults to Vite's root. */
   root?: string;
+}
+
+const overlay = (message: string): ErrorPayload => ({
+  type: 'error',
+  err: { message, stack: '', plugin: 'parla' },
+});
+
+/** The catalog errors, as Vite's overlay shows them; undefined without any. */
+function catalogErrors({ diagnostics, config }: BuildResult): ErrorPayload | undefined {
+  const lines = formatDiagnostics(diagnostics, config.root)
+    .filter(({ level }) => level === 'error')
+    .map(({ line }) => line);
+  return lines.length > 0 ? overlay(lines.join('\n')) : undefined;
 }
 
 /** Runs `parla build` on start and on every catalog change. */
@@ -18,6 +31,8 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
   let logger: Logger | undefined;
   // One plugin serves every environment and rebuild: each would repeat the same warnings.
   const fresh = unreported();
+  // What the overlay shows in dev: the build leaves a broken message out, so the page would fail.
+  let shown: ErrorPayload | undefined;
 
   const run = async (): Promise<BuildResult> => {
     const result = await build({ cwd: root, config: options.config });
@@ -28,6 +43,7 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
     )) {
       logger?.[level === 'error' ? 'error' : 'warn'](`[parla] ${line}`);
     }
+    shown = catalogErrors(result);
     return result;
   };
 
@@ -56,11 +72,14 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
         if (!watchFiles.has(resolve(file))) {
           return;
         }
+        const wasShown = shown !== undefined;
         try {
           const result = await run();
           failure = undefined;
           server.watcher.add([...watchFiles]);
-          if (result.written.length > 0) {
+          if (shown) {
+            server.ws.send(shown);
+          } else if (wasShown || result.written.length > 0) {
             server.ws.send({ type: 'full-reload' });
           }
         } catch (error) {
@@ -69,8 +88,16 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
             server.config.logger.error(line);
           }
           failure = line;
+          shown = overlay(line);
+          server.ws.send(shown);
         }
       };
+      // A page that loads, or reloads as Vite sees the new chunk, has missed it.
+      server.ws.on('connection', () => {
+        if (shown) {
+          server.ws.send(shown);
+        }
+      });
       for (const event of ['change', 'add', 'unlink'] as const) {
         server.watcher.on(event, (file: string) => {
           void onChange(file);

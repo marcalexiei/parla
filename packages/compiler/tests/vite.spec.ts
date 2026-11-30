@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -248,6 +249,64 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
     });
     expect(errors).toHaveLength(2);
     expect(lines).toStrictEqual([]);
+  });
+
+  it('shows catalog errors in the overlay, also after a reload, until they are fixed', async () => {
+    rmSync(tmp, { recursive: true, force: true });
+    partly([]);
+    put(join(app, 'index.html'), '<script type="module" src="/main.js"></script>');
+    put(join(app, 'main.js'), '');
+    const { logger } = capture();
+    server = await createServer({
+      root: app,
+      customLogger: logger,
+      server: { port: 0 },
+      legacy: { skipWebSocketTokenCheck: true },
+      plugins: [parla()],
+    });
+    await server.listen();
+    const address = server.httpServer?.address() as AddressInfo | undefined;
+    const sockets: Array<WebSocket> = [];
+    /** A page: what the dev server sends it. */
+    const open = (): Array<string> => {
+      const received: Array<string> = [];
+      const socket = new WebSocket(`ws://localhost:${address?.port}`, 'vite-hmr');
+      socket.addEventListener('message', ({ data }) => {
+        const payload = JSON.parse(String(data)) as { type: string; err?: { message: string } };
+        received.push(payload.err?.message ?? payload.type);
+      });
+      sockets.push(socket);
+      return received;
+    };
+    const page = open();
+    await eventually(() => {
+      expect(page).toStrictEqual(['connected']);
+    });
+    const broken = expect.stringMatching(
+      /^error {3}\[invalid-syntax\] app › it › title: .* \(locales\/it\/app\.json\)$/,
+    ) as unknown;
+    await writeUntil(join(app, 'locales/it/app.json'), { title: '{oops', a: 'A', b: 'B' }, () => {
+      expect(page).toContainEqual(broken);
+    });
+    // The watcher's last events: what comes after is sent because the page connects.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+    const seen = page.length;
+    const reloaded = open();
+    await eventually(() => {
+      expect(reloaded).toStrictEqual(['connected', broken]);
+    });
+    await writeUntil(join(app, 'locales/it/app.json'), { title: 'Uno', a: 'A', b: 'B' }, () => {
+      expect(page.slice(seen)).toContain('full-reload');
+    });
+    const fixed = open();
+    await writeUntil(join(app, 'parla.config.ts'), 'throw new Error("boom");\n', () => {
+      expect(fixed).toContainEqual(expect.stringMatching(/^parla: Cannot load .*: boom$/));
+    });
+    for (const socket of sockets) {
+      socket.close();
+    }
   });
 
   it('fails a build on catalog errors, printed once', async () => {

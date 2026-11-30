@@ -55,7 +55,7 @@ export default defineConfig({ plugins: [parla(), react()] });
 | `config` | Config file, relative to `root`                                                                      |
 
 It builds on start and on every catalog or config change, so a Vite app needs no
-`parla build --watch`. Errors fail `vite build`. Custom formats go in the config's
+`parla build --watch`. Errors fail `vite build`, and show in the overlay in dev. Custom formats go in the config's
 [`formats`](/core/config#formats).
 
 ## From code
