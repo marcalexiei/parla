@@ -44,6 +44,23 @@ A name is letters, digits, `_`, `-` or inner dots; prefer an identifier
 ([Names](/core/namespaces#names)). A catalog maps keys to messages or groups, in JSON or whatever the
 format's [`parseFile`](/formats/writing-an-adapter#catalog-files) reads.
 
+A config may list them from disk; `--watch` and the Vite plugin load it again when a catalog is added to,
+or removed from, a folder that already holds one:
+
+```ts
+import { readdirSync } from 'node:fs';
+
+const files = readdirSync(new URL('locales/en', import.meta.url)).filter((f) =>
+  f.endsWith('.json'),
+);
+
+export default defineConfig({
+  namespaces: Object.fromEntries(
+    files.map((f) => [f.slice(0, -5), { format: 'icu', path: `locales/{locale}/${f}` }]),
+  ),
+});
+```
+
 ## `functions`
 
 Each value types the param; `createParla({ functions })` implements each. See
