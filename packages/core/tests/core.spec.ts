@@ -138,6 +138,78 @@ describe(createParla, () => {
     expect(escaped.hi()).toBe('[1]');
   });
 
+  it('hands a new instance what another loaded, without a tick', async () => {
+    const { common, calls } = makeNamespaces();
+    const own: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+    const t = await createParla({ catalog: own }).load([common]);
+    const parla = createParla({ catalog: own });
+    expect(parla.load([common])).toHaveProperty('status', 'fulfilled');
+    expect(parla.loaded([common])?.['common']).toBe(t['common']);
+    expect(calls).toStrictEqual(['en/common']);
+  });
+
+  it('keeps what the last eight options share', async () => {
+    const own: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+    const { common } = makeNamespaces();
+    const inZone = (zone: number): Parla =>
+      createParla({ catalog: own, timeZone: `Etc/GMT+${zone}` });
+    const isShared = (zone: number): boolean =>
+      (inZone(zone).load([common]) as { status?: string }).status === 'fulfilled';
+    for (let zone = 1; zone <= 8; zone += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- one after the other, as the order is tested
+      await inZone(zone).load([common]);
+    }
+    expect(isShared(1)).toBe(true);
+    // The ninth takes the place of the second, as the first was just used.
+    await inZone(9).load([common]);
+    expect(isShared(1)).toBe(true);
+    expect(isShared(3)).toBe(true);
+    expect(isShared(2)).toBe(false);
+  });
+
+  it('resolves a list it has read once', async () => {
+    const { common, checkout } = makeNamespaces();
+    let reads = 0;
+    const counted = {
+      ...checkout,
+      get name(): string {
+        reads += 1;
+        return 'checkout';
+      },
+    };
+    const parla = createParla({ catalog });
+    await parla.load([common, counted]);
+    const t = parla.loaded([common, counted]);
+    await parla.load([common]);
+    reads = 0;
+    // A fresh array each time, as a component passes.
+    expect(parla.loaded([common, counted])).toBe(t);
+    await expect(parla.load([common, counted])).resolves.toBe(t);
+    expect(reads).toBe(0);
+    await parla.load([counted]);
+    await parla.load([counted]);
+    reads = 0;
+    await parla.load([counted]);
+    expect(reads).toBe(0);
+    expect(parla.loaded([common])).not.toBe(t);
+    expect(parla.loaded([counted, common])).toBe(t);
+    expect(parla.loaded([counted])).not.toBe(t);
+  });
+
+  it('reads the list as it is now, for the locale it is now', async () => {
+    const { common, checkout } = makeNamespaces();
+    const parla = createParla({ catalog });
+    const list = [common];
+    const t = await parla.load(list);
+    list.push(checkout);
+    await expect(parla.load(list)).resolves.toHaveProperty('checkout');
+    list.pop();
+    expect(parla.loaded(list)).toBe(t);
+    await parla.setLocale('it');
+    expect(parla.loaded(list)).not.toBe(t);
+    expect(parla.loaded(list, 'en')).toBe(t);
+  });
+
   it('loads each namespace once and returns messages keyed by name', async () => {
     const { common, checkout, calls } = makeNamespaces();
     const parla = createParla({ catalog });

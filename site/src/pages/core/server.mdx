@@ -47,7 +47,8 @@ in `it` and `de` both answer in German.
 :::
 
 An instance per request also works, at ~1 µs: instances of the same catalog and options share what
-they loaded. Define `functions`, `markup` and `escape` once, as they are compared by identity.
+they loaded, for a catalog's last eight sets of options, so a few time zones too. Define `functions`,
+`markup` and `escape` once, as they are compared by identity.
 
 ## Time zones
 
