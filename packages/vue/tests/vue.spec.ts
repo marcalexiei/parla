@@ -214,6 +214,50 @@ describe('@parlajs/vue', () => {
     expect(html).toContain('<a href="/terms">&lt;b&gt;</a>');
   });
 
+  it('leaves no listener after rendering on a server', async () => {
+    const core = createParla({ catalog });
+    const listeners = new Set<() => void>();
+    const parla: Parla = {
+      ...core,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    };
+    for (let i = 0; i < 3; i += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- one request after another
+      await renderToString(appOf(parla, Shop));
+    }
+    apps.length = 0;
+    expect(listeners.size).toBe(0);
+  });
+
+  it('shows a locale switched to while a Suspense around the provider waits', async () => {
+    const parla = createParla({ catalog });
+    await parla.load([shop]);
+    const data = Promise.withResolvers<string>();
+    const Slow = defineComponent({
+      async setup() {
+        const value = await data.promise;
+        return (): VNode => h('s', value);
+      },
+    });
+    const app = createApp(() =>
+      h(Suspense, null, {
+        default: () => h(ParlaProvider, { parla }, () => [h(Lazy), h(Slow)]),
+      }),
+    );
+    apps.push(app);
+    app.mount(document.body);
+    await parla.setLocale('it');
+    data.resolve('late');
+    await vi.waitFor(() => {
+      expect(text('h1')).toBe('Negozio');
+    });
+  });
+
   it('explains a missing provider', () => {
     vi.spyOn(console, 'warn').mockReturnValue();
     expect(() => {

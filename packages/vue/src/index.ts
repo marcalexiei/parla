@@ -12,6 +12,7 @@ import {
   computed,
   defineComponent,
   inject,
+  onBeforeMount,
   onScopeDispose,
   provide,
   shallowRef,
@@ -66,11 +67,14 @@ export const ParlaProvider = defineComponent({
   setup(props, { slots }) {
     // One instance for life: another may not have loaded what `t` already promised.
     const instance = shallowRef(props.parla);
-    onScopeDispose(
-      props.parla.subscribe(() => {
-        triggerRef(instance);
-      }),
-    );
+    // A server, where nothing unsubscribes, never mounts. `onMounted` would wait for a `<Suspense>` above.
+    onBeforeMount(() => {
+      onScopeDispose(
+        props.parla.subscribe(() => {
+          triggerRef(instance);
+        }),
+      );
+    });
     provide(PARLA, instance);
     return (): VNodeChild => slots['default']?.();
   },
