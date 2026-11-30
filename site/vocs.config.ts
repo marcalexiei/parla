@@ -70,6 +70,7 @@ export default defineConfig({
       items: [
         { text: 'React', link: '/adapters/react' },
         { text: 'React: components and routes', link: '/adapters/react-components' },
+        { text: 'React: testing', link: '/adapters/react-testing' },
         { text: 'Solid', link: '/adapters/solid' },
         { text: 'Svelte', link: '/adapters/svelte' },
         { text: 'Vue', link: '/adapters/vue' },
