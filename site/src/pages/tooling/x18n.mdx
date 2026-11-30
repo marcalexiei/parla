@@ -39,8 +39,8 @@ Keep `src/parla/` in `.gitignore`: x18n would read its generated chunks as catal
 | Custom formats    | A namespace's messages through its own adapter, from the config's `formats`                                                                                                       |
 | Selects           | Branches that need different params are left to TypeScript, which checks each one                                                                                                 |
 
-A key chosen at run time, `t.ns.group[key]()`, or a group passed on, `pick(t.ns.group)`, counts every
-key under it as used. x18n reads no types, so annotate a callback's `t`:
+A key chosen at run time, `t.ns.group[key]()`, or a group or namespace passed on, `pick(t.ns.group)`,
+counts every key under it as used. x18n reads no types, so annotate a callback's `t`:
 `(t: Translations<typeof ns>) => t.ns.key()`.
 
 For templates, add their extensions to `usage.include`. A namespace counts only when imported from
