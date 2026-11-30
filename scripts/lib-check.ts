@@ -1,22 +1,91 @@
 #!/usr/bin/env node
 /**
- * @file Type-checks a throwaway app against the built packages with `skipLibCheck: false`, under
- * `bundler` and `nodenext` resolution. Run `pnpm run build:packages` first.
+ * @file Type-checks a throwaway app per adapter against the built packages with `skipLibCheck: false`,
+ * under `bundler` and `nodenext` resolution. Run `pnpm run build:packages` first.
  */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { build as Build } from '../packages/compiler/src/index.ts';
 
 const repo = join(import.meta.dirname, '..');
-const app = join(repo, '.tmp', 'lib-check');
-const PACKAGES = ['core', 'react', 'compiler', 'format-icu', 'format-mf2'];
+const root = join(repo, '.tmp', 'lib-check');
 
-const missing = PACKAGES.filter(
+interface Adapter {
+  /** The peers its types name, and the package to resolve them from. */
+  readonly peers: ReadonlyArray<string>;
+  /** Its rich text type, and the module that declares it. */
+  readonly node: string;
+  readonly from: string;
+  /** What only this adapter exports. */
+  readonly usage: string;
+}
+
+const ADAPTERS: Readonly<Record<string, Adapter>> = {
+  react: {
+    peers: ['react', '@types/react'],
+    node: 'ReactNode',
+    from: 'react',
+    usage: `import { ParlaProvider, useLocale, useParla, useParlaLoaded } from '@parlajs/react';
+export const Provider = ParlaProvider;
+export function App(): Array<ReactNode> {
+  const { t } = useParla([app]);
+  const { locale, locales, setLocale } = useLocale();
+  void setLocale(locales[0] ?? locale);
+  return use(t);
+}
+export const Lazy = (): string | undefined => useParlaLoaded([app]).t?.app.hi({ name: 'ada' });
+`,
+  },
+  solid: {
+    peers: ['solid-js'],
+    node: 'Element',
+    from: 'solid-js',
+    usage: `import { ParlaProvider, useLocale, useParla } from '@parlajs/solid';
+export const Provider = ParlaProvider;
+export function App(): Array<Element> {
+  const { t } = useParla([app]);
+  const { locale, locales, setLocale } = useLocale();
+  void setLocale(locales()[0] ?? locale());
+  return use(t());
+}
+`,
+  },
+  svelte: {
+    peers: ['svelte'],
+    node: 'Rich',
+    from: '@parlajs/svelte',
+    usage: `import { setParla, useLocale, useParla, useParlaLoaded } from '@parlajs/svelte';
+export const provide = (): void => setParla(parla);
+export async function App(): Promise<Array<Rich>> {
+  const { locale, locales, setLocale } = useLocale();
+  void setLocale(locales[0] ?? locale);
+  return use(await useParla([app]).t);
+}
+export const Lazy = (): string | undefined => useParlaLoaded([app]).t?.app.hi({ name: 'ada' });
+`,
+  },
+  vue: {
+    peers: ['vue'],
+    node: 'VNodeChild',
+    from: 'vue',
+    usage: `import { ParlaProvider, useLocale, useParla, useParlaLoaded } from '@parlajs/vue';
+export const Provider = ParlaProvider;
+export async function App(): Promise<Array<VNodeChild>> {
+  const { locale, locales, setLocale } = useLocale();
+  void setLocale(locales.value[0] ?? locale.value);
+  return use((await useParla([app])).t.value);
+}
+export const Lazy = (): string | undefined => useParlaLoaded([app]).t.value?.app.hi({ name: 'ada' });
+`,
+  },
+};
+const SHARED = ['core', 'compiler', 'format-icu', 'format-mf2'];
+
+const missing = [...SHARED, ...Object.keys(ADAPTERS)].filter(
   (p) => !existsSync(join(repo, 'packages', p, 'build', 'index.d.ts')),
 );
 if (missing.length > 0) {
@@ -26,8 +95,7 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-function write(file: string, content: unknown): void {
-  const path = join(app, file);
+function write(path: string, content: unknown): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(
     path,
@@ -35,42 +103,15 @@ function write(file: string, content: unknown): void {
   );
 }
 
-function link(name: string, target: string): void {
-  const path = join(app, 'node_modules', name);
+function link(path: string, target: string): void {
   mkdirSync(dirname(path), { recursive: true });
   symlinkSync(target, path, 'junction');
 }
 
-rmSync(app, { recursive: true, force: true });
-
-// What an app installs: parla, and the peers its types name (react, vite).
-for (const p of PACKAGES) {
-  link(`@parlajs/${p}`, join(repo, 'packages', p));
-}
-for (const [peer, from] of [
-  ['react', 'react'],
-  ['@types/react', 'react'],
-  ['vite', 'compiler'],
-] as const) {
-  const { resolve } = createRequire(join(repo, 'packages', from, 'package.json'));
-  link(peer, dirname(resolve(`${peer}/package.json`)));
+function linkPeer(app: string, peer: string, from: string): void {
+  link(join(app, 'node_modules', peer), join(repo, 'packages', from, 'node_modules', peer));
 }
 
-write('package.json', {
-  name: 'lib-check',
-  private: true,
-  type: 'module',
-  dependencies: { '@parlajs/react': '*' },
-});
-write(
-  'parla.config.ts',
-  `export default ${JSON.stringify({
-    locales: ['en', 'it'],
-    functions: { capitalize: 'string' },
-    markup: ['strong'],
-    namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
-  })};\n`,
-);
 const messages = {
   hi: 'Hi {name, capitalize}',
   bold: 'A <strong>bold</strong> move',
@@ -79,18 +120,46 @@ const messages = {
   when: 'On {d, date, short}',
   pick: '{g, select, a {A} other {B}}',
 };
-write('locales/en/app.json', messages);
-write('locales/it/app.json', messages);
-write(
-  'src/usage.tsx',
-  `import { build, compileMessage } from '@parlajs/compiler';
+
+/** What an app installs: parla, the adapter, and the peers their types name. */
+function writeApp(app: string, name: string): void {
+  const { peers, node, from, usage } = ADAPTERS[name] as Adapter;
+  for (const p of [...SHARED, name]) {
+    link(join(app, 'node_modules/@parlajs', p), join(repo, 'packages', p));
+  }
+  for (const peer of peers) {
+    linkPeer(app, peer, name);
+  }
+  linkPeer(app, 'vite', 'compiler');
+
+  write(join(app, 'package.json'), {
+    name: `lib-check-${name}`,
+    private: true,
+    type: 'module',
+    dependencies: { [`@parlajs/${name}`]: '*' },
+  });
+  write(
+    join(app, 'parla.config.ts'),
+    `export default ${JSON.stringify({
+      locales: ['en', 'it'],
+      runtime: `@parlajs/${name}`,
+      functions: { capitalize: 'string' },
+      markup: ['strong'],
+      namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
+    })};\n`,
+  );
+  write(join(app, 'locales/en/app.json'), messages);
+  write(join(app, 'locales/it/app.json'), messages);
+  write(
+    join(app, 'src/usage.ts'),
+    `import { build, compileMessage } from '@parlajs/compiler';
 import { parla as parlaPlugin } from '@parlajs/compiler/vite';
 import { createRuntime } from '@parlajs/core';
 import { icu } from '@parlajs/format-icu';
 import { mf2 } from '@parlajs/format-mf2';
-import { createParla, ParlaProvider, useLocale, useParla } from '@parlajs/react';
-import type { FunctionName, Locale, MarkupName, MessageFunction, Namespace, Translations } from '@parlajs/react';
-import type { ReactNode } from 'react';
+import { createParla } from '@parlajs/${name}';
+import type { FunctionName, Locale, MarkupName, MessageFunction, Namespace, Translations } from '@parlajs/${name}';
+import type { ${node} } from '${from}';
 import type { Plugin } from 'vite';
 
 import { catalog } from './parla/catalog.js';
@@ -99,14 +168,11 @@ import { app } from './parla/namespaces/app.js';
 export const plugin: Plugin = parlaPlugin();
 export const tools = [build, compileMessage, createRuntime, icu, mf2];
 const functions: Record<FunctionName, MessageFunction> = { capitalize: (value) => String(value) };
-const markup: Record<MarkupName, (children: ReactNode) => ReactNode> = { strong: (children) => children };
+const markup: Record<MarkupName, (children: ${node}) => ${node}> = { strong: (children) => children };
 export const parla = createParla({ catalog, functions, markup });
 export const locale: Locale = 'it';
 export const namespace: Namespace = app;
-export function App(): ReactNode {
-  const { t } = useParla([app]);
-  const { setLocale } = useLocale();
-  void setLocale('en');
+function use(t: Translations<typeof app>): Array<${node}> {
   return [
     t.app.hi({ name: 'ada' }),
     t.app.bold(),
@@ -116,55 +182,58 @@ export function App(): ReactNode {
     t.app.pick({ g: 'a' }),
   ];
 }
-export function Child({ t }: { t: Translations<typeof app> }): ReactNode {
-  return t.app.bold();
+${usage}`,
+  );
 }
-export const Provider = ParlaProvider;
-`,
-);
+
+rmSync(root, { recursive: true, force: true });
 
 // The built compiler, as an app runs it
 const { build } = (await import(
   pathToFileURL(join(repo, 'packages/compiler/build/index.js')).href
 )) as { build: typeof Build };
-const built = await build({ cwd: app });
-if (built.diagnostics.length > 0) {
-  console.error('lib-check: the fixture catalog has diagnostics', built.diagnostics);
-  process.exit(1);
-}
 
 const tsc = join(repo, 'node_modules/.bin/tsc');
 let failed = false;
-for (const [module, moduleResolution] of [
-  ['preserve', 'bundler'],
-  ['nodenext', 'nodenext'],
-] as const) {
-  write('tsconfig.json', {
-    compilerOptions: {
-      strict: true,
-      skipLibCheck: false,
-      noEmit: true,
-      jsx: 'react-jsx',
-      target: 'es2022',
-      lib: ['es2023', 'dom'],
-      module,
-      moduleResolution,
-      exactOptionalPropertyTypes: true,
-      noUncheckedIndexedAccess: true,
-      noPropertyAccessFromIndexSignature: true,
-      noImplicitOverride: true,
-      verbatimModuleSyntax: true,
-      types: [],
-    },
-    include: ['src'],
-  });
-  const { status, stdout } = spawnSync(tsc, ['-p', join(app, 'tsconfig.json')], {
-    encoding: 'utf8',
-  });
-  console.log(`lib-check ${moduleResolution}: ${status === 0 ? 'ok' : 'FAILED'}`);
-  if (status !== 0) {
-    console.error(stdout);
-    failed = true;
+for (const name of Object.keys(ADAPTERS)) {
+  const app = join(root, name);
+  writeApp(app, name);
+  // oxlint-disable-next-line no-await-in-loop -- one app's output at a time
+  const built = await build({ cwd: app });
+  if (built.diagnostics.length > 0) {
+    console.error('lib-check: the fixture catalog has diagnostics', built.diagnostics);
+    process.exit(1);
+  }
+  for (const [module, moduleResolution] of [
+    ['preserve', 'bundler'],
+    ['nodenext', 'nodenext'],
+  ] as const) {
+    write(join(app, 'tsconfig.json'), {
+      compilerOptions: {
+        strict: true,
+        skipLibCheck: false,
+        noEmit: true,
+        target: 'es2022',
+        lib: ['es2023', 'dom'],
+        module,
+        moduleResolution,
+        exactOptionalPropertyTypes: true,
+        noUncheckedIndexedAccess: true,
+        noPropertyAccessFromIndexSignature: true,
+        noImplicitOverride: true,
+        verbatimModuleSyntax: true,
+        types: [],
+      },
+      include: ['src'],
+    });
+    const { status, stdout } = spawnSync(tsc, ['-p', join(app, 'tsconfig.json')], {
+      encoding: 'utf8',
+    });
+    console.log(`lib-check ${name}, ${moduleResolution}: ${status === 0 ? 'ok' : 'FAILED'}`);
+    if (status !== 0) {
+      console.error(stdout);
+      failed = true;
+    }
   }
 }
 process.exit(failed ? 1 : 0);

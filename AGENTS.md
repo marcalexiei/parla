@@ -16,9 +16,9 @@ Rules for agents in this repo. Pending work lives in `.claude/scratch/` (untrack
 | ---------------------- | --------------------------------------------------------- |
 | `packages/core`        | Runtime: locale state, lazy loading, `Intl`               |
 | `packages/react`       | `ParlaProvider`, `useParla`, `useLocale`                  |
-| `packages/solid`       | Solid 2 adapter, private: proves the core API off React   |
-| `packages/svelte`      | Svelte 5 adapter, private: the same                       |
-| `packages/vue`         | Vue 3 adapter, private: the same                          |
+| `packages/solid`       | Solid 2 adapter                                           |
+| `packages/svelte`      | Svelte 5 adapter                                          |
+| `packages/vue`         | Vue 3 adapter                                             |
 | `packages/compiler`    | `parla` CLI and Vite plugin: catalogs → typed namespaces  |
 | `packages/format-icu`  | ICU → MF2 data model                                      |
 | `packages/format-mf2`  | MF2 → MF2 data model                                      |
@@ -130,7 +130,7 @@ TypeScript **7.x**, `oxlint-tsgolint` on the same major; strict flags in `tsconf
 - **At most two parameters**: the rest go in one object (`createRuntime(locale, { … })`, `({ value, locale }) => …`).
 - **Never widen a signature for a test; adapt the test.**
 - **Consumers may keep `skipLibCheck: false`**: so does this repo, every type test, and
-  `lint:lib-check`, which type-checks the built packages and a generated catalog as an app would.
+  `lint:lib-check`, which type-checks the built packages and a generated catalog as an app per adapter would.
 - **Named exports only**, but `@parlajs/x18n-plugin` default-exports its plugin: x18n's JSON and
   YAML configs load a plugin by name.
 - **Build configs set `noCheck`**: a green build proves nothing.

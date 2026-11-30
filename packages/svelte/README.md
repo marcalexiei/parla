@@ -1,9 +1,14 @@
 # @parlajs/svelte
 
-Svelte 5 adapter for [Parla](https://github.com/marcalexiei/parla). Unpublished: it proves the core API.
+Svelte bindings for [Parla](https://github.com/marcalexiei/parla). Re-exports
+[`@parlajs/core`](../core), with rich text as data a component renders. Requires Svelte 5.36.
 
 ```svelte
-<script>
+<script lang="ts">
+  import { useParla } from '@parlajs/svelte';
+  import { checkout } from './parla/namespaces/checkout.js'; // written by `parla build`
+  import Rich from './Rich.svelte';
+
   const messages = useParla([checkout]); // experimental.async; useParlaLoaded needs none
   const t = $derived(await messages.t);
 </script>
@@ -14,8 +19,8 @@ Svelte 5 adapter for [Parla](https://github.com/marcalexiei/parla). Unpublished:
 <Rich value={t.checkout.terms({ link: (children) => ({ snippet: link, children }) })} />
 ```
 
-Set `runtime: '@parlajs/svelte'` in `parla.config.ts`, and call `setParla(parla)` in the root
-component. `Rich` is `tests/Rich.svelte`; shipping it needs a `svelte-package` build.
+Set `runtime: '@parlajs/svelte'` in `parla.config.ts`, and call `setParla(createParla({ catalog }))`
+in the root component. `Rich` is [a component of your own](https://marcalexiei.github.io/parla/adapters/svelte#rich-text).
 
 ## License
 
