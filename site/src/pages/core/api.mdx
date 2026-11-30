@@ -23,14 +23,15 @@ t.checkout.cart.items({ count: 3 }); // "3 articoli"
 
 ## `createParla(options)`
 
-| Option      |                                                                          |
-| ----------- | ------------------------------------------------------------------------ |
-| `catalog`   | `catalog.js`, written by the build                                       |
-| `locale`    | The first locale; default the source locale                              |
-| `timeZone`  | IANA zone dates format in, unless a message sets one; default the host's |
-| `functions` | Required, with every name the config's `functions` declares              |
-| `markup`    | Required, with every name the config's `markup` declares                 |
-| `wrapRich`  | Joins rich parts into one node; set by framework adapters                |
+| Option      |                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------- |
+| `catalog`   | `catalog.js`, written by the build                                                    |
+| `locale`    | The first locale; default the source locale                                           |
+| `timeZone`  | IANA zone dates format in, unless a message sets one; default the host's              |
+| `functions` | Required, with every name the config's `functions` declares                           |
+| `markup`    | Required, with every name the config's `markup` declares                              |
+| `wrapRich`  | Joins rich parts into one node; set by framework adapters                             |
+| `escape`    | Escapes every param of a text instance, as in [HTML emails](/core/server#html-emails) |
 
 ## `Parla<Node>`
 
@@ -53,6 +54,7 @@ suspending.
 | `matchLocale(requested, supported, fallback)`          | Best supported locale from a preference list                                           |
 | `parseAcceptLanguage(header)`                          | An `Accept-Language` header's 32 first tags by weight, for `matchLocale`               |
 | `direction(locale)`                                    | `'ltr'` or `'rtl'`, for `<html dir>`                                                   |
+| `escapeHtml(text)`                                     | Escapes `&`, `<`, `>`, `"` and `'`, for `escape`                                       |
 | `Translations<typeof ns>`                              | The type of `t` for `ns`, or a union of them; `Node` is `string`                       |
 | `Loaded<L>`                                            | The `t` that `load` returns for a list of namespaces                                   |
 | `Namespace<Name, Kind, L>`                             | A namespace object: `{ name, load }`                                                   |
