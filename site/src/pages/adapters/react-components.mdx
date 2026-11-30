@@ -1,13 +1,13 @@
 ---
-description: One hook per component, and preloading in route loaders.
+description: useParla in any component or t passed down, and preloading in route loaders.
 showAskAi: false
 ---
 
 # Components and routes
 
-## One hook per component
+## `useParla` or `t`
 
-Any component below `<ParlaProvider>` asks for what it reads:
+Any component below `<ParlaProvider>` can call `useParla`:
 
 ```tsx
 function Header() {
@@ -21,7 +21,8 @@ function Cart() {
 }
 ```
 
-A namespace loads once per locale, however many components ask for it.
+It can also take `t` as a prop, typed [`Translations<typeof ns>`](/core/loading#translationstypeof-ns). A
+namespace loads once per locale, however many components ask for it.
 
 ## Preload in route loaders
 

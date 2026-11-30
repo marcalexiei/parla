@@ -84,8 +84,10 @@ function Cart(props: { count: number }) {
 }
 ```
 
-Each component calls `useParla` for what it reads: a namespace loads once per locale. To load
+Any component can call `useParla` or take `t` as a prop. A namespace loads once per locale. To load
 before a page renders, `await parla.load([…])` in its route loader.
+
+There is no `useParlaLoaded`: for a placeholder of its own, wrap the component in a `<Loading>`.
 
 ## Switching locale
 

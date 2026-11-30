@@ -46,6 +46,9 @@ createRoot(root).render(
 `useParla` suspends until its namespaces [load](/core/loading). `useParlaLoaded` never suspends: `t`
 is `undefined` until then.
 
+Use `useParla` by default, and `useParlaLoaded` for a placeholder of your own, or where a fallback
+would hide what is on screen.
+
 ```tsx
 function Cart() {
   const { t } = useParla([checkout]); // suspends until loaded
@@ -59,7 +62,7 @@ function CartBadge() {
 }
 ```
 
-Each component calls the hook for what it reads, and a namespace loads once per locale: see
+Any component can call the hooks or take `t` as a prop, and a namespace loads once per locale: see
 [Components and routes](/adapters/react-components).
 
 ## Switching locale
