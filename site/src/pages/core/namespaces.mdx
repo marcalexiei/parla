@@ -67,13 +67,15 @@ t.orders.status[status]();
 For any string, narrow it first:
 
 ```ts
-function hasKey<T extends object>(group: T, key: PropertyKey): key is keyof T {
+function hasKey<T extends object>(group: T, key: string): key is string & keyof T {
   return Object.hasOwn(group, key);
 }
 
 const { status } = t.orders;
 const label = hasKey(status, code) ? status[code]() : code;
 ```
+
+Keys are strings: pass a number as `String(n)`.
 
 The call needs the params of every message in the group. For a path, `cart.items`, narrow level by level:
 TypeScript cannot check the params of a message it does not know. [x18n](/tooling/x18n) counts the whole group
