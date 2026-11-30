@@ -213,16 +213,44 @@ export interface Parla<Node = string> {
 
 const RETRY_AFTER_MS = 1000;
 
+/** What React's `use()` reads: `value` once fulfilled. */
+type Settled = Promise<object> & { readonly value?: object };
+
+interface Read {
+  readonly list: ReadonlyArray<Loadable>;
+  readonly locale: string;
+  readonly promise: Settled;
+}
+
+/** The lists read so far, as a tree: one step per namespace. */
+interface Reads {
+  promise?: Settled;
+  next?: Map<Loadable, Reads>;
+}
+
+function entry<K>(map: Map<K, Reads>, key: K): Reads {
+  let node = map.get(key);
+  if (!node) {
+    node = {};
+    map.set(key, node);
+  }
+  return node;
+}
+
 /** One locale's runtime, and the accessors built on it. */
 interface Shared {
   readonly rt: MessageRuntime;
   readonly accessors: WeakMap<Loader, Promise<unknown>>;
+  /** What `accessors` resolved to, so an instance reads without waiting what another loaded. */
+  readonly values: WeakMap<Loader, unknown>;
 }
 
-async function fetchAccessor(loader: Loader, { rt, accessors }: Shared): Promise<unknown> {
+async function fetchAccessor(loader: Loader, { rt, accessors, values }: Shared): Promise<unknown> {
   try {
     const mod = await loader();
-    return mod.default(rt);
+    const value = mod.default(rt);
+    values.set(loader, value);
+    return value;
   } catch (error) {
     // A loader may throw before the promise is cached: wait, then let the next call retry.
     await Promise.resolve();
@@ -233,17 +261,23 @@ async function fetchAccessor(loader: Loader, { rt, accessors }: Shared): Promise
 
 const RUNTIME_OPTIONS = ['wrapRich', 'functions', 'markup', 'timeZone', 'escape'] as const;
 type SharedOptions = Readonly<Partial<Record<(typeof RUNTIME_OPTIONS)[number], unknown>>>;
-const stores = new WeakMap<Catalog, { of: SharedOptions; perLocale: Map<string, Shared> }>();
+interface Store {
+  readonly of: SharedOptions;
+  readonly perLocale: Map<string, Shared>;
+}
+const stores = new WeakMap<Catalog, ReadonlyArray<Store>>();
+/** Options kept per catalog, last used first: enough for a server's time zones. */
+const MAX_STORES = 8;
 
 /** What instances with the same options share, as a server makes one per request. */
 function sharedBy(catalog: Catalog, options: SharedOptions): Map<string, Shared> {
-  const last = stores.get(catalog);
-  if (last && RUNTIME_OPTIONS.every((key) => last.of[key] === options[key])) {
-    return last.perLocale;
+  const kept = stores.get(catalog) ?? [];
+  const hit = kept.find(({ of }) => RUNTIME_OPTIONS.every((key) => of[key] === options[key]));
+  const store = hit ?? { of: { ...options }, perLocale: new Map<string, Shared>() };
+  if (store !== kept[0]) {
+    stores.set(catalog, [store, ...kept.filter((s) => s !== store)].slice(0, MAX_STORES));
   }
-  const perLocale = new Map<string, Shared>();
-  stores.set(catalog, { of: { ...options }, perLocale });
-  return perLocale;
+  return store.perLocale;
 }
 
 const INSTANCE = Symbol.for('parlajs.core');
@@ -271,8 +305,8 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
   let current: Locale = options.locale ?? sourceLocale;
   const listeners = new Set<() => void>();
   const perLocale = sharedBy(options.catalog, options);
-  const settled = new Map<string, unknown>();
   const translations = new Map<string, Promise<object>>();
+  const reads = new Map<string, Reads>();
   const loaded = new Set<number>();
   let switchToken = 0;
 
@@ -284,8 +318,17 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
   };
   known(current);
 
-  // Set here, not in `fetchAccessor`, as another instance may have loaded it.
-  const accessor = async (id: number, locale: string): Promise<unknown> => {
+  // `adopt` checked every locale, and only adopted objects reach here.
+  const loaderOf = (id: number, locale: string): Loader =>
+    registered.get(id)?.load[locale] as Loader;
+  const valueOf = (id: number, locale: string): unknown =>
+    perLocale.get(locale)?.values.get(loaderOf(id, locale));
+
+  const isLoaded = (id: number, locale: string): boolean =>
+    perLocale.get(locale)?.values.has(loaderOf(id, locale)) === true;
+
+  // oxlint-disable-next-line typescript/promise-function-async -- `async` would add microtasks
+  const accessor = (id: number, locale: string): Promise<unknown> => {
     let shared = perLocale.get(locale);
     if (!shared) {
       const rt = createRuntime(locale, {
@@ -296,19 +339,20 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
         timeZone,
         plainDigits: plainDigits.includes(locale),
       });
-      shared = { rt: escape ? escaping(rt, escape) : rt, accessors: new WeakMap() };
+      shared = {
+        rt: escape ? escaping(rt, escape) : rt,
+        accessors: new WeakMap(),
+        values: new WeakMap(),
+      };
       perLocale.set(locale, shared);
     }
-    // `adopt` checked every locale, and only adopted objects reach here.
-    const loader = registered.get(id)?.load[locale] as Loader;
+    const loader = loaderOf(id, locale);
     let promise = shared.accessors.get(loader);
     if (!promise) {
       promise = fetchAccessor(loader, shared);
       shared.accessors.set(loader, promise);
     }
-    const value = await promise;
-    settled.set(`${locale}\u0000${id}`, value);
-    return value;
+    return promise;
   };
 
   const fetchTranslations = async (
@@ -368,21 +412,16 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
     return [...byName].sort(([a], [b]) => (a < b ? -1 : 1));
   };
 
-  // oxlint-disable-next-line typescript/promise-function-async -- `use()` needs the cached promise itself
-  const load = (
-    list: ReadonlyArray<[name: string, id: number]>,
-    locale: Locale,
-  ): Promise<object> => {
+  const load = (list: ReadonlyArray<[name: string, id: number]>, locale: Locale): Settled => {
     const key = `${locale}\u0000${list.map(([, id]) => id).join('\u0000')}`;
     let promise = translations.get(key);
     if (!promise) {
       for (const [, id] of list) {
         loaded.add(id);
       }
-      const keys = list.map(([name, id]) => [name, `${locale}\u0000${id}`] as const);
-      if (keys.every(([, k]) => settled.has(k))) {
+      if (list.every(([, id]) => isLoaded(id, locale))) {
         // Loaded already, e.g. by `setLocale`: fulfilled from the start, so a switch never suspends.
-        const value = Object.fromEntries(keys.map(([name, k]) => [name, settled.get(k)]));
+        const value = Object.fromEntries(list.map(([name, id]) => [name, valueOf(id, locale)]));
         promise = Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
       } else {
         promise = fetchTranslations(list, locale, key);
@@ -396,21 +435,55 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
   const loadedOf = (
     list: ReadonlyArray<[name: string, id: number]>,
     locale: Locale,
-  ): object | undefined =>
-    list.every(([, id]) => settled.has(`${locale}\u0000${id}`))
-      ? (load(list, locale) as Promise<object> & { value?: object }).value
-      : undefined;
+  ): Settled | undefined =>
+    list.every(([, id]) => loaded.has(id) && isLoaded(id, locale)) ? load(list, locale) : undefined;
+
+  /** A list read before, without resolving it again: components pass the same one on every render. */
+  const again = (list: ReadonlyArray<Loadable>, locale: Locale): Settled | undefined => {
+    let node = reads.get(locale);
+    for (const ns of list) {
+      node = node?.next?.get(ns);
+    }
+    return node?.promise;
+  };
+
+  const remember = ({ list, locale, promise }: Read): void => {
+    if (promise.value) {
+      let node = entry(reads, locale);
+      for (const ns of list) {
+        node.next ??= new Map();
+        node = entry(node.next, ns);
+      }
+      node.promise = promise;
+    }
+  };
 
   // Every namespace loaded so far that `locale` still lacks.
   const missingIn = (locale: Locale): Array<number> =>
-    [...loaded].filter((id) => !settled.has(`${locale}\u0000${id}`));
+    [...loaded].filter((id) => !isLoaded(id, locale));
 
   // Not a getter: V8 keeps an object that has one, and all it closes over, until a full collection.
   const parla: { -readonly [K in keyof Parla<Node>]: Parla<Node>[K] } = {
     locale: current,
     locales,
-    load: (namespaces, locale = current) => load(resolve(namespaces), known(locale)) as never,
-    loaded: (namespaces, locale = current) => loadedOf(resolve(namespaces), known(locale)) as never,
+    load(list, locale = current) {
+      let promise = again(list, locale);
+      if (!promise) {
+        promise = load(resolve(list), known(locale));
+        remember({ list, locale, promise });
+      }
+      return promise as never;
+    },
+    loaded(list, locale = current) {
+      let promise = again(list, locale);
+      if (!promise) {
+        promise = loadedOf(resolve(list), known(locale));
+        if (promise) {
+          remember({ list, locale, promise });
+        }
+      }
+      return promise?.value as never;
+    },
     async setLocale(locale) {
       known(locale);
       switchToken += 1;

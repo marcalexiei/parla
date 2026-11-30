@@ -58,7 +58,9 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
   that allow it, `catalog.plainDigits`, as asking at run time costs as much.
 - **`$.pick` is for several selectors**: one compiles to a ternary or a `switch` on `$.c` or `$.s`.
 - **Instances of one catalog and options share runtimes and accessors**, for a server's instance per
-  request. Only a catalog's last options are kept, so options made per request free themselves.
+  request. Only a catalog's last eight options are kept, so options made per request free themselves.
+- **A list read once is found again by walking its namespaces**, as components pass it on every render:
+  a string key took 10 to 25 times longer.
 - **No getter on what `createParla` returns**: V8 keeps the instance and all it closes over until a
   full collection.
 - **`core`, the adapters and `format-*` run in browsers**: no Node globals (`no-restricted-globals`).
