@@ -9,9 +9,10 @@ import type {
   WrapRich as CoreWrapRich,
 } from '@parlajs/core';
 import { getContext, setContext } from 'svelte';
-import type { Snippet } from 'svelte';
+import type { Component, Snippet } from 'svelte';
 import { createSubscriber } from 'svelte/reactivity';
 
+import RichComponent from './Rich.svelte';
 import { Source } from './source.svelte.ts';
 
 // Named rather than `export *`, which would clash with this module's own exports.
@@ -40,11 +41,16 @@ export {
   type Text,
 } from '@parlajs/core';
 
-/** Svelte has no element values: rich text is data, which a recursive component renders. */
+/** Svelte has no element values: rich text is data, which the `Rich` component renders. */
+// oxlint-disable-next-line no-redeclare -- a type and a value share the name
 export type Rich =
   | string
   | ReadonlyArray<Rich>
   | { readonly snippet: Snippet<[Rich]>; readonly children: Rich };
+
+/** Renders rich text: `<Rich value={t.checkout.terms({ … })} />`. */
+// Typed here, as a `.svelte` import has no types under `nodenext`.
+export const Rich: Component<{ readonly value: Rich }> = RichComponent;
 
 /* Core's types with rich text as `Rich`. */
 export type Parla = CoreParla<Rich>;

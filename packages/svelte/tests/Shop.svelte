@@ -1,6 +1,5 @@
 <script>
-  import { useLocale, useParla } from '../src/index.ts';
-  import Rich from './Rich.svelte';
+  import { Rich, useLocale, useParla } from '../src/index.ts';
   import { shop } from './shop.ts';
 
   const locales = useLocale();

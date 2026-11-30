@@ -1,5 +1,5 @@
 ---
-description: Svelte 5 bindings. Re-exports @parlajs/core with rich text as data that a component renders.
+description: Svelte 5 bindings. Re-exports @parlajs/core with rich text as data that `<Rich>` renders.
 showAskAi: false
 ---
 
@@ -9,7 +9,7 @@ import { Badge } from 'vocs';
 
 <Badge>Framework adapter</Badge> `pnpm add @parlajs/svelte`
 
-Requires Svelte 5.36. Re-exports [`@parlajs/core`](/core/api), with rich text typed as data that a component renders.
+Requires Svelte 5.36. Re-exports [`@parlajs/core`](/core/api), with rich text typed as data that `<Rich>` renders.
 
 The [showcase](https://marcalexiei.github.io/parla-showcase/svelte/) runs on it.
 
@@ -57,6 +57,7 @@ The root component:
 | `useParla(list)`          | `{ t }`, a promise to `await` in `$derived`. Needs `experimental.async`       |
 | `useParlaLoaded(list)`    | `{ t }`, `undefined` until loaded                                             |
 | `useLocale()`             | `{ locale, locales, setLocale }`: read them from the object, not destructured |
+| `<Rich value>`            | Renders rich text. Also the name of its type                                  |
 | `Translations<typeof ns>` | The type of `t`, with `Rich` rich text                                        |
 
 A failed download reaches the nearest boundary; a failed switch rejects `setLocale`. The functions
@@ -114,34 +115,19 @@ Use `useParla` by default, and `useParlaLoaded` for a placeholder of your own, o
 
 ## Rich text
 
-Svelte has no element values, so a tag's callback returns a snippet and its children. The app renders
-them with a component of its own, `Rich.svelte`:
+Svelte has no element values, so a tag's callback returns a snippet and its children, and `<Rich>`
+renders the message:
 
 ```svelte
 <script lang="ts">
-  import type { Rich } from '@parlajs/svelte';
-  import Self from './Rich.svelte';
-
-  const { value }: { value: Rich } = $props();
-</script>
-
-{#if typeof value === 'string'}{value}{:else if 'snippet' in value}{@render value.snippet(value.children)}{:else}{#each value as part}<Self value={part} />{/each}{/if}
-```
-
-A component then passes it a tag's snippet:
-
-```svelte
-<script lang="ts">
-  import { useParla } from '@parlajs/svelte';
-  import type { Rich as Parts } from '@parlajs/svelte';
+  import { Rich, useParla } from '@parlajs/svelte';
   import { checkout } from './parla/namespaces/checkout.js';
-  import Rich from './Rich.svelte';
 
   const messages = useParla([checkout]);
   const t = $derived(await messages.t);
 </script>
 
-{#snippet link(children: Parts)}<a href="/terms"><Rich value={children} /></a>{/snippet}
+{#snippet link(children: Rich)}<a href="/terms"><Rich value={children} /></a>{/snippet}
 
 <p><Rich value={t.checkout.terms({ link: (children) => ({ snippet: link, children }) })} /></p>
 ```
