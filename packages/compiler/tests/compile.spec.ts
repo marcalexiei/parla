@@ -163,7 +163,7 @@ describe('ICU', () => {
       '(params: { count: number }): string',
     );
     expect(compile('icu', '{g, select, a {A} b {B} other {C}}').sig).toBe(
-      '(params: { g: "a" | "b" | (string & {}) }): string',
+      '<G extends string>(params: { g: "a" | "b" | "other" | Other<G> }): string',
     );
     expect(compile('icu', 'On {d, date, short}').sig).toBe(
       '(params: { d: Date | number }): string',
@@ -230,7 +230,7 @@ describe(signature, () => {
       '(params: { context: "part_one" } | { context: string; part: string | number; title: string | number }): string',
     );
     expect(compile('icu', '{g, select, a {A {n}} other {B {n}}}').sig).toBe(
-      '(params: { g: "a" | (string & {}); n: string | number }): string',
+      '<G extends string>(params: { g: "a" | "other" | Other<G>; n: string | number }): string',
     );
     // A nested plural is a second selector: the outer key still decides alone. A plain string needs every param.
     expect(

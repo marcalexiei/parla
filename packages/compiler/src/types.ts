@@ -89,6 +89,24 @@ export function paramType(kinds: ReadonlyArray<ParamKind>): string {
   return 'string | number';
 }
 
+/** A select param's listed keys as a type, `undefined` unless it also takes any other string. */
+function listedKeys(kinds: ReadonlyArray<ParamKind>): string | undefined {
+  const selects = kinds.filter((k) => k.kind === 'select');
+  if (
+    selects.every((s) => !s.open) ||
+    kinds.some((k) => k.kind === 'number' || k.kind === 'date')
+  ) {
+    return undefined;
+  }
+  const keys = new Set(selects.flatMap((s) => s.keys));
+  return keys.size > 0
+    ? [...keys.add('other')]
+        .toSorted()
+        .map((k) => JSON.stringify(k))
+        .join(' | ')
+    : undefined;
+}
+
 /** One params object: `names` typed by their uses, `selected` overriding a selector's type. */
 function fields(
   info: MessageInfo,
@@ -99,7 +117,10 @@ function fields(
   const out = [...names]
     .toSorted((a, b) => a.localeCompare(b))
     .map((name) => {
-      const type = name === selected?.[0] ? selected[1] : paramType(info.params.get(name) ?? []);
+      const kinds = info.params.get(name) ?? [];
+      const keys = listedKeys(kinds);
+      const open = keys === undefined ? paramType(kinds) : `${keys} | Other<G>`;
+      const type = name === selected?.[0] ? selected[1] : open;
       return `${prop(name)}: ${type}`;
     });
   let required = out.length;
@@ -112,6 +133,10 @@ function fields(
   }
   return { fields: out, required };
 }
+
+/** Any `string` but a literal, which only a generic tells apart: a literal makes `Record` a required key. */
+const OTHER =
+  'type Other<G extends string> = G extends string ? {} extends Record<G, 1> ? G : never : never;';
 
 /** `defaults`: markup the runtime renders when a call leaves it out (the config's `markup`). */
 export function signature(info: MessageInfo, defaults: ReadonlySet<string> = new Set()): string {
@@ -135,7 +160,9 @@ export function signature(info: MessageInfo, defaults: ReadonlySet<string> = new
   if (own.fields.length === 0) {
     return info.rich ? '(): Node' : ': Text';
   }
-  return `(params${own.required === 0 ? '?' : ''}: { ${own.fields.join('; ')} }): ${ret}`;
+  // One `G` for every select, as a union of methods with different type params is not callable.
+  const generic = own.fields.some((f) => f.includes('Other<G>')) ? '<G extends string>' : '';
+  return `${generic}(params${own.required === 0 ? '?' : ''}: { ${own.fields.join('; ')} }): ${ret}`;
 }
 
 interface Leaf {
@@ -246,6 +273,14 @@ function declare(
   }
 }
 
+function withAliases(code: string): string {
+  const aliases = [
+    ...(code.includes('Markup<Node>') ? ['type Markup<Node> = (children: Node) => Node;'] : []),
+    ...(code.includes('Other<G>') ? [OTHER] : []),
+  ];
+  return aliases.length > 0 ? `${aliases.join('\n')}\n\n${code}\n\nexport {};` : code;
+}
+
 export function namespaceTypes(
   messages: Map<string, { info: MessageInfo; source: string }>,
   name: string,
@@ -271,9 +306,7 @@ export function namespaceTypes(
   return {
     // One alias: TypeScript instantiates it once per node type, not once per tag. `export {}` keeps
     // it private, as a .d.ts otherwise exports every top-level name.
-    code: code.includes('Markup<Node>')
-      ? `type Markup<Node> = (children: Node) => Node;\n\n${code}\n\nexport {};`
-      : code,
+    code: withAliases(code),
     generic: holds(tree, true),
     usesText: leaves.some(([, leaf]) => leaf.leaf === ': Text'),
   };
