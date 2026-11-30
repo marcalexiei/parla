@@ -9,8 +9,15 @@
     },
     "packages/*": {},
     "site": {
-      // the MDX pages import the demos
-      "entry": ["src/examples/*Demo.tsx", "parla.config.ts", "vocs.config.ts", "vite.config.ts"],
+      // the MDX pages import the demos and the posts; Vocs reads `_mdx-wrapper.tsx`
+      "entry": [
+        "src/examples/*Demo.tsx",
+        "src/blog/Posts.tsx",
+        "src/pages/**/_mdx-wrapper.tsx",
+        "parla.config.ts",
+        "vocs.config.ts",
+        "vite.config.ts"
+      ],
       // its plugin loads the config, which imports the compiler's `build/`, absent before a build
       "vite": false
     },

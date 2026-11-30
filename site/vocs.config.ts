@@ -10,7 +10,19 @@ export default defineConfig({
   basePath: '/parla',
   baseUrl: 'https://marcalexiei.github.io',
   // `<base>` would send every chunk import to Pages, breaking previews and local builds
-  head: { base: false },
+  head: (path) => ({
+    base: false,
+    link: path.startsWith('/blog')
+      ? [
+          {
+            rel: 'alternate',
+            type: 'application/rss+xml',
+            title: 'Parla blog',
+            href: '/parla/rss.xml',
+          },
+        ]
+      : [],
+  }),
   // Vocs leaves `basePath` out of the sitemap's URLs
   sitemap: false,
   // GitHub Pages serves files: every page is prerendered.
@@ -22,7 +34,7 @@ export default defineConfig({
     { text: 'Formats', link: '/formats/icu', match: '/formats' },
     { text: 'Adapters', link: '/adapters/react', match: '/adapters' },
     { text: 'Tooling', link: '/tooling/x18n', match: '/tooling' },
-    { text: 'Blog', link: '/blog/introducing-parla', match: '/blog' },
+    { text: 'Blog', link: '/blog', match: '/blog' },
   ],
   sidebar: [
     {

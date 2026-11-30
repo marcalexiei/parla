@@ -112,7 +112,7 @@ pnpm site:dev         # docs site; `site:build` builds it
 - **Run through `vite`, not `vocs`**: the `vocs` CLI fixes its own Vite config, which `parla()` cannot join.
 - **The site runs on the packages' `build/`**, as an app would: `site:build` builds them first.
 - **`lint` generates the site's catalogs first** (`site:catalogs`): type-aware rules need `src/parla/`.
-- **`site/tsconfig.json` leaves out the Vocs and Vite configs**: Vocs's dependencies fail lib check on TS 7.
+- **`site/tsconfig.json` leaves out what imports Vocs: its config, Vite's and the blog**: Vocs's dependencies fail lib check on TS 7.
 
 ## Changesets
 
