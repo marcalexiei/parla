@@ -354,12 +354,15 @@ describe('types for a package on the Solid adapter', () => {
 
   it('augment it, so rich text is a Solid Element and `t()` proves its namespaces loaded', async () => {
     rmSync(pkg, { recursive: true, force: true });
+    put(pkg, 'package.json', {
+      name: '@acme/widget',
+      dependencies: { '@parlajs/core': '*', '@parlajs/solid': '*' },
+    });
     put(
       pkg,
       'parla.config.ts',
       configModule({
         locales: ['en', 'it'],
-        runtime: '@parlajs/solid',
         markup: ['strong'],
         namespaces: { widget: { format: 'icu', path: 'locales/{locale}/widget.json' } },
       }),
@@ -423,12 +426,12 @@ describe('types for a package on another adapter', () => {
   ])('augment @parlajs/$name, so rich text is a $node', async ({ name, node, from, read }) => {
     const pkg = join(tmp, `build-test-${name}`);
     rmSync(pkg, { recursive: true, force: true });
+    put(pkg, 'package.json', { name: '@acme/widget', dependencies: { [`@parlajs/${name}`]: '*' } });
     put(
       pkg,
       'parla.config.ts',
       configModule({
         locales: ['en', 'it'],
-        runtime: `@parlajs/${name}`,
         namespaces: { widget: { format: 'icu', path: 'locales/{locale}/widget.json' } },
       }),
     );
@@ -437,6 +440,7 @@ describe('types for a package on another adapter', () => {
     put(pkg, 'locales/it/widget.json', messages);
     const built = await build({ cwd: pkg });
     expect(built.diagnostics).toStrictEqual([]);
+    expect(built.config.runtime).toBe(`@parlajs/${name}`);
     put(
       pkg,
       'src/usage.ts',

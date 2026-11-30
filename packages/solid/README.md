@@ -41,7 +41,6 @@ render(
 );
 ```
 
-- Set `runtime: '@parlajs/solid'` in `parla.config.ts`.
 - A server loads what it renders. Before hydrating, `await parla.load([...])`: Solid warns of a
   mismatch where a boundary hydrates without its namespaces.
 

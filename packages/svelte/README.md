@@ -19,8 +19,7 @@ Svelte bindings for [Parla](https://github.com/marcalexiei/parla). Re-exports
 <Rich value={t.checkout.terms({ link: (children) => ({ snippet: link, children }) })} />
 ```
 
-Set `runtime: '@parlajs/svelte'` in `parla.config.ts`, and call `setParla(createParla({ catalog }))`
-in the root component. `Rich` is [a component of your own](https://marcalexiei.github.io/parla/adapters/svelte#rich-text).
+Call `setParla(createParla({ catalog }))` in the root component. `Rich` is [a component of your own](https://marcalexiei.github.io/parla/adapters/svelte#rich-text).
 
 ## License
 

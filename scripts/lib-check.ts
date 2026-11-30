@@ -142,7 +142,6 @@ function writeApp(app: string, name: string): void {
     join(app, 'parla.config.ts'),
     `export default ${JSON.stringify({
       locales: ['en', 'it'],
-      runtime: `@parlajs/${name}`,
       functions: { capitalize: 'string' },
       markup: ['strong'],
       namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
