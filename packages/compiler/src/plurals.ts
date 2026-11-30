@@ -13,17 +13,12 @@ interface Rules {
 const known = new Map<string, Rules | undefined>();
 
 function makeRules(locale: string, type: Intl.PluralRuleType): Rules | undefined {
-  try {
-    if (Intl.PluralRules.supportedLocalesOf(locale).length === 0) {
-      // It would answer for the machine's own locale.
-      return undefined;
-    }
-    const rules = new Intl.PluralRules(locale, { type });
-    return { rules, numbers: Map.groupBy(COMMON.map(String), (n) => rules.select(Number(n))) };
-  } catch {
-    // `pt_BR`, which `Intl` rejects.
+  if (Intl.PluralRules.supportedLocalesOf(locale).length === 0) {
+    // It would answer for the machine's own locale.
     return undefined;
   }
+  const rules = new Intl.PluralRules(locale, { type });
+  return { rules, numbers: Map.groupBy(COMMON.map(String), (n) => rules.select(Number(n))) };
 }
 
 /** `undefined` for a locale whose plurals `Intl` does not know. */

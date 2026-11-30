@@ -379,17 +379,12 @@ const DIGITLESS_SCRIPTS = new Set([
 
 /** Whether `Intl` writes 0 to 999 as JavaScript does: asking it in a browser costs what this saves. */
 function hasPlainDigits(locale: string): boolean {
-  try {
-    const { script = '' } = new Intl.Locale(locale).maximize();
-    const numbers = new Intl.NumberFormat(locale);
-    return (
-      DIGITLESS_SCRIPTS.has(script) &&
-      Array.from({ length: 1000 }, (_, n) => n).every((n) => numbers.format(n) === String(n))
-    );
-  } catch {
-    // `pt_BR`, which `Intl` rejects.
-    return false;
-  }
+  const { script = '' } = new Intl.Locale(locale).maximize();
+  const numbers = new Intl.NumberFormat(locale);
+  return (
+    DIGITLESS_SCRIPTS.has(script) &&
+    Array.from({ length: 1000 }, (_, n) => n).every((n) => numbers.format(n) === String(n))
+  );
 }
 
 const localeType = (config: ResolvedConfig): string =>

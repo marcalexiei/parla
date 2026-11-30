@@ -47,6 +47,16 @@ describe(loadConfig, () => {
   });
 
   it.each([
+    { locales: ['en', 'pt_BR'] },
+    { locales: ['en', 'pt-BR'], fallbacks: { pt_BR: ['en'] } },
+    { locales: ['en'], fallbacks: { en: ['pt_BR'] } },
+  ])('rejects the locale "pt_BR" in %j, as Intl does', async (config) => {
+    await expect(configWith(config)).rejects.toThrow(
+      'Locale "pt_BR" is not a locale tag: write "pt-BR"',
+    );
+  });
+
+  it.each([
     ['src', 'src/messages/{locale}/app.json'],
     ['.', '..locales/{locale}/app.json'],
     ['src/parla', '{locale}/../src/parla/{locale}.json'],
