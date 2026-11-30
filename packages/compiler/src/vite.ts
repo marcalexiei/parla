@@ -68,10 +68,7 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
       server.watcher.add([...watchFiles]);
       // a save that leaves the config as broken as before repeats nothing
       let failure: string | undefined;
-      const onChange = async (file: string): Promise<void> => {
-        if (!watchFiles.has(resolve(file))) {
-          return;
-        }
+      const rebuild = async (): Promise<void> => {
         const wasShown = shown !== undefined;
         try {
           const result = await run();
@@ -92,6 +89,19 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
           server.ws.send(shown);
         }
       };
+      // One build for files that change together, as on a branch switch.
+      let timer: NodeJS.Timeout | undefined;
+      const onChange = (file: string): void => {
+        if (watchFiles.has(resolve(file))) {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            void rebuild();
+          }, 50);
+        }
+      };
+      server.httpServer?.on('close', () => {
+        clearTimeout(timer);
+      });
       // A page that loads, or reloads as Vite sees the new chunk, has missed it.
       server.ws.on('connection', () => {
         if (shown) {
@@ -99,9 +109,7 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
         }
       });
       for (const event of ['change', 'add', 'unlink'] as const) {
-        server.watcher.on(event, (file: string) => {
-          void onChange(file);
-        });
+        server.watcher.on(event, onChange);
       }
     },
   };
