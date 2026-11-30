@@ -41,24 +41,27 @@ export const withParla = (Inner: Wrapper = Fragment): Wrapper =>
 render(<Cart />, { wrapper: withParla() });
 ```
 
+`createParla` needs the config's `functions` and `markup` here too: export them from one module for the
+app and the tests.
+
 ## Every `render` at once
 
 For specs that call `render` themselves, wrap it in a `setupFiles` entry:
 
 ```ts
 // test/setup.ts
-import type { RenderHookOptions, RenderOptions } from '@testing-library/react';
+import type * as Rtl from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 
 vi.mock('@testing-library/react', async (importOriginal) => {
-  const rtl = await importOriginal<typeof import('@testing-library/react')>();
+  const rtl = await importOriginal<typeof Rtl>();
   const { withParla } = await import('./parla.tsx');
   return {
     ...rtl,
-    render: (ui: ReactNode, options: RenderOptions = {}) =>
+    render: (ui: ReactNode, options: Rtl.RenderOptions = {}) =>
       rtl.render(ui, { ...options, wrapper: withParla(options.wrapper) }),
-    renderHook: (hook: () => unknown, options: RenderHookOptions<unknown> = {}) =>
+    renderHook: (hook: () => unknown, options: Rtl.RenderHookOptions<unknown> = {}) =>
       rtl.renderHook(hook, { ...options, wrapper: withParla(options.wrapper) }),
   };
 });
