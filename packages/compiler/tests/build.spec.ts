@@ -158,6 +158,14 @@ describe(build, () => {
     ]);
   });
 
+  it('keeps linters off every file', () => {
+    const out = join(app, 'src/parla');
+    const heads = readdirSync(out, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8').split('\n')[1]);
+    expect(new Set(heads)).toStrictEqual(new Set(['/* eslint-disable */']));
+  });
+
   it('reports translation problems', () => {
     const codes = result.diagnostics.map(
       (d) => `${d.level}:${d.code}:${d.namespace}:${d.locale}:${d.key ?? ''}`,
