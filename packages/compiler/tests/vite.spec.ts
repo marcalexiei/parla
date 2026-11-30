@@ -65,6 +65,22 @@ async function writeUntil(file: string, content: unknown, assertion: () => void)
 /** What the config of 'rebuilds once' counts. */
 const builds = (): number => (globalThis as unknown as { parlaBuilds: number }).parlaBuilds;
 
+/** A logger that keeps warnings in `lines` and parla's errors in `errors`. */
+function capture(): { logger: Logger; lines: Array<string>; errors: Array<string> } {
+  const lines: Array<string> = [];
+  const errors: Array<string> = [];
+  const logger = createLogger('silent');
+  logger.warn = (msg): void => {
+    lines.push(msg);
+  };
+  logger.error = (msg): void => {
+    if (msg.includes('parla')) {
+      errors.push(msg);
+    }
+  };
+  return { logger, lines, errors };
+}
+
 /** Edits a message, then adds a namespace in a folder that did not exist at start. */
 async function editAndAdd(dir: string): Promise<void> {
   await writeUntil(join(dir, 'locales/en/app.json'), { title: 'Two' }, () => {
@@ -214,6 +230,66 @@ export default {
     expect(builds()).toBe(before + 1);
   });
 
+  it('resolves a namespace after the build a change is about to start', async () => {
+    rmSync(tmp, { recursive: true, force: true });
+    put(
+      join(app, 'parla.config.ts'),
+      `${FROM_DISK}await new Promise((resolve) => setTimeout(resolve, 200));\n`,
+    );
+    put(join(app, 'locales/en/app.json'), { title: 'One' });
+    put(join(app, 'index.html'), '');
+    put(join(app, 'main.js'), '');
+    const { logger, errors } = capture();
+    server = await createServer({
+      root: app,
+      customLogger: logger,
+      // Only the events below
+      server: { port: 0, ws: false, watch: null },
+      plugins: [parla()],
+    });
+    await server.listen();
+    const address = server.httpServer?.address() as AddressInfo | null;
+    const get = async (file: string): Promise<{ status: number; text: string }> => {
+      const response = await fetch(`http://localhost:${address?.port}/${file}`);
+      return { status: response.status, text: await response.text() };
+    };
+    // As on a branch switch: a page imports a namespace not generated yet.
+    const add = async (ns: string): Promise<{ status: number; text: string }> => {
+      const file = join(app, `locales/en/${ns}.json`);
+      put(file, { hello: 'Added' });
+      put(
+        join(app, `${ns}.js`),
+        `import { ${ns} } from './src/parla/namespaces/${ns}.js';\n${ns};`,
+      );
+      server?.watcher.emit('add', file);
+      return get(`${ns}.js`);
+    };
+    const first = add('first');
+    // While the first build runs: the second answers after the next one.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 150);
+    });
+    expect(chunk(app, 'first')).toBe('');
+    const second = await add('second');
+    expect(second.status).toBe(200);
+    expect(second.text).toContain('/src/parla/namespaces/second.js');
+    await expect(first).resolves.toHaveProperty('status', 200);
+    // A build that fails answers too.
+    put(join(app, 'parla.config.ts'), 'throw new Error("boom");');
+    put(join(app, 'other.js'), "import { catalog } from './src/parla/catalog.js';\ncatalog;");
+    server.watcher.emit('change', join(app, 'parla.config.ts'));
+    await expect(get('other.js')).resolves.toHaveProperty('status', 200);
+    expect(errors).toStrictEqual([expect.stringMatching(/boom$/)]);
+    // A server that closes leaves no request waiting, which would keep it open.
+    const unanswered = Promise.allSettled([add('third')]);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    await server.close();
+    server = undefined;
+    await expect(unanswered).resolves.toHaveLength(1);
+  });
+
   it('rebuilds in `vite build --watch`', async () => {
     rmSync(tmp, { recursive: true, force: true });
     catalog(app, false);
@@ -249,22 +325,6 @@ export default {
     await addFromDisk(app);
   });
 });
-
-/** A logger that keeps warnings in `lines` and parla's errors in `errors`. */
-function capture(): { logger: Logger; lines: Array<string>; errors: Array<string> } {
-  const lines: Array<string> = [];
-  const errors: Array<string> = [];
-  const logger = createLogger('silent');
-  logger.warn = (msg): void => {
-    lines.push(msg);
-  };
-  logger.error = (msg): void => {
-    if (msg.includes('parla')) {
-      errors.push(msg);
-    }
-  };
-  return { logger, lines, errors };
-}
 
 /** `app` in en and it, where it leaves out `missing`. */
 function partly(missing: Array<string>, title = 'Uno'): void {
