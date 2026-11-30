@@ -26,7 +26,7 @@ function catalogErrors({ diagnostics, config }: BuildResult): ErrorPayload | und
 /** Runs `parla build` on start and on every catalog change. */
 export function parla(options: ParlaViteOptions = {}): Plugin {
   let root = process.cwd();
-  let watchFiles = new Set<string>();
+  let config: BuildResult['config'] | undefined;
   let isBuild = false;
   let logger: Logger | undefined;
   // One plugin serves every environment and rebuild: each would repeat the same warnings.
@@ -36,7 +36,7 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
 
   const run = async (): Promise<BuildResult> => {
     const result = await build({ cwd: root, config: options.config });
-    watchFiles = new Set(result.config.watchFiles.map((f) => resolve(f)));
+    ({ config } = result);
     for (const { level, line } of formatDiagnostics(
       fresh(result.diagnostics),
       result.config.root,
@@ -47,17 +47,20 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
     return result;
   };
 
+  const watched = (): Array<string> =>
+    config ? [...config.watchFiles, ...config.watchFolders] : [];
+
   return {
     name: 'parla',
     enforce: 'pre',
-    configResolved(config) {
-      root = options.root ? resolve(config.root, options.root) : config.root;
-      isBuild = config.command === 'build';
-      ({ logger } = config);
+    configResolved(vite) {
+      root = options.root ? resolve(vite.root, options.root) : vite.root;
+      isBuild = vite.command === 'build';
+      ({ logger } = vite);
     },
     async buildStart() {
       const result = await run();
-      for (const f of watchFiles) {
+      for (const f of watched()) {
         this.addWatchFile(f);
       }
       if (isBuild && result.diagnostics.some((d) => d.level === 'error')) {
@@ -65,7 +68,6 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
       }
     },
     configureServer(server: ViteDevServer) {
-      server.watcher.add([...watchFiles]);
       // a save that leaves the config as broken as before repeats nothing
       let failure: string | undefined;
       const rebuild = async (): Promise<void> => {
@@ -73,7 +75,7 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
         try {
           const result = await run();
           failure = undefined;
-          server.watcher.add([...watchFiles]);
+          server.watcher.add(watched());
           if (shown) {
             server.ws.send(shown);
           } else if (wasShown || result.written.length > 0) {
@@ -92,7 +94,7 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
       // One build for files that change together, as on a branch switch.
       let timer: NodeJS.Timeout | undefined;
       const onChange = (file: string): void => {
-        if (watchFiles.has(resolve(file))) {
+        if (config?.watches(resolve(file))) {
           clearTimeout(timer);
           timer = setTimeout(() => {
             void rebuild();

@@ -261,6 +261,84 @@ describe('parla build --watch', { timeout: 20_000 }, () => {
   });
 });
 
+/** A config that makes a namespace of each file in `locales/en`. */
+const FROM_DISK = `import { readdirSync } from 'node:fs';
+const files = readdirSync(new URL('locales/en', import.meta.url)).filter((f) => f.endsWith('.json'));
+if (files.includes('bad.json')) throw new Error('bad');
+export default {
+  locales: ['en', 'it'],
+  namespaces: Object.fromEntries(
+    files.map((f) => [f.slice(0, -5), { format: 'icu', path: 'locales/{locale}/' + f }]),
+  ),
+};
+`;
+
+/** What the config of 'is not loaded again' counts. */
+const loads = (): number => (globalThis as unknown as { parlaLoads: number }).parlaLoads;
+
+describe('a config that lists its catalogs from disk', { timeout: 20_000 }, () => {
+  let watching: CommandRun | undefined;
+  afterEach(() => {
+    watching?.close();
+    watching = undefined;
+  });
+
+  it('is loaded again when a catalog is added or removed', async () => {
+    fixture();
+    put('locales/it/app.json', { a: 'A', b: 'B', c: 'C' });
+    put('parla.config.ts', FROM_DISK);
+    const { run, out, err } = await parla('build', '--watch');
+    watching = run;
+    const prints = async (pattern: RegExp): Promise<void> => {
+      await vi.waitFor(
+        () => {
+          expect(summary(out.findLast((line) => isSummary(line)))).toMatch(pattern);
+        },
+        { timeout: 5000 },
+      );
+    };
+    const { last } = await edit(out, {
+      'locales/en/more.json': { hi: 'Hi' },
+      'locales/it/more.json': { hi: 'Ciao' },
+    });
+    expect(last).toMatch(/2 namespaces × 2 locales · 0 errors · 0 warnings/);
+    // the added one is followed as any other
+    const edited = await edit(out, { 'locales/it/more.json': {} });
+    expect(edited.lines).toStrictEqual([
+      'warning [missing-translation] more › it › hi: untranslated, using "en" (locales/it/more.json)',
+    ]);
+    // one it cannot load, then another set of files: not the failure Node keeps
+    put('locales/en/bad.json', {});
+    await vi.waitFor(
+      () => {
+        expect(err).toHaveLength(1);
+      },
+      { timeout: 5000 },
+    );
+    rmSync(join(tmp, 'locales/en/bad.json'));
+    put('locales/en/third.json', { x: 'X' });
+    await prints(/3 namespaces/);
+    rmSync(join(tmp, 'locales/en/third.json'));
+    rmSync(join(tmp, 'locales/en/more.json'));
+    await prints(/1 namespaces × 2 locales · 0 errors · 0 warnings/);
+  });
+
+  it('is not loaded again for other changes', async () => {
+    fixture();
+    put(
+      'parla.config.ts',
+      `globalThis.parlaLoads = (globalThis.parlaLoads ?? 0) + 1;\n${FROM_DISK}`,
+    );
+    const { run, out } = await parla('build', '--watch');
+    watching = run;
+    const before = loads();
+    await edit(out, { 'locales/en/app.json': { a: 'One' } });
+    put('locales/en/notes.txt', 'not a catalog');
+    await edit(out, { 'locales/en/app.json': { a: 'Two' } });
+    expect(loads()).toBe(before);
+  });
+});
+
 /** Runs the bin itself, as a terminal would. */
 const bin = (...args: Array<string>): { code: number | null; stdout: string; stderr: string } => {
   const ran = spawnSync(process.execPath, ['--conditions=@parlajs/source', cli, ...args], {

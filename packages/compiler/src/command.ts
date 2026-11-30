@@ -1,9 +1,10 @@
 import { existsSync, watch } from 'node:fs';
 import type { FSWatcher } from 'node:fs';
-import { basename, dirname } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { build, formatDiagnostics, unreported } from './build.ts';
+import type { ResolvedConfig } from './config.ts';
 
 const HELP = `Usage: parla <command> [options]
 
@@ -53,8 +54,8 @@ function watchedNames(files: ReadonlyArray<string>): Map<string, Set<string>> {
 }
 
 interface Folders {
-  /** Watches these files from now on; called after each build, as a config may name new catalogs. */
-  readonly follow: (files: ReadonlyArray<string>) => void;
+  /** Watches this config's files from now on; called after each build, as it may name new ones. */
+  readonly follow: (config: ResolvedConfig) => void;
   readonly close: () => void;
   readonly size: () => number;
 }
@@ -62,21 +63,23 @@ interface Folders {
 function watchFolders(changes: EventTarget): Folders {
   const watchers = new Map<string, FSWatcher>();
   let names = new Map<string, Set<string>>();
+  let watched: ResolvedConfig | undefined;
   let closed = false;
   const start = (dir: string): FSWatcher =>
     watch(dir, (_, name) => {
       // a folder holds more than catalogs; `name` is null where the platform does not tell
-      if (name === null || names.get(dir)?.has(name)) {
+      if (name === null || names.get(dir)?.has(name) || watched?.watches(join(dir, name))) {
         changes.dispatchEvent(new Event('change'));
       }
     });
   return {
-    follow(files) {
+    follow(config) {
       // a build may end after `close`
       if (closed) {
         return;
       }
-      names = watchedNames(files);
+      names = watchedNames(config.watchFiles);
+      watched = config;
       for (const [dir, watcher] of watchers) {
         if (!names.has(dir)) {
           watcher.close();
@@ -131,7 +134,7 @@ export async function runCommand(
   const write = command === 'build';
   const fresh = unreported();
 
-  const run = async (): Promise<{ failed: boolean; files: Array<string> }> => {
+  const run = async (): Promise<{ failed: boolean; config: ResolvedConfig }> => {
     const started = performance.now();
     const result = await build({ cwd, config: values.config, write });
     const { diagnostics, config } = result;
@@ -152,7 +155,7 @@ export async function runCommand(
     }
     return {
       failed: errors > 0 || (Boolean(values.strict) && warnings > 0),
-      files: config.watchFiles,
+      config,
     };
   };
 
@@ -175,8 +178,8 @@ export async function runCommand(
   let failure: string | undefined;
   const rebuild = async (): Promise<void> => {
     try {
-      const { files } = await run();
-      folders.follow(files);
+      const { config } = await run();
+      folders.follow(config);
       failure = undefined;
     } catch (error_) {
       const line = `parla: ${(error_ as Error).message}`;
@@ -193,7 +196,7 @@ export async function runCommand(
     }, 50);
   };
   changes.addEventListener('change', schedule);
-  folders.follow(first.files);
+  folders.follow(first.config);
   log(`parla: watching ${folders.size()} folders`);
   return {
     code,

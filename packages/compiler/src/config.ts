@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { icu } from '@parlajs/format-icu';
@@ -73,6 +73,10 @@ export interface ResolvedConfig {
   formats: Record<string, FormatAdapter>;
   /** Every file whose change should trigger a rebuild. */
   watchFiles: Array<string>;
+  /** Folders that hold catalogs, which a config may list from disk. */
+  watchFolders: Array<string>;
+  /** Whether a change to `file` should trigger a rebuild. */
+  readonly watches: (file: string) => boolean;
 }
 
 export class ConfigError extends Error {
@@ -92,9 +96,34 @@ export function defineConfig(config: ParlaConfig): ParlaConfig {
   return config;
 }
 
-async function importConfig(file: string): Promise<ParlaConfig> {
-  // The mtime busts Node's module cache, so a watcher sees an edited config.
-  const url = `${pathToFileURL(file).href}?t=${statSync(file, { bigint: true }).mtimeNs}`;
+interface Load {
+  /** How many times the catalog folders had other files than before. */
+  readonly version: number;
+  /** The catalogs in each folder. */
+  readonly names: ReadonlyMap<string, string>;
+  readonly list: (dir: string) => string;
+}
+
+/** The last load of each config file, for watchers. */
+const loads = new Map<string, Load>();
+
+/** The load to come, before the import: a file added meanwhile counts at the next one. */
+function nextLoad(file: string): Load | undefined {
+  const last = loads.get(file);
+  if (!last) {
+    return undefined;
+  }
+  const names = new Map([...last.names.keys()].map((dir) => [dir, last.list(dir)]));
+  const same = [...names].every(([dir, list]) => list === last.names.get(dir));
+  const next = { ...last, names, version: last.version + (same ? 0 : 1) };
+  loads.set(file, next);
+  return next;
+}
+
+async function importConfig(file: string, version: number): Promise<ParlaConfig> {
+  // Both bust Node's module cache, so a watcher sees an edited config, or one that lists new catalogs.
+  const { mtimeNs } = statSync(file, { bigint: true });
+  const url = `${pathToFileURL(file).href}?t=${mtimeNs}&v=${version}`;
   let mod: unknown;
   try {
     mod = await import(url);
@@ -166,7 +195,8 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
   if (!configFile && !existsSync(file)) {
     throw new ConfigError(`No ${CONFIG_FILE} in ${cwd}`);
   }
-  const config = await importConfig(file);
+  const load = nextLoad(file);
+  const config = await importConfig(file, load?.version ?? 0);
   const root = dirname(file);
   const sourceLocale = config.sourceLocale ?? 'en';
   const locales = config.locales ?? [sourceLocale];
@@ -186,7 +216,7 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
   checkCase('Namespaces', Object.keys(config.namespaces ?? {}));
   const outDir = resolve(root, config.outDir ?? 'src/parla');
   const namespaces: Array<ResolvedNamespace> = [];
-  const watchFiles = [file];
+  const catalogs: Array<string> = [];
   for (const [name, ns] of Object.entries(config.namespaces ?? {})) {
     if (!NAMESPACE_NAME.test(name)) {
       throw new ConfigError(
@@ -208,8 +238,25 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
       );
     }
     namespaces.push(resolved);
-    watchFiles.push(...files);
+    catalogs.push(...files);
   }
+
+  const watchFiles = [file, ...catalogs];
+  const extensions = new Set(catalogs.map((f) => extname(f)));
+  const folders = new Set(catalogs.map((f) => dirname(f)));
+  const isCatalog = (f: string): boolean => extensions.has(extname(f));
+  const list = (dir: string): string =>
+    existsSync(dir)
+      ? readdirSync(dir)
+          .filter((f) => isCatalog(f))
+          .toSorted()
+          .join('/')
+      : '';
+  loads.set(file, {
+    version: load?.version ?? 0,
+    names: new Map([...folders].map((dir) => [dir, load?.names.get(dir) ?? list(dir)])),
+    list,
+  });
 
   return {
     root,
@@ -224,6 +271,8 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
     formats: { ...defaultFormats, ...config.formats },
     namespaces,
     watchFiles,
+    watchFolders: [...folders],
+    watches: (f) => watchFiles.includes(f) || (folders.has(dirname(f)) && isCatalog(f)),
   };
 }
 

@@ -80,6 +80,47 @@ async function editAndAdd(dir: string): Promise<void> {
   });
 }
 
+/** A config that makes a namespace of each file in `locales/en`. */
+const FROM_DISK = `import { readdirSync } from 'node:fs';
+export default {
+  locales: ['en'],
+  namespaces: Object.fromEntries(
+    readdirSync(new URL('locales/en', import.meta.url)).map((f) => [
+      f.slice(0, -5),
+      { format: 'icu', path: 'locales/{locale}/' + f },
+    ]),
+  ),
+};
+`;
+
+/** Long enough that no rebuild of an earlier write is left to come. */
+const settle = async (): Promise<void> => {
+  await new Promise((resolve) => {
+    setTimeout(resolve, 500);
+  });
+};
+
+/** Adds a catalog to a config that lists them from disk, edits it, then takes it away. */
+async function addFromDisk(dir: string): Promise<void> {
+  const extra = join(dir, 'locales/en/extra.json');
+  await writeUntil(join(dir, 'locales/en/app.json'), { title: 'Two' }, () => {
+    expect(chunk(dir, 'app')).toContain('Two');
+  });
+  await settle();
+  put(extra, { hello: 'Added' });
+  await eventually(() => {
+    expect(chunk(dir, 'extra')).toContain('Added');
+  });
+  await writeUntil(extra, { hello: 'Changed' }, () => {
+    expect(chunk(dir, 'extra')).toContain('Changed');
+  });
+  await settle();
+  rmSync(extra);
+  await eventually(() => {
+    expect(chunk(dir, 'extra')).toBe('');
+  });
+}
+
 // Three waits of up to 5 s each, so a missed rebuild fails its own wait, not the test timeout
 describe('the Vite plugin, so `parla build --watch` is not needed', { timeout: 20_000 }, () => {
   let server: ViteDevServer | undefined;
@@ -111,6 +152,25 @@ describe('the Vite plugin, so `parla build --watch` is not needed', { timeout: 2
     await server.listen();
     expect(chunk(dir, 'app')).toContain('One');
     await editAndAdd(dir);
+  });
+
+  it.each([
+    ['in the Vite root', app],
+    ['in a folder outside it', join(tmp, 'i18n')],
+  ])('follows a config that lists catalogs from disk, %s', async (_, dir) => {
+    rmSync(tmp, { recursive: true, force: true });
+    put(join(dir, 'parla.config.ts'), FROM_DISK);
+    put(join(dir, 'locales/en/app.json'), { title: 'One' });
+    put(join(app, 'index.html'), '');
+    server = await createServer({
+      root: app,
+      logLevel: 'silent',
+      server: { port: 0, ws: false },
+      plugins: [parla(dir === app ? {} : { root: dir })],
+    });
+    await server.listen();
+    expect(chunk(dir, 'app')).toContain('One');
+    await addFromDisk(dir);
   });
 
   it('rebuilds once for files that change together', async () => {
@@ -170,6 +230,23 @@ export default {
       expect(chunk(app, 'app')).toContain('One');
     });
     await editAndAdd(app);
+  });
+
+  it('follows a config that lists catalogs from disk in `vite build --watch`', async () => {
+    rmSync(tmp, { recursive: true, force: true });
+    put(join(app, 'parla.config.ts'), FROM_DISK);
+    put(join(app, 'locales/en/app.json'), { title: 'One' });
+    put(join(app, 'main.js'), "export { catalog } from './src/parla/catalog.js';");
+    watcher = (await viteBuild({
+      root: app,
+      logLevel: 'silent',
+      plugins: [parla()],
+      build: { watch: {}, lib: { entry: 'main.js', formats: ['es'], fileName: 'main' } },
+    })) as Rolldown.RolldownWatcher;
+    await eventually(() => {
+      expect(chunk(app, 'app')).toContain('One');
+    });
+    await addFromDisk(app);
   });
 });
 
