@@ -360,4 +360,21 @@ describe('the parla bin', () => {
     expect(bad.code).toBe(1);
     expect(bad.stderr).toMatch(/^parla: Unknown option '--fast'/);
   });
+
+  it('tells where a config fails', () => {
+    fixture();
+    // A fresh process: Vitest's own imports lose the position.
+    put('parla.config.ts', "export default {\n  locales: ['en'],\n  sourceLocale 'en',\n};\n");
+    expect(bin('check').stderr).toMatch(
+      /^parla: Cannot load .*parla\.config\.ts:3: Unexpected token/,
+    );
+    put('parla.config.ts', 'export default {\n  locales: missing(),\n};\n');
+    expect(bin('check').stderr).toMatch(
+      /^parla: Cannot load .*parla\.config\.ts:2:12: missing is not defined\n$/,
+    );
+    put('parla.config.ts', "import './missing.ts';\n");
+    expect(bin('check').stderr).toMatch(
+      /^parla: Cannot load .*parla\.config\.ts: Cannot find module/,
+    );
+  });
 });
