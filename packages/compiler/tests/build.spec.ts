@@ -1297,9 +1297,9 @@ describe('a build', () => {
     const cwd = vi.spyOn(process, 'cwd').mockReturnValue(dir);
     try {
       const { written } = await build();
-      expect(written.map((f) => f.slice(dir.length + 1)).toSorted()).toStrictEqual([
-        'src/parla/catalog.d.ts',
-        'src/parla/catalog.js',
+      expect(written.toSorted()).toStrictEqual([
+        join(dir, 'src/parla/catalog.d.ts'),
+        join(dir, 'src/parla/catalog.js'),
       ]);
     } finally {
       cwd.mockRestore();
@@ -1328,7 +1328,7 @@ describe(formatDiagnostics, () => {
 describe('catalogs no one writes by hand', () => {
   const dir = join(tmp, 'build-test-limits');
 
-  async function buildOf(catalog: object): Promise<Array<string>> {
+  async function buildOf(catalog: unknown): Promise<Array<string>> {
     rmSync(dir, { recursive: true, force: true });
     const namespaces = { app: { format: 'icu', path: 'locales/{locale}/app.json' } };
     put(dir, 'parla.config.ts', configModule({ locales: ['en'], namespaces }));
@@ -1339,10 +1339,8 @@ describe('catalogs no one writes by hand', () => {
 
   it('fails groups nested too deep, and dotted keys', async () => {
     const path = `${'a.'.repeat(99)}a`;
-    let nested: object = { a: 'x' };
-    for (let i = 0; i < 2000; i += 1) {
-      nested = { a: nested };
-    }
+    // Not `JSON.stringify`, which overflows Windows's smaller stack.
+    const nested = `${'{"a":'.repeat(2000)}"x"${'}'.repeat(2000)}`;
     const tooDeep = ['invalid-resource:101:more than 100 levels of keys'];
     await expect(buildOf(nested)).resolves.toStrictEqual(tooDeep);
     await expect(buildOf({ [`${path}.a`]: 'x' })).resolves.toStrictEqual(tooDeep);

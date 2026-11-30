@@ -37,7 +37,9 @@ export function typecheck(
     include,
   };
   writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify(tsconfig, null, 2));
-  return spawnSync(join(repo, 'node_modules/.bin/tsc'), ['-p', join(dir, 'tsconfig.json')], {
+  // Not `.bin/tsc`, a shell script on Windows.
+  const tsc = join(repo, 'node_modules/typescript/bin/tsc');
+  return spawnSync(process.execPath, [tsc, '-p', join(dir, 'tsconfig.json')], {
     encoding: 'utf8',
   }).stdout;
 }
