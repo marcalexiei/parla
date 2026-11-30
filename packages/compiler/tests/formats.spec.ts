@@ -180,6 +180,13 @@ describe('ICU, against intl-messageformat', () => {
     expect(() => icu.parse(source)).toThrow(message);
   });
 
+  it.each([
+    ['{n, plural, one {#} other {#}', 'ICU Unexpected message end at line 1 col 30 of the message'],
+    ['Hi\n{a b}', 'ICU invalid syntax at line 2 col 4 of the message'],
+  ])('explains invalid syntax in one line: %j', (source, message) => {
+    expect(() => icu.parse(source)).toThrow(new Error(message));
+  });
+
   const ARABIC = 'zero {a} one {b} two {c} few {d} many {e} other {f}';
 
   it.each([
