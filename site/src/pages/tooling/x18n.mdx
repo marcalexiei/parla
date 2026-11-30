@@ -28,14 +28,18 @@ Keep `src/parla/` in `.gitignore`: x18n would read its generated chunks as catal
 
 ## What it reads
 
-|                   |                                                                                                                            |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Catalogs          | Each under the namespace its `parla.config.ts` gives it                                                                    |
-| Usages            | `t.ns.key()` on a `t` from `useParla([ns])`, `useParlaLoaded([ns])` or a `{ t }: { t: Translations<typeof ns> }` parameter |
-| Templates         | `.vue`, `.svelte` and `.astro`: scripts, frontmatter and template expressions                                              |
-| Params and markup | Parla's own ICU and MF2 parsers, with the config's `functions` and `markup`                                                |
-| Custom formats    | A namespace's messages through its own adapter, from the config's `formats`                                                |
-| Selects           | Branches that need different params are left to TypeScript, which checks each one                                          |
+|                   |                                                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Catalogs          | Each under the namespace its `parla.config.ts` gives it                                                                           |
+| Usages            | `t.ns.key()` on a `t` from `useParla([ns])`, `useParlaLoaded([ns])` or a parameter `t` or `{ t }` typed `Translations<typeof ns>` |
+| Templates         | `.vue`, `.svelte` and `.astro`: scripts, frontmatter and template expressions                                                     |
+| Params and markup | Parla's own ICU and MF2 parsers, with the config's `functions` and `markup`                                                       |
+| Custom formats    | A namespace's messages through its own adapter, from the config's `formats`                                                       |
+| Selects           | Branches that need different params are left to TypeScript, which checks each one                                                 |
+
+A key chosen at run time, `t.ns.group[key]()`, or a group passed on, `pick(t.ns.group)`, counts every
+key under it as used. x18n reads no types, so annotate a callback's `t`:
+`(t: Translations<typeof ns>) => t.ns.key()`.
 
 For templates, add their extensions to `usage.include`. A namespace counts only when imported from
 its `namespaces/{ns}.js`. A catalog read through [`parseFile`](/formats/writing-an-adapter#catalog-files)

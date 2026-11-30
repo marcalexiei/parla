@@ -42,22 +42,63 @@ export interface ParlaOptions {
 const isNode = (value: unknown): value is Node =>
   typeof value === 'object' && value !== null && typeof (value as Node).type === 'string';
 
-/** `t.cart.items` → `{ root: 't', segments: ['cart', 'items'] }`; undefined for computed or non-member chains. */
-function memberChain(node: Node): { root: Node; segments: Array<Node> } | undefined {
-  const segments: Array<Node> = [];
-  let current: unknown = node;
-  while (isNode(current) && current.type === 'MemberExpression') {
-    if (current['computed'] || !isNode(current['property'])) {
-      return undefined;
-    }
-    segments.unshift(current['property']);
-    current = current['object'];
-  }
-  if (!isNode(current) || current.type !== 'Identifier' || segments.length === 0) {
+const stringValue = (node: unknown): string | undefined =>
+  isNode(node) && node.type === 'Literal' && typeof node['value'] === 'string'
+    ? node['value']
+    : undefined;
+
+interface Segment {
+  readonly name: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+interface Chain {
+  readonly root: Node;
+  /** Up to the first key chosen at run time. */
+  readonly segments: ReadonlyArray<Segment>;
+  /** Whether no key is chosen at run time: `t.cart[key]` is not static. */
+  readonly isStatic: boolean;
+  /** Every member expression of the chain. */
+  readonly members: ReadonlyArray<Node>;
+}
+
+/** A member's name, as `.items` or `['items']`; undefined for `[key]`. */
+function segmentOf({ computed, property }: Node): Segment | undefined {
+  if (!isNode(property)) {
     return undefined;
   }
-  return { root: current, segments };
+  const { start, end } = property;
+  if (!computed) {
+    return { name: property['name'] as string, start, end };
+  }
+  const name = stringValue(property);
+  return name === undefined ? undefined : { name, start: start + 1, end: end - 1 };
 }
+
+/** `t.cart.items` → root `t`, segments `cart` and `items`; undefined unless its root is a name. */
+function memberChain(node: Node): Chain | undefined {
+  const members: Array<Node> = [];
+  let current: unknown = node;
+  while (isNode(current) && current.type === 'MemberExpression') {
+    members.unshift(current);
+    current = current['object'];
+  }
+  if (!isNode(current) || current.type !== 'Identifier' || members.length === 0) {
+    return undefined;
+  }
+  const segments: Array<Segment> = [];
+  for (const member of members) {
+    const segment = segmentOf(member);
+    if (!segment) {
+      break;
+    }
+    segments.push(segment);
+  }
+  return { root: current, segments, isStatic: segments.length === members.length, members };
+}
+
+const keyOf = (key: ReadonlyArray<Segment>): string => key.map(({ name }) => name).join('.');
 
 /** Names of an object literal's keys, or undefined when a spread or computed key hides some. */
 function staticKeys(node: unknown): Array<string> | undefined {
@@ -87,11 +128,6 @@ interface Binding {
 }
 
 const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
-
-const stringValue = (node: unknown): string | undefined =>
-  isNode(node) && node.type === 'Literal' && typeof node['value'] === 'string'
-    ? node['value']
-    : undefined;
 
 // Parla writes each namespace to `namespaces/<name>.js`, so the path names it whatever the binding.
 const NAMESPACE_MODULE = /\/namespaces\/(?<name>[^/]+)\.js$/;
@@ -173,17 +209,21 @@ function tName(pattern: Node): string | undefined {
   return undefined;
 }
 
-/** `{ t }: { t: Translations<typeof ns> }` in a component's params: `t` passed down by a parent. */
-function propBinding(
+/** `t: Translations<typeof ns>`, or `{ t }: { t: Translations<typeof ns> }`, in a function's params. */
+function paramBinding(
   param: Node,
   imports: ReadonlyMap<string, string>,
 ): [string, Array<string>] | undefined {
-  const literal = (param['typeAnnotation'] as Node | null)?.['typeAnnotation'];
+  const type = (param['typeAnnotation'] as Node | null)?.['typeAnnotation'];
+  if (param.type === 'Identifier') {
+    const namespaces = translationsOf(type, imports);
+    return namespaces && [param['name'] as string, namespaces];
+  }
   const name = param.type === 'ObjectPattern' ? tName(param) : undefined;
-  if (!isNode(literal) || literal.type !== 'TSTypeLiteral' || name === undefined) {
+  if (!isNode(type) || type.type !== 'TSTypeLiteral' || name === undefined) {
     return undefined;
   }
-  for (const member of literal['members'] as Array<Node>) {
+  for (const member of type['members'] as Array<Node>) {
     const { key } = member;
     if (member.type === 'TSPropertySignature' && isNode(key) && key['name'] === 't') {
       const annotation = (member['typeAnnotation'] as Node | null)?.['typeAnnotation'];
@@ -204,7 +244,7 @@ function collectBindings(node: Node, scope: Node, collect: Collect): void {
   const { callees, imports, out } = collect;
   const inner = FUNCTIONS.has(node.type) ? node : scope;
   for (const param of FUNCTIONS.has(node.type) ? (node['params'] as Array<Node>) : []) {
-    const binding = propBinding(param, imports);
+    const binding = paramBinding(param, imports);
     if (binding) {
       out.push({ name: binding[0], namespaces: binding[1], scope: node });
     }
@@ -279,34 +319,41 @@ function accessorScanner(callees: ReadonlySet<string>, declared: Declared): Scan
       const root = program as unknown as Node;
       collectBindings(root, root, { callees, imports: namespaceImports(root), out: bindings });
       const usages: Array<Usage> = [];
+      // A chain is read whole, from its outermost member.
+      const read = new Set<Node>();
+
+      /** `t.ns.…` on a bound `t`, with the key split from its namespace. */
+      const keyChain = (
+        node: Node,
+      ): (Chain & { namespace: Segment; key: Array<Segment> }) | undefined => {
+        const chain = memberChain(node);
+        const binding = chain && resolve(bindings, chain.root['name'] as string, node.start);
+        // `t` is keyed by namespace: `t.checkout.title()`.
+        const [namespace, ...key] = chain?.segments ?? [];
+        return chain && namespace && binding?.namespaces.includes(namespace.name)
+          ? { ...chain, namespace, key }
+          : undefined;
+      };
+      const markRead = ({ members }: Chain): void => {
+        for (const member of members) {
+          read.add(member);
+        }
+      };
 
       new Visitor({
         CallExpression(expression): void {
           const call = expression as unknown as Node;
           const { callee } = call;
-          if (!isNode(callee)) {
+          const chain = isNode(callee) ? keyChain(callee) : undefined;
+          const [first] = chain?.key ?? [];
+          const last = chain?.key.at(-1);
+          if (!chain?.isStatic || !first || !last) {
             return;
           }
-          const chain = memberChain(callee);
-          const binding = chain && resolve(bindings, chain.root['name'] as string, call.start);
-          if (!chain || !binding) {
-            return;
-          }
-          // `t` is keyed by namespace: `t.checkout.title()`.
-          const [head, ...segments] = chain.segments;
-          const namespace = head?.['name'] as string | undefined;
-          const [first] = segments;
-          const last = segments.at(-1);
-          if (
-            namespace === undefined ||
-            !binding.namespaces.includes(namespace) ||
-            !first ||
-            !last
-          ) {
-            return;
-          }
+          markRead(chain);
+          const namespace = chain.namespace.name;
           const [params] = call['arguments'] as Array<Node>;
-          const raw = segments.map((segment) => segment['name'] as string).join('.');
+          const raw = keyOf(chain.key);
           usages.push({
             raw,
             range: { start: first.start, end: last.end },
@@ -316,6 +363,38 @@ function accessorScanner(callees: ReadonlySet<string>, declared: Declared): Scan
             kind: 'accessor',
             dynamic: false,
             namespace,
+          });
+        },
+        // Not called: a group, a message passed on, or a key chosen at run time.
+        MemberExpression(expression): void {
+          const node = expression as unknown as Node;
+          const chain = read.has(node) ? undefined : keyChain(node);
+          if (!chain) {
+            return;
+          }
+          markRead(chain);
+          const { namespace, key, isStatic } = chain;
+          const raw = keyOf(key);
+          const usage = { kind: 'accessor' as const, namespace: namespace.name };
+          const [first] = key;
+          const last = key.at(-1);
+          if (isStatic && first && last) {
+            usages.push({
+              ...usage,
+              raw,
+              range: { start: first.start, end: last.end },
+              dynamic: false,
+            });
+          }
+          usages.push({
+            ...usage,
+            // A `keyPrefix`, as x18n would write `raw` over the range on a rename, dot included; the
+            // dot keeps `status` from reaching `statusText`.
+            raw: '',
+            keyPrefix: raw ? `${raw}.` : undefined,
+            // Not the key's range: x18n keeps one usage per range.
+            range: { start: node.start, end: node.end },
+            dynamic: 'prefix',
           });
         },
       }).visit(program);

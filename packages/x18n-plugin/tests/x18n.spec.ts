@@ -98,7 +98,7 @@ t.checkout.title();
 function A() {
   const { t } = useParla([checkout]);
   t.common.title();
-  t.checkout[key]();
+  t.common[key]();
   other.checkout.title();
 }
 function B() {
@@ -152,6 +152,52 @@ function Elsewhere({ t }: Props) {
       { raw: 'title', namespace: 'checkout', params: [] },
       { raw: 'total', namespace: 'common', params: ['amount'] },
       { raw: 'cell', namespace: 'checkout', params: [] },
+    ]);
+  });
+
+  it('follows a parameter typed Translations<typeof ns>', async () => {
+    await expect(
+      usages(`${header}
+function setup(t: Translations<typeof checkout | typeof shared>) {
+  t.checkout.form.min();
+}
+createTitle({ message: (tr: Translations<typeof shared>) => tr.common.title() });
+function skipped(t: Translations<typeof other>, message: (t: Translations<typeof checkout>) => string) {
+  t.checkout.title();
+}`),
+    ).resolves.toStrictEqual([
+      { raw: 'form.min', namespace: 'checkout', params: [] },
+      { raw: 'title', namespace: 'common', params: [] },
+    ]);
+  });
+
+  it('counts every key a key chosen at run time may reach', async () => {
+    const text = `${header}
+function A({ code }) {
+  const { t } = useParla([checkout]);
+  t.checkout.status[code]();
+  t.checkout.form[code].label();
+  t.checkout['cart-items']();
+  byKey(t.checkout.sort, code);
+  t.checkout[code]();
+  render(t.checkout.title);
+}`;
+    const { usages: found } = await scanner().scan({ path: 'app.tsx', text } as never, context);
+    expect(
+      found.map(({ raw, keyPrefix, dynamic, range }) => [
+        keyPrefix ?? raw,
+        dynamic,
+        text.slice(range.start, range.end),
+      ]),
+    ).toStrictEqual([
+      ['status.', 'prefix', 't.checkout.status[code]'],
+      ['form.', 'prefix', 't.checkout.form[code].label'],
+      ['cart-items', false, 'cart-items'],
+      ['sort', false, 'sort'],
+      ['sort.', 'prefix', 't.checkout.sort'],
+      ['', 'prefix', 't.checkout[code]'],
+      ['title', false, 'title'],
+      ['title.', 'prefix', 't.checkout.title'],
     ]);
   });
 
