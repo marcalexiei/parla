@@ -23,7 +23,7 @@ overrides:
   '@parlajs/format-mf2': file:../parla/.packs/parlajs-format-mf2-0.0.0.tgz
 ```
 
-[parla-showcase](https://github.com/marcalexiei/parla-showcase) is set up this way.
+[parla-showcase](https://github.com/parlajs/parla-showcase) is set up this way.
 
 ## Workflows that commit
 
@@ -32,4 +32,4 @@ The lefthook `pre-commit` hook formats, lints and tests; a committing workflow s
 ## License
 
 Contributions are under the [MIT License](../LICENSE). Report bugs in
-[issues](https://github.com/marcalexiei/parla/issues/new).
+[issues](https://github.com/parlajs/parla/issues/new).

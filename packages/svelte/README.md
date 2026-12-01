@@ -1,6 +1,6 @@
 # @parlajs/svelte
 
-Svelte bindings for [Parla](https://github.com/marcalexiei/parla). Re-exports
+Svelte bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 [`@parlajs/core`](../core), with rich text as data that `<Rich>` renders. Requires Svelte 5.36.
 
 ```svelte

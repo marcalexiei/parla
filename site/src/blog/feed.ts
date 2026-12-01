@@ -3,7 +3,7 @@ import type { Plugin } from 'vite';
 import { readPosts } from './readPosts.ts';
 import type { PostMeta } from './readPosts.ts';
 
-const SITE = 'https://marcalexiei.github.io/parla';
+const SITE = 'https://parlajs.github.io/parla';
 
 const escape = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

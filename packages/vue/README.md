@@ -1,6 +1,6 @@
 # @parlajs/vue
 
-Vue bindings for [Parla](https://github.com/marcalexiei/parla). Re-exports
+Vue bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 [`@parlajs/core`](../core), with rich text as Vue's `VNodeChild`. Requires Vue 3.5.
 
 ```vue

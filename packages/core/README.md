@@ -1,6 +1,6 @@
 # @parlajs/core
 
-[Parla](https://github.com/marcalexiei/parla)'s framework-agnostic runtime. Apps usually use it
+[Parla](https://github.com/parlajs/parla)'s framework-agnostic runtime. Apps usually use it
 through an adapter such as [`@parlajs/react`](../react), which re-exports it.
 
 ```ts

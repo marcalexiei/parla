@@ -1,6 +1,6 @@
 # @parlajs/react
 
-React bindings for [Parla](https://github.com/marcalexiei/parla). Re-exports
+React bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 [`@parlajs/core`](../core), with rich text as React nodes. Requires React 19.
 
 ```tsx
