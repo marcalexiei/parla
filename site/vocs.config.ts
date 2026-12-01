@@ -128,7 +128,7 @@ export default defineConfig({
       text: 'Links',
       items: [
         { text: 'GitHub', link: repo },
-        { text: 'Showcase', link: 'https://github.com/parlajs/parla-showcase' },
+        { text: 'Showcase', link: 'https://parlajs.github.io/parla-showcase/' },
         { text: 'Benchmarks', link: 'https://github.com/parlajs/parla-benchmark' },
       ],
     },
