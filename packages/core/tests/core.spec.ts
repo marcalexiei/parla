@@ -94,7 +94,7 @@ describe(createParla, () => {
     const parla = createParla({ catalog });
     const t = await parla.load([steps]);
     expect(Object.entries(t['steps'] as object)).toStrictEqual([['then', expect.any(Function)]]);
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     expect(parla.loaded([steps])).toBeDefined();
   });
 
@@ -141,7 +141,7 @@ describe(createParla, () => {
     const again = createParla({ ...options });
     expect(again.loaded([ns])).toBeUndefined();
     await expect(hi(again)).resolves.toBe(first);
-    await again.setLocale('it');
+    await again.switchLocale('it');
     expect(factories).toStrictEqual(['en', 'it']);
     // The same object, changed since.
     options.timeZone = 'Europe/Rome';
@@ -217,7 +217,7 @@ describe(createParla, () => {
     await expect(parla.load(list)).resolves.toHaveProperty('checkout');
     list.pop();
     expect(parla.loaded(list)).toBe(t);
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     expect(parla.loaded(list)).not.toBe(t);
     expect(parla.loaded(list, 'en')).toBe(t);
   });
@@ -328,7 +328,7 @@ describe(createParla, () => {
     parla.subscribe(() => {
       seen.push(parla.locale);
     });
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     expect(calls).toStrictEqual(['en/common', 'it/common']);
     expect(seen).toStrictEqual(['it']);
     expect(parla.locale).toBe('it');
@@ -356,7 +356,7 @@ describe(createParla, () => {
     };
     const parla = createParla({ catalog });
     await parla.load([slow]);
-    const switching = parla.setLocale('it');
+    const switching = parla.switchLocale('it');
     // a component mounting while `common` downloads for `it`
     await parla.load([checkout]);
     release();
@@ -376,7 +376,7 @@ describe(createParla, () => {
       parla.subscribe(() => {
         ready.push(!started || parla.loaded([checkout]) !== undefined);
       });
-      const switching = parla.setLocale('it');
+      const switching = parla.switchLocale('it');
       for (let i = 0; i < microtasks; i += 1) {
         // oxlint-disable-next-line no-await-in-loop -- one microtask each
         await Promise.resolve();
@@ -399,7 +399,7 @@ describe(createParla, () => {
     const parla = createParla({ catalog });
     const listener = vi.fn<() => void>();
     parla.subscribe(listener);
-    const switching = parla.setLocale('it');
+    const switching = parla.switchLocale('it');
     expect(listener).not.toHaveBeenCalled();
     await switching;
     expect(listener).toHaveBeenCalledTimes(1);
@@ -407,7 +407,7 @@ describe(createParla, () => {
 
   it('keeps the last of several concurrent switches', async () => {
     const parla = createParla({ catalog });
-    await Promise.all([parla.setLocale('it'), parla.setLocale('en')]);
+    await Promise.all([parla.switchLocale('it'), parla.switchLocale('en')]);
     expect(parla.locale).toBe('en');
   });
 
@@ -474,7 +474,7 @@ describe(createParla, () => {
     const t = await parla.load([common, checkout]);
     expect(parla.loaded([checkout, common])).toBe(t);
     expect(parla.loaded([common])?.['common']).toBe(t['common']);
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     const italian = parla.loaded([common]);
     expect((italian?.['common'] as Common | undefined)?.nav.home()).toBe('Inizio');
     expect(calls).toStrictEqual(['en/checkout', 'en/common', 'it/checkout', 'it/common']);
@@ -484,7 +484,7 @@ describe(createParla, () => {
     const { common, calls } = makeNamespaces();
     const parla = createParla({ catalog });
     const english = await parla.load([common]);
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     // The screen still shows English.
     expect(parla.loaded([common], 'en')).toBe(english);
     await expect(parla.load([common], 'en')).resolves.toBe(english);
@@ -557,7 +557,7 @@ describe('namespace objects', () => {
     };
     const parla = createParla({ catalog });
     const t = await parla.load([app.common, app.common]);
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     const tUi = await parla.load([uiCommon, ui.checkout]);
     expect((t['common'] as Common).nav.home()).toBe('Home');
     const tIt = await parla.load([app.common]);

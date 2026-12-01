@@ -123,11 +123,11 @@ export function useParlaLoaded<const L extends ReadonlyArray<Namespace>>(
   };
 }
 
-/** The locale on screen, the supported ones, and a setter that loads before switching. */
+/** The locale on screen, the supported ones, and a switch that loads first. */
 export function useLocale(): {
   readonly locale: Locale;
   readonly locales: ReadonlyArray<Locale>;
-  readonly setLocale: (locale: Locale) => Promise<void>;
+  readonly switchLocale: (locale: Locale) => Promise<void>;
 } {
   const source = useSource();
   return {
@@ -137,6 +137,6 @@ export function useLocale(): {
     get locales() {
       return source.parla.locales;
     },
-    setLocale: async (locale) => source.parla.setLocale(locale),
+    switchLocale: async (locale) => source.parla.switchLocale(locale),
   };
 }

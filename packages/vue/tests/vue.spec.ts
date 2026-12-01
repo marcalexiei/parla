@@ -54,14 +54,14 @@ const broken: typeof shop = { name: 'shop', load: { en: offline, it: offline } }
 const Shop = defineComponent({
   async setup() {
     // Only `<script setup>` restores the instance after an await.
-    const { locale, locales, setLocale } = useLocale();
+    const { locale, locales, switchLocale } = useLocale();
     const { t } = await useParla([shop]);
     const terms = (): unknown =>
       t.value.shop.terms({ name: '<b>', link: (c) => h('a', { href: '/terms' }, [c]) });
-    return { t, terms, locale, locales, setLocale };
+    return { t, terms, locale, locales, switchLocale };
   },
   template: `<h1>{{ t.shop.title() }}</h1><p><component :is="terms" /></p>
-    <button @click="setLocale(locales.find((l) => l !== locale))">{{ locale }}</button>`,
+    <button @click="switchLocale(locales.find((l) => l !== locale))">{{ locale }}</button>`,
 });
 
 const Lazy = defineComponent({
@@ -132,7 +132,7 @@ describe('@parlajs/vue', () => {
   it('ends in the locale switched to while the namespace was loading', async () => {
     const parla = createParla({ catalog });
     appOf(parla, Shop).mount(document.body);
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     await vi.waitFor(() => {
       expect(text('h1')).toBe('Negozio');
     });
@@ -147,7 +147,7 @@ describe('@parlajs/vue', () => {
     await vi.waitFor(() => {
       expect(text('h1')).toBe('Shop');
     });
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     await nextTick();
     expect(text('h1')).toBe('Negozio');
   });
@@ -165,7 +165,7 @@ describe('@parlajs/vue', () => {
     await vi.waitFor(() => {
       expect(text('b')).toBe('Shop');
     });
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     await nextTick();
     expect(text('b')).toBe('Negozio');
   });
@@ -251,7 +251,7 @@ describe('@parlajs/vue', () => {
     );
     apps.push(app);
     app.mount(document.body);
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     data.resolve('late');
     await vi.waitFor(() => {
       expect(text('h1')).toBe('Negozio');

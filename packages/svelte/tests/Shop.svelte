@@ -11,4 +11,4 @@
 
 <h1>{t.shop.title()}</h1>
 <p><Rich value={t.shop.terms({ name: '<b>', link: (children) => ({ snippet: link, children }) })} /></p>
-<button onclick={() => locales.setLocale(locales.locale === 'en' ? 'it' : 'en')}>{locales.locale}</button>
+<button onclick={() => locales.switchLocale(locales.locale === 'en' ? 'it' : 'en')}>{locales.locale}</button>

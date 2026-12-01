@@ -50,15 +50,15 @@ render(
 );
 ```
 
-| Export                    |                                                               |
-| ------------------------- | ------------------------------------------------------------- |
-| `createParla(options)`    | Core's, with rich text rendered as Solid elements             |
-| `<ParlaProvider parla>`   | Puts the instance in context                                  |
-| `useParla(list)`          | `{ t }`, an accessor. Reading it waits until loaded           |
-| `useLocale()`             | `{ locale, locales, setLocale }`; the first two are accessors |
-| `Translations<typeof ns>` | The type of `t()`, with `Element` rich text                   |
+| Export                    |                                                                  |
+| ------------------------- | ---------------------------------------------------------------- |
+| `createParla(options)`    | Core's, with rich text rendered as Solid elements                |
+| `<ParlaProvider parla>`   | Puts the instance in context                                     |
+| `useParla(list)`          | `{ t }`, an accessor. Reading it waits until loaded              |
+| `useLocale()`             | `{ locale, locales, switchLocale }`; the first two are accessors |
+| `Translations<typeof ns>` | The type of `t()`, with `Element` rich text                      |
 
-A failed download reaches the nearest `<Errored>`; a failed switch rejects `setLocale`. The hooks
+A failed download reaches the nearest `<Errored>`; a failed switch rejects `switchLocale`. The hooks
 throw outside `<ParlaProvider>`.
 
 ## Loading
@@ -79,15 +79,22 @@ There is no `useParlaLoaded`: for a placeholder of its own, wrap the component i
 
 ## Switching locale
 
-`setLocale` loads first, then [switches](/core/switching-locale): nothing waits again.
+`switchLocale` loads first, then [switches](/core/switching-locale): nothing waits again.
 
 ```tsx
 function Switcher() {
-  const { locale, locales, setLocale } = useLocale();
+  const { locale, locales, switchLocale } = useLocale();
+  const [pending, setPending] = createSignal(false);
+  const change = (l: Locale) => {
+    setPending(true);
+    switchLocale(l)
+      .catch(reportError)
+      .finally(() => setPending(false));
+  };
   return (
     <For each={locales()}>
       {(l) => (
-        <button disabled={l === locale()} onClick={() => setLocale(l).catch(reportError)}>
+        <button disabled={pending() || l === locale()} onClick={() => change(l)}>
           {l}
         </button>
       )}

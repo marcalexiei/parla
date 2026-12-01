@@ -187,7 +187,7 @@ export interface Parla<Node = string> {
   readonly locale: Locale;
   readonly locales: ReadonlyArray<Locale>;
   /** Loads every namespace loaded so far for `locale`, then switches, so nothing suspends. */
-  readonly setLocale: (locale: Locale) => Promise<void>;
+  readonly switchLocale: (locale: Locale) => Promise<void>;
   /**
    * Loads the namespaces, for the current locale by default. The same list returns the same promise,
    * carrying `status` and `value` once settled, which React's `use()` reads without suspending. A
@@ -419,7 +419,7 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
         loaded.add(id);
       }
       if (list.every(([, id]) => isLoaded(id, locale))) {
-        // Loaded already, e.g. by `setLocale`: fulfilled from the start, so a switch never suspends.
+        // Loaded already, e.g. by `switchLocale`: fulfilled from the start, so a switch never suspends.
         const value = Object.fromEntries(list.map(([name, id]) => [name, valueOf(id, locale)]));
         promise = Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
       } else {
@@ -483,7 +483,7 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
       }
       return promise?.value as never;
     },
-    async setLocale(locale) {
+    async switchLocale(locale) {
       known(locale);
       switchToken += 1;
       const token = switchToken;

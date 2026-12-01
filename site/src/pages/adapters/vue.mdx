@@ -47,16 +47,16 @@ const parla = createParla({ catalog });
 </template>
 ```
 
-| Export                    |                                                                   |
-| ------------------------- | ----------------------------------------------------------------- |
-| `createParla(options)`    | Core's, with rich text rendered as vnodes                         |
-| `<ParlaProvider :parla>`  | Provides the instance, the same for life                          |
-| `await useParla(list)`    | `{ t }`, a computed ref, once loaded: for an async `setup`        |
-| `useParlaLoaded(list)`    | `{ t }`, whose value is `undefined` until loaded. Never suspends  |
-| `useLocale()`             | `{ locale, locales, setLocale }`; the first two are computed refs |
-| `Translations<typeof ns>` | The type of `t`'s value, with `VNodeChild` rich text              |
+| Export                    |                                                                      |
+| ------------------------- | -------------------------------------------------------------------- |
+| `createParla(options)`    | Core's, with rich text rendered as vnodes                            |
+| `<ParlaProvider :parla>`  | Provides the instance, the same for life                             |
+| `await useParla(list)`    | `{ t }`, a computed ref, once loaded: for an async `setup`           |
+| `useParlaLoaded(list)`    | `{ t }`, whose value is `undefined` until loaded. Never suspends     |
+| `useLocale()`             | `{ locale, locales, switchLocale }`; the first two are computed refs |
+| `Translations<typeof ns>` | The type of `t`'s value, with `VNodeChild` rich text                 |
 
-A failed switch rejects `setLocale`. They throw outside `<ParlaProvider>`,
+A failed switch rejects `switchLocale`. They throw outside `<ParlaProvider>`,
 and after an `await` outside `<script setup>`: call them before it.
 
 ## Loading
@@ -100,17 +100,25 @@ const { t } = useParlaLoaded([checkout]);
 
 ## Switching locale
 
-`setLocale` loads first, then [switches](/core/switching-locale): nothing waits again.
+`switchLocale` loads first, then [switches](/core/switching-locale): nothing waits again.
 
 ```vue
 <script setup lang="ts">
-import { useLocale } from '@parlajs/vue';
+import { type Locale, useLocale } from '@parlajs/vue';
+import { ref } from 'vue';
 
-const { locale, locales, setLocale } = useLocale();
+const { locale, locales, switchLocale } = useLocale();
+const pending = ref(false);
+const change = (l: Locale) => {
+  pending.value = true;
+  switchLocale(l)
+    .catch(reportError)
+    .finally(() => (pending.value = false));
+};
 </script>
 
 <template>
-  <button v-for="l in locales" :key="l" :disabled="l === locale" @click="setLocale(l)">
+  <button v-for="l in locales" :key="l" :disabled="pending || l === locale" @click="change(l)">
     {{ l }}
   </button>
 </template>

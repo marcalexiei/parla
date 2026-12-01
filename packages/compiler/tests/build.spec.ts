@@ -188,7 +188,7 @@ describe(build, () => {
     expect(t.cart.items({ count: 1 })).toBe('1 articolo');
     expect(t.cart.items({ count: 4 })).toBe('4 articoli');
     expect(t.terms({ link: (c: string) => `[${c}]` })).toBe('Accept the [terms]');
-    await parla.setLocale('de');
+    await parla.switchLocale('de');
     const de = await parla.load([common]);
     expect((de['common'] as CommonMessages).greeting({ name: 'Ada' })).toBe('Hallo Ada!');
     const back = await parla.load([checkout]);
@@ -412,7 +412,7 @@ const react = createReact({ catalog, markup: { strong: (children) => children } 
 export const reactT: Translations<typeof widget> = await react.load([widget]);
 export const locale: Locale = useLocale().locale();
 // @ts-expect-error the catalog's locales reached the adapter
-void useLocale().setLocale('de');
+void useLocale().switchLocale('de');
 `,
     );
     expect(typecheck(pkg)).toBe('');
@@ -469,7 +469,7 @@ const parla = createParla({ catalog });
 export const loaded: Translations<typeof widget> = await parla.load([widget], 'it');
 // @ts-expect-error the catalog's locales reached the adapter
 void parla.load([widget], 'de');
-void useLocale().setLocale('it');
+void useLocale().switchLocale('it');
 `,
     );
     expect(typecheck(pkg)).toBe('');

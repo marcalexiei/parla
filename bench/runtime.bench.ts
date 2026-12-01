@@ -62,11 +62,11 @@ describe('runtime', () => {
     await ab(bench, async (side) => {
       const parla = side.core.createParla({ catalog: side.catalog });
       await parla.load([side.ns('bench'), side.ns('filler0')]);
-      await parla.setLocale('it');
+      await parla.switchLocale('it');
       await parla.load([side.ns('bench'), side.ns('filler0')]);
       return async (): Promise<void> => {
         for (let i = 0; i < BATCH; i += 1) {
-          await parla.setLocale(parla.locale === 'en' ? 'it' : 'en');
+          await parla.switchLocale(parla.locale === 'en' ? 'it' : 'en');
         }
       };
     });

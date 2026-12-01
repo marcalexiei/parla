@@ -22,7 +22,7 @@ _parlare_, "to speak".
   rich-text tag.
 - **One way to call each thing.** `load` and `useParla` always take a list, so tooling such as
   [x18n](/tooling/x18n) reads one shape.
-- **No flash on switch.** `setLocale` loads first, then switches.
+- **No flash on switch.** `switchLocale` loads first, then switches.
 - **ICU and MessageFormat 2**, per namespace.
 - **No locale data to ship.** Formatting uses `Intl`.
 - **Monorepos.** One package owns each namespace; apps import it.

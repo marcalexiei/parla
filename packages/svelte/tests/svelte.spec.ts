@@ -59,7 +59,7 @@ describe('@parlajs/svelte', () => {
   it('ends in the locale switched to while the namespace was loading', async () => {
     const parla = createParla({ catalog });
     show({ parla, child: Shop });
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     await vi.waitFor(() => {
       expect(text('h1')).toBe('Negozio');
     });
@@ -76,7 +76,7 @@ describe('@parlajs/svelte', () => {
     await vi.waitFor(() => {
       expect(shown()).toBe('posts 0 Shop en');
     });
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     flushSync();
     page.count = 1;
     await tick();
@@ -98,7 +98,7 @@ describe('@parlajs/svelte', () => {
     await vi.waitFor(() => {
       expect(text('h1')).toBe('Shop');
     });
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     flushSync();
     expect(text('h1')).toBe('Negozio');
     expect(text('b')).toBe('en,it');
@@ -125,7 +125,7 @@ describe('@parlajs/svelte', () => {
     await vi.waitFor(() => {
       expect(text('b')).toBe('Hello Shop');
     });
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     await vi.waitFor(() => {
       expect(text('b')).toBe('Ciao Negozio');
     });

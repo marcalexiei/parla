@@ -13,13 +13,13 @@ const parla = createParla({ catalog });
 
 function Cart({ count }: { count: number }) {
   const { t } = useParla([checkout]); // suspends until loaded
-  const { locale, locales, setLocale } = useLocale();
+  const { locale, locales, switchLocale } = useLocale();
   return (
     <>
       <p>{t.checkout.cart.items({ count })}</p>
       <p>{t.checkout.terms({ link: (c) => <a href="/terms">{c}</a> })}</p>
       {locales.map((l) => (
-        <button key={l} disabled={l === locale} onClick={() => setLocale(l).catch(reportError)}>
+        <button key={l} disabled={l === locale} onClick={() => switchLocale(l).catch(reportError)}>
           {l}
         </button>
       ))}
@@ -40,7 +40,7 @@ createRoot(document.querySelector('#root')!).render(
   `await parla.load([...])` in a route loader to skip the fallback.
 - `useParlaLoaded([a, b])` never suspends: `{ t }` is `undefined` until they load, for a
   placeholder of your own.
-- A locale switch never suspends: `setLocale` loads first. If a download fails, it rejects and
+- A locale switch never suspends: `switchLocale` loads first. If a download fails, it rejects and
   keeps the current locale: handle it (`.catch`), or it is an unhandled rejection.
 - A failed download reaches the nearest error boundary.
 - `Parla`, `ParlaOptions` and `Translations` type rich text as `ReactNode`;

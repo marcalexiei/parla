@@ -1,5 +1,5 @@
 ---
-description: One instance per locale, preloaded at startup; never setLocale on a shared one.
+description: One instance per locale, preloaded at startup; never switchLocale on a shared one.
 showAskAi: false
 ---
 
@@ -42,7 +42,7 @@ res.end(t.errors.notFound({ path: req.url ?? '' }));
 ```
 
 :::warning
-Never `setLocale` on a shared instance: it switches every request at once, so concurrent requests
+Never `switchLocale` on a shared instance: it switches every request at once, so concurrent requests
 in `it` and `de` both answer in German.
 :::
 

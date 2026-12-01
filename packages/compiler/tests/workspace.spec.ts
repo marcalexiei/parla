@@ -147,7 +147,7 @@ describe('a workspace whose owner package builds the namespace objects', () => {
     const app = await run(parla);
     await expect(app['cart']?.()).resolves.toStrictEqual(['checkout:en:1', 'common:en:1']);
     await expect(app['account']?.()).resolves.toStrictEqual(['profile:en:1', 'common:en:1']);
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     await expect(app['cart']?.()).resolves.toStrictEqual(['checkout:it:1', 'common:it:1']);
   });
 
@@ -169,7 +169,7 @@ export const title: string = t.checkout.title();
 // @ts-expect-error the owner's functions and markup need implementations
 createParla({ catalog });
 // @ts-expect-error the owner was built for en and it only
-void parla.setLocale('fr');
+void parla.switchLocale('fr');
 `,
     );
     expect(typecheck(root)).toBe('');
