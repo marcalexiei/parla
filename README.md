@@ -25,9 +25,9 @@ Parla focuses on type-checking.
 - **Lazy per locale**: one chunk per locale and namespace; `switchLocale` loads, then switches.
 - **ICU and MF2**, formatted with `Intl`: no locale data to ship.
 
-**[Documentation](https://marcalexiei.github.io/parla/)** ·
-[Showcase](https://github.com/marcalexiei/parla-showcase) ·
-[Benchmarks](https://github.com/marcalexiei/parla-benchmark)
+**[Documentation](https://parlajs.github.io/parla/)** ·
+[Showcase](https://github.com/parlajs/parla-showcase) ·
+[Benchmarks](https://github.com/parlajs/parla-benchmark)
 
 ## Packages
 

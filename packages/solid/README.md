@@ -1,6 +1,6 @@
 # @parlajs/solid
 
-Solid bindings for [Parla](https://github.com/marcalexiei/parla). Re-exports
+Solid bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 [`@parlajs/core`](../core), with rich text as Solid's `Element`. Requires Solid 2.
 
 ```tsx

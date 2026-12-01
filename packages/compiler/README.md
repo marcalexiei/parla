@@ -1,6 +1,6 @@
 # @parlajs/compiler
 
-[Parla](https://github.com/marcalexiei/parla)'s CLI and Vite plugin: catalogs → one chunk per
+[Parla](https://github.com/parlajs/parla)'s CLI and Vite plugin: catalogs → one chunk per
 locale × namespace, a typed `namespaces/{namespace}.js` that loads them, and a `catalog.js` with
 the locales.
 

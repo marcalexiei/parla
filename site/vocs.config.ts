@@ -2,7 +2,7 @@ import { defineConfig } from 'vocs/config';
 
 import { readPosts } from './src/blog/readPosts.ts';
 
-const repo = 'https://github.com/marcalexiei/parla';
+const repo = 'https://github.com/parlajs/parla';
 
 export default defineConfig({
   title: 'Parla',
@@ -10,7 +10,7 @@ export default defineConfig({
   iconUrl: '/icon.svg',
   description: 'Type-safe i18n: one API, per-locale lazy loading, ICU and MessageFormat 2.',
   basePath: '/parla',
-  baseUrl: 'https://marcalexiei.github.io',
+  baseUrl: 'https://parlajs.github.io',
   // `<base>` would send every chunk import to Pages, breaking previews and local builds
   head: (path) => ({
     base: false,
@@ -128,8 +128,8 @@ export default defineConfig({
       text: 'Links',
       items: [
         { text: 'GitHub', link: repo },
-        { text: 'Showcase', link: 'https://github.com/marcalexiei/parla-showcase' },
-        { text: 'Benchmarks', link: 'https://github.com/marcalexiei/parla-benchmark' },
+        { text: 'Showcase', link: 'https://parlajs.github.io/parla-showcase/' },
+        { text: 'Benchmarks', link: 'https://github.com/parlajs/parla-benchmark' },
       ],
     },
   ],

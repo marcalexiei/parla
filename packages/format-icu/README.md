@@ -1,6 +1,6 @@
 # @parlajs/format-icu
 
-ICU MessageFormat → MF2 data model, for [Parla](https://github.com/marcalexiei/parla)'s
+ICU MessageFormat → MF2 data model, for [Parla](https://github.com/parlajs/parla)'s
 compiler (`"format": "icu"`).
 
 Supports placeholders, `plural` (`=N`, `offset`), `selectordinal`, `select`, `number`
