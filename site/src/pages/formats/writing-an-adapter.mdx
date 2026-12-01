@@ -61,3 +61,35 @@ const properties: FormatAdapter = {
 ```
 
 [x18n](/tooling/x18n#what-it-reads) needs a format of its own for the extension.
+
+### YAML
+
+Give the built-in formats a YAML parser, here the `yaml` package:
+
+```ts
+import { defaultFormats, defineConfig } from '@parlajs/compiler';
+import { parse } from 'yaml';
+
+const { icu, mf2 } = defaultFormats;
+const parseFile = (text: string): unknown => parse(text);
+
+export default defineConfig({
+  formats: { icu: { ...icu, parseFile }, mf2: { ...mf2, parseFile } },
+  namespaces: { issues: { format: 'icu', path: 'locales/{locale}/issues.yml' } },
+});
+```
+
+```yaml
+# Shown in the issue list
+title: >-
+  Issue # {n}: {title}
+count: >-
+  {count, plural,
+    one {# issue}
+    other {# issues}}
+```
+
+:::warning
+Write messages as block text (`>-`, or `|-` for MF2), or in quotes. Anywhere else ` #` starts a comment,
+so `title: Issue # {n}` is read as `Issue`, with no error and no `n` param.
+:::
