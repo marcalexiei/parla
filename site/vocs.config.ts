@@ -68,7 +68,6 @@ export default defineConfig({
     {
       text: 'Introduction',
       items: [
-        { text: 'Overview', link: '/' },
         { text: 'Why Parla', link: '/why' },
         { text: 'Getting started', link: '/getting-started' },
         { text: 'Benchmarks', link: '/benchmarks' },
