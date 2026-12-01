@@ -50,17 +50,17 @@ The root component:
 </svelte:boundary>
 ```
 
-| Export                    |                                                                               |
-| ------------------------- | ----------------------------------------------------------------------------- |
-| `createParla(options)`    | Core's, with rich text as `Rich`                                              |
-| `setParla(parla)`         | Puts the instance in context: call it in the root component                   |
-| `useParla(list)`          | `{ t }`, a promise to `await` in `$derived`. Needs `experimental.async`       |
-| `useParlaLoaded(list)`    | `{ t }`, `undefined` until loaded                                             |
-| `useLocale()`             | `{ locale, locales, setLocale }`: read them from the object, not destructured |
-| `<Rich value>`            | Renders rich text. Also the name of its type                                  |
-| `Translations<typeof ns>` | The type of `t`, with `Rich` rich text                                        |
+| Export                    |                                                                                  |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `createParla(options)`    | Core's, with rich text as `Rich`                                                 |
+| `setParla(parla)`         | Puts the instance in context: call it in the root component                      |
+| `useParla(list)`          | `{ t }`, a promise to `await` in `$derived`. Needs `experimental.async`          |
+| `useParlaLoaded(list)`    | `{ t }`, `undefined` until loaded                                                |
+| `useLocale()`             | `{ locale, locales, switchLocale }`: read them from the object, not destructured |
+| `<Rich value>`            | Renders rich text. Also the name of its type                                     |
+| `Translations<typeof ns>` | The type of `t`, with `Rich` rich text                                           |
 
-A failed download reaches the nearest boundary; a failed switch rejects `setLocale`. The functions
+A failed download reaches the nearest boundary; a failed switch rejects `switchLocale`. The functions
 throw without `setParla`.
 
 ## Loading
@@ -99,17 +99,25 @@ Use `useParla` by default, and `useParlaLoaded` for a placeholder of your own, o
 
 ## Switching locale
 
-`setLocale` loads first, then [switches](/core/switching-locale): nothing waits again.
+`switchLocale` loads first, then [switches](/core/switching-locale): nothing waits again.
 
 ```svelte
 <script lang="ts">
-  import { useLocale } from '@parlajs/svelte';
+  import { type Locale, useLocale } from '@parlajs/svelte';
 
   const locales = useLocale();
+  let pending = $state(false);
+  const change = (l: Locale) => {
+    pending = true;
+    locales
+      .switchLocale(l)
+      .catch(reportError)
+      .finally(() => (pending = false));
+  };
 </script>
 
 {#each locales.locales as l}
-  <button disabled={l === locales.locale} onclick={() => locales.setLocale(l)}>{l}</button>
+  <button disabled={pending || l === locales.locale} onclick={() => change(l)}>{l}</button>
 {/each}
 ```
 

@@ -33,8 +33,8 @@ const ADAPTERS: Readonly<Record<string, Adapter>> = {
 export const Provider = ParlaProvider;
 export function App(): Array<ReactNode> {
   const { t } = useParla([app]);
-  const { locale, locales, setLocale } = useLocale();
-  void setLocale(locales[0] ?? locale);
+  const { locale, locales, switchLocale } = useLocale();
+  void switchLocale(locales[0] ?? locale);
   return use(t);
 }
 export const Lazy = (): string | undefined => useParlaLoaded([app]).t?.app.hi({ name: 'ada' });
@@ -48,8 +48,8 @@ export const Lazy = (): string | undefined => useParlaLoaded([app]).t?.app.hi({ 
 export const Provider = ParlaProvider;
 export function App(): Array<Element> {
   const { t } = useParla([app]);
-  const { locale, locales, setLocale } = useLocale();
-  void setLocale(locales()[0] ?? locale());
+  const { locale, locales, switchLocale } = useLocale();
+  void switchLocale(locales()[0] ?? locale());
   return use(t());
 }
 `,
@@ -63,8 +63,8 @@ import type { Component } from 'svelte';
 export const rich: Component<{ readonly value: Rich }> = RichText;
 export const provide = (): void => setParla(parla);
 export async function App(): Promise<Array<Rich>> {
-  const { locale, locales, setLocale } = useLocale();
-  void setLocale(locales[0] ?? locale);
+  const { locale, locales, switchLocale } = useLocale();
+  void switchLocale(locales[0] ?? locale);
   return use(await useParla([app]).t);
 }
 export const Lazy = (): string | undefined => useParlaLoaded([app]).t?.app.hi({ name: 'ada' });
@@ -77,8 +77,8 @@ export const Lazy = (): string | undefined => useParlaLoaded([app]).t?.app.hi({ 
     usage: `import { ParlaProvider, useLocale, useParla, useParlaLoaded } from '@parlajs/vue';
 export const Provider = ParlaProvider;
 export async function App(): Promise<Array<VNodeChild>> {
-  const { locale, locales, setLocale } = useLocale();
-  void setLocale(locales.value[0] ?? locale.value);
+  const { locale, locales, switchLocale } = useLocale();
+  void switchLocale(locales.value[0] ?? locale.value);
   return use((await useParla([app])).t.value);
 }
 export const Lazy = (): string | undefined => useParlaLoaded([app]).t.value?.app.hi({ name: 'ada' });

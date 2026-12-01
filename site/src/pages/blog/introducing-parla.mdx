@@ -30,7 +30,7 @@ t.checkout.terms({ link: (c) => <a href="/terms">{c}</a> });
   per tag.
 - **`t` is proof of loading**: reading a namespace you didn't load is a type error.
 - **Namespaces are imports**: the bundler ships only what you import.
-- **No flash on switch**: `setLocale` loads first, then switches.
+- **No flash on switch**: `switchLocale` loads first, then switches.
 - **ICU and MF2**, per namespace.
 - **Missing and unused keys**, reported by [x18n](/tooling/x18n) through a plugin.
 

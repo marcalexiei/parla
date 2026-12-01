@@ -92,7 +92,7 @@ const link = (children: ReactNode): ReactNode => <a href="/terms">{children}</a>
 
 function Shop(): ReactNode {
   const { t } = useParla([shop]);
-  const { locale, locales, setLocale } = useLocale();
+  const { locale, locales, switchLocale } = useLocale();
   return (
     <div>
       <h1>{t.shop.title()}</h1>
@@ -100,7 +100,7 @@ function Shop(): ReactNode {
       <button
         type="button"
         onClick={() => {
-          void setLocale(locales.find((l) => l !== locale) ?? locale);
+          void switchLocale(locales.find((l) => l !== locale) ?? locale);
         }}>
         {locale}
       </button>
@@ -124,12 +124,12 @@ function Greeting(): ReactNode {
 
 function Lazy(): ReactNode {
   const { t } = useParlaLoaded([shop]);
-  const { locale, setLocale } = useLocale();
+  const { locale, switchLocale } = useLocale();
   return (
     <button
       type="button"
       onClick={() => {
-        void setLocale(locale === 'en' ? 'it' : 'en');
+        void switchLocale(locale === 'en' ? 'it' : 'en');
       }}>
       {t ? t.shop.title() : 'loading'}
     </button>
@@ -348,7 +348,7 @@ describe('@parlajs/react', () => {
     await act(async () => {
       screen.getByRole('button').click();
       // The click's switch; a second to the same locale settles with it.
-      await parla.setLocale('it');
+      await parla.switchLocale('it');
     });
     expect(screen.getByRole('button').textContent).toBe('Negozio');
     expect(suspended).not.toHaveBeenCalled();

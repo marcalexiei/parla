@@ -37,6 +37,8 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
   bundler decides what an app ships, and its `.d.ts` types `t`. A name does not type-check.
 - **Import each namespace from its own module**: a barrel cost +28 MB of types and made esbuild
   ship unused chunks.
+- **`switchLocale`, not `setLocale`**: it loads first and may fail, where a `set…` from `useState` or
+  `createSignal` is synchronous.
 - **`t` is the proof of loading**: it has only the namespaces sure to be loaded, so `Loaded<L>` reads
   the list as a tuple, without its union elements; a child takes `Translations<typeof ns>` and a wider
   `t` satisfies it. No `ready` flags, no unchecked getters.

@@ -42,7 +42,7 @@ function useParlaInstance(): Parla {
 
 /**
  * Messages for the namespaces, keyed by namespace. Suspends until they load for the current
- * locale; loaded ones never suspend, and neither does a locale switch: `setLocale` loads first.
+ * locale; loaded ones never suspend, and neither does a locale switch: `switchLocale` loads first.
  */
 export function useParla<const L extends ReadonlyArray<Namespace>>(
   namespaces: L,
@@ -82,12 +82,12 @@ export function useParlaLoaded<const L extends ReadonlyArray<Namespace>>(
   return { t };
 }
 
-/** The current locale, the supported ones, and a setter that loads before switching. */
+/** The current locale, the supported ones, and a switch that loads first. */
 export function useLocale(): {
   readonly locale: Locale;
   readonly locales: ReadonlyArray<Locale>;
-  readonly setLocale: (locale: Locale) => Promise<void>;
+  readonly switchLocale: (locale: Locale) => Promise<void>;
 } {
-  const { locale, locales, setLocale } = useParlaInstance();
-  return { locale, locales, setLocale };
+  const { locale, locales, switchLocale } = useParlaInstance();
+  return { locale, locales, switchLocale };
 }

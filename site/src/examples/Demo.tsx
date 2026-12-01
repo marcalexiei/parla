@@ -9,12 +9,12 @@ import { parla } from './parla.tsx';
 import './demo.css';
 
 function Locales(): ReactNode {
-  const { locale, locales, setLocale } = useLocale();
+  const { locale, locales, switchLocale } = useLocale();
   const [pending, setPending] = useState<Locale | null>(null);
   const switchTo = async (next: Locale): Promise<void> => {
     setPending(next);
     try {
-      await setLocale(next);
+      await switchLocale(next);
     } finally {
       setPending(null);
     }

@@ -1,5 +1,5 @@
 ---
-description: setLocale loads what is loaded so far, then switches and notifies.
+description: switchLocale loads what is loaded so far, then switches and notifies.
 showAskAi: false
 ---
 
@@ -9,15 +9,15 @@ import { HomeDemo } from '../../examples/HomeDemo.tsx';
 
 ```ts
 parla.subscribe(() => render(parla.locale));
-await parla.setLocale('it');
+await parla.switchLocale('it');
 ```
 
-`setLocale(next)` loads every loaded namespace for `next`, then switches and notifies listeners. The
+`switchLocale(next)` loads every loaded namespace for `next`, then switches and notifies listeners. The
 old text stays until then: no flash. Live, through the [React adapter](/adapters/react#switching-locale):
 
 <HomeDemo />
 
-| `setLocale`                                                         |
+| `switchLocale`                                                      |
 | ------------------------------------------------------------------- |
 | Rejects for a locale not in the catalog                             |
 | A failed download rejects and keeps the current locale              |

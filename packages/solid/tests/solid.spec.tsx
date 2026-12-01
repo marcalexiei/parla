@@ -77,7 +77,7 @@ const bodies = vi.fn<() => void>();
 function Shop(): JSX.Element {
   bodies();
   const { t } = useParla([shop]);
-  const { locale, locales, setLocale } = useLocale();
+  const { locale, locales, switchLocale } = useLocale();
   return (
     <div>
       <h1>{t().shop.title()}</h1>
@@ -85,7 +85,7 @@ function Shop(): JSX.Element {
       <button
         type="button"
         onClick={() => {
-          void setLocale(locales().find((l) => l !== locale()) ?? locale());
+          void switchLocale(locales().find((l) => l !== locale()) ?? locale());
         }}>
         {locale()}
       </button>
@@ -183,7 +183,7 @@ describe('@parlajs/solid', () => {
     await parla.load([shop, extra]);
     mount(parla, () => <Greeting />);
     expect(text('h1')).toBe('Hello Shop');
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     flush();
     expect(text('h1')).toBe('Ciao Negozio');
   });
@@ -229,7 +229,7 @@ describe('@parlajs/solid', () => {
     await vi.waitFor(() => {
       expect(root().textContent).toBe('posts0 Hello en');
     });
-    await parla.setLocale('it');
+    await parla.switchLocale('it');
     flush();
     setCount(1);
     await nextTask();

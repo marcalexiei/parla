@@ -22,7 +22,7 @@ Parla focuses on type-checking rather than on performance.
 
 - **Typed loading**: `t` has only the namespaces you loaded.
 - **Params from the message**: plurals, selects per branch, rich text.
-- **Lazy per locale**: one chunk per locale and namespace; `setLocale` loads, then switches.
+- **Lazy per locale**: one chunk per locale and namespace; `switchLocale` loads, then switches.
 - **ICU and MF2**, formatted with `Intl`: no locale data to ship.
 
 **[Documentation](https://marcalexiei.github.io/parla/)** ·

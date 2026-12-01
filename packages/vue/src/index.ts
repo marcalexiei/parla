@@ -90,7 +90,7 @@ function useInstance(): Readonly<ShallowRef<Parla>> {
 
 /**
  * Messages for the namespaces, keyed by namespace: `const { t } = await useParla([ns])` in an async
- * `setup`, which waits in the nearest `<Suspense>`. A locale switch never waits: `setLocale` loads first.
+ * `setup`, which waits in the nearest `<Suspense>`. A locale switch never waits: `switchLocale` loads first.
  */
 export async function useParla<const L extends ReadonlyArray<Namespace>>(
   namespaces: L,
@@ -125,16 +125,16 @@ export function useParlaLoaded<const L extends ReadonlyArray<Namespace>>(
   return { t };
 }
 
-/** The current locale, the supported ones, and a setter that loads before switching. */
+/** The current locale, the supported ones, and a switch that loads first. */
 export function useLocale(): {
   readonly locale: ComputedRef<Locale>;
   readonly locales: ComputedRef<ReadonlyArray<Locale>>;
-  readonly setLocale: (locale: Locale) => Promise<void>;
+  readonly switchLocale: (locale: Locale) => Promise<void>;
 } {
   const parla = useInstance();
   return {
     locale: computed(() => parla.value.locale),
     locales: computed(() => parla.value.locales),
-    setLocale: async (locale) => parla.value.setLocale(locale),
+    switchLocale: async (locale) => parla.value.switchLocale(locale),
   };
 }

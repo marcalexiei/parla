@@ -13,14 +13,14 @@ const parla = createParla({ catalog });
 
 function Cart(props: { count: number }) {
   const { t } = useParla([checkout]); // an accessor: reading it waits in <Loading> until loaded
-  const { locale, locales, setLocale } = useLocale();
+  const { locale, locales, switchLocale } = useLocale();
   return (
     <>
       <p>{t().checkout.cart.items({ count: props.count })}</p>
       <p>{t().checkout.terms({ link: (c) => <a href="/terms">{c}</a> })}</p>
       <For each={locales()}>
         {(l) => (
-          <button disabled={l === locale()} onClick={() => setLocale(l).catch(reportError)}>
+          <button disabled={l === locale()} onClick={() => switchLocale(l).catch(reportError)}>
             {l}
           </button>
         )}

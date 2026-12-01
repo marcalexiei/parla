@@ -11,7 +11,7 @@ import { h } from 'vue';
 import { checkout } from './parla/namespaces/checkout.js'; // written by `parla build`
 
 const { t } = await useParla([checkout]); // waits in <Suspense>; useParlaLoaded needs none
-const { locale, setLocale } = useLocale();
+const { locale, switchLocale } = useLocale();
 const terms = () => t.value.checkout.terms({ link: (c) => h('a', { href: '/terms' }, [c]) });
 </script>
 

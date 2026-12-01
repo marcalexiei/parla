@@ -17,14 +17,14 @@ const parla = createParla({
 const t = await parla.load([checkout]);
 t.checkout.cart.items({ count: 3 }); // "3 items"
 
-await parla.setLocale('it'); // loads what's loaded so far, then switches
+await parla.switchLocale('it'); // loads what's loaded so far, then switches
 ```
 
 | API                           |                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------ |
 | `parla.load(ns[], locale?)`   | `t` keyed by name; the same list, the same promise                       |
 | `parla.loaded(ns[], locale?)` | `t` if loaded for that locale, else `undefined`; never loads             |
-| `parla.setLocale(locale)`     | Loads first, then notifies; rejects, unswitched, if a download fails     |
+| `parla.switchLocale(locale)`  | Loads first, then notifies; rejects, unswitched, if a download fails     |
 | `parla.subscribe(listener)`   | Called after each switch                                                 |
 | `Translations<typeof a>`      | The type of `t` for those namespaces                                     |
 | `Text`                        | A message without params or markup: `() => string`                       |
@@ -53,7 +53,7 @@ both, e.g. emails beside the app. Another adapter passes `wrapRich` and types `P
 
 ## On a server
 
-Create one instance per locale at startup and preload it: `setLocale` on a shared instance switches
+Create one instance per locale at startup and preload it: `switchLocale` on a shared instance switches
 every request at once. Pick one with `matchLocale(parseAcceptLanguage(header), …)`. For HTML emails,
 `createParla({ escape: escapeHtml })` escapes every param, not the translations.
 
