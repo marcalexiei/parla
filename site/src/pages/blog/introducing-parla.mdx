@@ -1,5 +1,5 @@
 ---
-description: Parla, a type-safe i18n library where the types know what loaded.
+description: Parla, a type-safe, framework-agnostic i18n library where the types know what loaded.
 author: Marco Pasqualetti
 date: '2026-11-28'
 layout: minimal
@@ -12,7 +12,7 @@ Most i18n bugs aren't translation bugs: a missing key, a `{count}` nobody passed
 before it loaded. TypeScript could catch each. Today's libraries type keys, some type params too, and
 most leave "is it loaded?" to a `ready` flag.
 
-Parla is a type-safe i18n library for TypeScript, with [React](/adapters/react),
+Parla is a type-safe, framework-agnostic i18n library for TypeScript, with [React](/adapters/react),
 [Solid](/adapters/solid), [Svelte](/adapters/svelte) and [Vue](/adapters/vue) bindings. A compiler turns
 ICU or MessageFormat 2 catalogs into typed functions and lazy chunks, one per locale and namespace. The
 name, pronounced /ˈparla/ ("PAR-lah"), is Italian for "speaks", from the verb _parlare_, "to speak".
@@ -34,10 +34,9 @@ t.checkout.terms({ link: (c) => <a href="/terms">{c}</a> });
 - **ICU and MF2**, per namespace.
 - **Missing and unused keys**, reported by [x18n](/tooling/x18n) through a plugin.
 
-The focus is type-checking rather than performance. Still, it's 3.2 kB gzipped with the React
-bindings, and formats a plain message at about 250M/s, against about 1M/s for i18next
-([parla-benchmark](https://github.com/marcalexiei/parla-benchmark)). How it compares with other
-libraries: [Why Parla](/why).
+It's 3.2 kB gzipped with the React bindings, and formats a plain message at about 250M/s, against
+about 1M/s for i18next ([parla-benchmark](https://github.com/marcalexiei/parla-benchmark)). How it
+compares with other libraries: [Why Parla](/why).
 
 No idea here is new. Parla combines:
 
