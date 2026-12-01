@@ -18,7 +18,7 @@ t.checkout.cart.items({ count: 3 }); // "3 items"; count: number, required
 t.checkout.terms({ link: (c) => <a href="/terms">{c}</a> });
 ```
 
-Parla focuses on type-checking rather than on performance.
+Parla focuses on type-checking.
 
 - **Typed loading**: `t` has only the namespaces you loaded.
 - **Params from the message**: plurals, selects per branch, rich text.
