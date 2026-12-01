@@ -1,66 +1,126 @@
 ---
 title: Parla
 description: Type-safe i18n with one API, per-locale lazy loading, ICU and MessageFormat 2.
+layout: minimal
+outline: false
 showAskAi: false
+content:
+  width: full
 ---
 
-import { HomePage } from 'vocs';
+import { Card, Cards, HomePage } from 'vocs';
 
 import { HomeDemo } from '../examples/HomeDemo.tsx';
+import { HeroArt } from '../home/HeroArt.tsx';
+
+<div className="home">
+
+<div className="home-hero">
+
+<div className="home-pitch">
 
 # <HomePage.Logo />
 
-Type-safe i18n: one API, per-locale lazy loading, ICU and MessageFormat 2. It focuses on
-[type-checking](/why).
+<div className="home-tagline">
 
-New: [Introducing Parla](/blog/2026-11-28-introducing-parla).
+Type-safe i18n: TypeScript checks the keys, the params and what has loaded.
+
+</div>
+
+One API, per-locale lazy loading, ICU and MessageFormat 2.
+
+<div className="home-buttons">
+
+[Getting started](/getting-started) [Why Parla](/why) [GitHub](https://github.com/marcalexiei/parla)
+
+</div>
+
+</div>
+
+<HeroArt />
+
+</div>
 
 :::warning
-Experimental (`0.0.0`), not on npm yet.
+Experimental (`0.0.0`), not on npm yet. New: [Introducing Parla](/blog/2026-11-28-introducing-parla).
 :::
 
+<div className="home-cards">
+
+<Cards>
+  <Card
+    icon="lucide:braces"
+    title="Typed messages"
+    description="Each message is a function, with params from the message."
+    to="/core/plurals-and-selects"
+  />
+  <Card
+    icon="lucide:shield-check"
+    title="Typed loading"
+    description="`t` has only the namespaces that loaded."
+    to="/core/loading"
+  />
+  <Card
+    icon="lucide:package"
+    title="Lazy per locale"
+    description="One chunk per locale and namespace; the bundler ships only what the app imports."
+    to="/core/namespaces"
+  />
+  <Card
+    icon="lucide:languages"
+    title="No flash on switch"
+    description="`switchLocale` loads first."
+    to="/core/switching-locale"
+  />
+  <Card
+    icon="lucide:message-square-code"
+    title="ICU and MF2"
+    description="Pick the syntax per namespace."
+    to="/formats/icu"
+  />
+  <Card
+    icon="lucide:boxes"
+    title="Monorepos"
+    description="One package owns each namespace; the others import it."
+    to="/core/monorepos"
+  />
+</Cards>
+
+</div>
+
+## Try it
+
+<div className="home-try">
+
 ```tsx
-import { checkout } from './parla/namespaces/checkout.js';
+import { home } from './parla/namespaces/home.js';
 
-const { t } = useParla([checkout]);
+const { t } = useParla([home]);
 
-t.checkout.title(); // "Checkout"
-t.checkout.cart.items({ count: 3 }); // "3 items"; count: number, required
-t.checkout.terms({ link: (c) => <a href="/terms">{c}</a> });
+t.home.greeting({ name: 'Ada' });
+t.home.cart.items({ count: 3 }); // count: number
+t.home.terms({ link: (c) => <a href="/terms">{c}</a> });
 ```
-
-Live:
 
 <HomeDemo />
 
-## Why
+</div>
 
-- **Typed messages**: each message is a function, with params from the message.
-- **Typed loading**: `t` has only the namespaces that loaded.
-- **Namespaces are imports**: the bundler ships only what the app imports.
-- **Lazy**: one chunk per locale and namespace.
-- **No flash on switch**: `switchLocale` loads first.
-- **ICU and MF2**, per namespace.
-- **Monorepos**: one package owns each namespace.
+## Your framework
 
-## Layers
+<ul className="home-frameworks">
+  <li className="home-react">
+    [React](/adapters/react) [React demo](https://marcalexiei.github.io/parla-showcase/react/)
+  </li>
+  <li className="home-solid">
+    [Solid](/adapters/solid) [Solid demo](https://marcalexiei.github.io/parla-showcase/solid/)
+  </li>
+  <li className="home-svelte">
+    [Svelte](/adapters/svelte) [Svelte demo](https://marcalexiei.github.io/parla-showcase/svelte/)
+  </li>
+  <li className="home-vue">
+    [Vue](/adapters/vue) [Vue demo](https://marcalexiei.github.io/parla-showcase/vue/)
+  </li>
+</ul>
 
-```
-catalogs                   JSON, or what a parseFile reads
- └▶ format adapter         ICU, MF2 or yours → MF2 data model
-     └▶ compiler           build time → typed namespaces
-         └▶ core           runtime: locale, loading, Intl
-             └▶ framework adapter   React, Solid, Svelte, Vue or yours
-
-tooling, beside them       x18n reads catalogs and usages
-```
-
-| Layer                          | Package                                                                                                               | Does                                    |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| [Format adapter](/formats/icu) | `@parlajs/format-icu`, `@parlajs/format-mf2`                                                                          | Parses a syntax into the MF2 data model |
-| [Core](/core/cli)              | `@parlajs/compiler`                                                                                                   | Builds catalogs into typed namespaces   |
-| [Core](/core/api)              | `@parlajs/core`                                                                                                       | Runtime: locale state, loading, `Intl`  |
-| Framework adapter              | [`@parlajs/react`](/adapters/react), [`solid`](/adapters/solid), [`svelte`](/adapters/svelte), [`vue`](/adapters/vue) | `useParla`, `useLocale`                 |
-| [Tooling](/tooling/x18n)       | `@parlajs/x18n-plugin`                                                                                                | Reads catalogs and usages for x18n      |
-
-Next: [Why Parla](/why), or [Getting started](/getting-started).
+</div>

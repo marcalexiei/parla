@@ -1,6 +1,6 @@
 {
   "extends": ["../tsconfig.base.json"],
-  "include": ["src/examples", "src/parla", "parla.config.ts"],
+  "include": ["src/examples", "src/home", "src/parla", "parla.config.ts"],
   "compilerOptions": {
     // `vite/client` types the CSS import; `node` the config
     "types": ["node", "vite/client"],

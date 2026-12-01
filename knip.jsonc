@@ -9,10 +9,11 @@
     },
     "packages/*": {},
     "site": {
-      // the MDX pages import the demos and the posts; Vocs reads `_mdx-wrapper.tsx`
+      // the MDX pages import the demos, the hero and the posts; Vocs reads `_mdx-wrapper.tsx`
       "entry": [
         "src/examples/*Demo.tsx",
         "src/blog/Posts.tsx",
+        "src/home/HeroArt.tsx",
         "src/pages/**/_mdx-wrapper.tsx",
         "parla.config.ts",
         "vocs.config.ts",
