@@ -4,6 +4,13 @@
   "description": "x18n plugin for Parla: catalogs from parla.config.ts, t.ns.key usages, ICU and MF2 params.",
   "keywords": [
     "i18n",
+    "icu",
+    "internationalization",
+    "l10n",
+    "localization",
+    "messageformat",
+    "messageformat2",
+    "mf2",
     "parla",
     "x18n"
   ],

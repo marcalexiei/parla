@@ -5,9 +5,12 @@
   "keywords": [
     "i18n",
     "internationalization",
+    "l10n",
     "localization",
     "messageformat",
-    "type-safe"
+    "parla",
+    "type-safe",
+    "typescript"
   ],
   "homepage": "https://github.com/parlajs/parla",
   "bugs": {
