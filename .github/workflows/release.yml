@@ -215,3 +215,14 @@ jobs:
         with:
           github-token: ${{ steps.release-helper.outputs.token }}
           published-packages: ${{ needs.tag.outputs.publishedPackages }}
+
+  site:
+    name: Site
+    needs: tag
+    if: ${{ needs.tag.outputs.published == 'true' }}
+    uses: $/.github/workflows/site.yml
+
+    permissions:
+      contents: read # required to check out the repository
+      pages: write # required to deploy to Pages
+      id-token: write # required to verify the deployment's origin

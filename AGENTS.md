@@ -25,7 +25,7 @@ Rules for agents in this repo. Pending work lives in `.claude/scratch/` (untrack
 | `packages/x18n-plugin` | x18n plugin: catalogs, `t.ns.key()` usages, params        |
 | `scripts/`             | Repo tooling (`validate.ts`), via `tsconfig.scripts.json` |
 | `bench/`               | Benchmarks against `main`, via `vitest.config.bench.ts`   |
-| `site/`                | Docs site (Starlight), deployed to Pages by `site.yml`    |
+| `site/`                | Docs site (Starlight), on Pages: by a release, or `site.yml` |
 
 Comparisons with other libraries live in `parla-benchmark`, keeping their dependencies out of here.
 

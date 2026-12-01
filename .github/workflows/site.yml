@@ -2,9 +2,8 @@ name: Site
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
+  # by release.yml, so the site documents what is on npm
+  workflow_call:
   pull_request:
     branches:
       - main
