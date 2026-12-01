@@ -5,10 +5,14 @@
   "keywords": [
     "i18n",
     "internationalization",
+    "l10n",
     "localization",
+    "messageformat",
+    "parla",
     "svelte",
     "svelte-i18n",
-    "type-safe"
+    "type-safe",
+    "typescript"
   ],
   "homepage": "https://github.com/parlajs/parla",
   "bugs": {

@@ -5,8 +5,12 @@
   "keywords": [
     "i18n",
     "internationalization",
+    "l10n",
     "localization",
+    "messageformat",
+    "parla",
     "type-safe",
+    "typescript",
     "vue",
     "vue-i18n"
   ],

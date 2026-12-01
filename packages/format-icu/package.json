@@ -5,7 +5,11 @@
   "keywords": [
     "i18n",
     "icu",
+    "internationalization",
+    "l10n",
+    "localization",
     "messageformat",
+    "parla",
     "parser"
   ],
   "homepage": "https://github.com/parlajs/parla",

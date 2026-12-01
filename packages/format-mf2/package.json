@@ -4,9 +4,13 @@
   "description": "MessageFormat 2 adapter for the Parla compiler.",
   "keywords": [
     "i18n",
+    "internationalization",
+    "l10n",
+    "localization",
     "messageformat",
     "messageformat2",
     "mf2",
+    "parla",
     "parser"
   ],
   "homepage": "https://github.com/parlajs/parla",
