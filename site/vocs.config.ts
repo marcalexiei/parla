@@ -35,6 +35,7 @@ export default defineConfig({
       validation: 'fail',
       components: [
         { module: 'vocs', export: 'HomePage.Logo', render: (): string => 'Parla' },
+        { module: './src/home/HeroArt.tsx', export: 'HeroArt', render: (): string => '' },
         {
           module: './src/blog/Posts.tsx',
           export: 'Posts',
