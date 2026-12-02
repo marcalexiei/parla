@@ -1,3 +1,9 @@
+import { cached, isSmall, selecting } from './intl.ts';
+import type { Select } from './intl.ts';
+import { parlaMessage } from './message.ts';
+import { pick } from './pick.ts';
+import { text, toDate } from './text.ts';
+
 /** Selector value computed at runtime: numeric (exact + plural category) or string. */
 export type SelectorValue = { n: number; cat: string } | { s: string };
 
@@ -77,124 +83,7 @@ const NUMBER_STYLE: Record<string, Intl.NumberFormatOptions> = {
   unit: { style: 'unit' },
 };
 
-function text(value: unknown): string {
-  if (typeof value === 'string') {
-    return value;
-  }
-  if (
-    typeof value === 'number' ||
-    typeof value === 'bigint' ||
-    typeof value === 'boolean' ||
-    value instanceof Date
-  ) {
-    return value.toString();
-  }
-  return '';
-}
-
-/**
- * Each key ranks exact match 0, plural category 1, catch-all 2, read as base-3 digits so the first
- * differing key decides; `Infinity` when a key does not match.
- */
-function scoreOf(
-  keys: ReadonlyArray<string | null>,
-  selectors: ReadonlyArray<SelectorValue>,
-): number {
-  let score = 0;
-  // Indexed loops: `entries()` measured 2–5× slower in this hot path.
-  for (let j = 0; j < keys.length; j += 1) {
-    const key = keys[j];
-    const sel = selectors[j];
-    let rank: number;
-    if (key === null) {
-      rank = 2;
-    } else if (!sel) {
-      return Infinity;
-    } else if ('s' in sel) {
-      if (key !== sel.s) {
-        return Infinity;
-      }
-      rank = 0;
-    } else if (key === sel.cat) {
-      rank = 1;
-      // A letter starts a category, never a number: parsing costs more than the rest of `pick`.
-    } else if ((key?.codePointAt(0) ?? 65) < 65 && Number(key) === sel.n) {
-      rank = 0;
-    } else {
-      return Infinity;
-    }
-    score = score * 3 + rank;
-  }
-  return score;
-}
-
-function toDate(value: unknown): Date {
-  return value instanceof Date ? value : new Date(value as string | number);
-}
-
 const NO_OPTIONS: Readonly<Record<string, unknown>> = Object.freeze({});
-
-type IntlName = 'NumberFormat' | 'DateTimeFormat' | 'PluralRules';
-
-/** Hermes (React Native) lacks `PluralRules`: name the polyfill, not "not a constructor". */
-function intl<K extends IntlName>(name: K): (typeof Intl)[K] {
-  const ctor = typeof Intl === 'undefined' ? undefined : Intl[name];
-  if (typeof ctor !== 'function') {
-    const pkg = `@formatjs/intl-${name.toLowerCase()}`;
-    throw new Error(`[parla] Intl.${name} is missing: import a polyfill such as ${pkg} first`);
-  }
-  return ctor;
-}
-
-type Select = (n: number) => string;
-type Formatter = Intl.NumberFormat | Intl.DateTimeFormat | Select;
-
-/** Formatters kept per constructor. A catalog's constant options need far fewer. */
-const CACHE_SIZE = 256;
-
-/** The longest key kept, as options bound to params may hold text of any length. */
-const MAX_KEY = 1024;
-
-// Shared by every runtime, as a server's instance per request would build its own; by constructor,
-// so a polyfill installed later gets its own.
-const formats = new WeakMap<object, Map<string, Formatter>>();
-
-function shared<K extends IntlName, T extends Formatter>(
-  name: K,
-  key: string,
-  make: (ctor: (typeof Intl)[K]) => T,
-): T {
-  const ctor = intl(name);
-  if (key.length > MAX_KEY) {
-    return make(ctor);
-  }
-  let cache = formats.get(ctor);
-  if (!cache) {
-    cache = new Map();
-    formats.set(ctor, cache);
-  }
-  let hit = cache.get(key) as T | undefined;
-  if (!hit) {
-    // Options bound to params (`minimumFractionDigits=$d`) make new keys: drop the oldest.
-    const [oldest] = cache.keys();
-    if (cache.size >= CACHE_SIZE && oldest !== undefined) {
-      cache.delete(oldest);
-    }
-    cache.set(key, (hit = make(ctor)));
-  }
-  return hit;
-}
-
-// The first `NumberFormat` of a page costs ~8 ms, and each call 10 times this.
-const isSmall = (value: unknown): value is number =>
-  // `1 / value` tells -0, which `Intl` writes as "-0".
-  typeof value === 'number' && value < 1000 && value % 1 === 0 && 1 / value > 0;
-
-// `select` costs 20 times a lookup, and the categories of 0 to 999 are few enough to keep.
-function selecting(rules: Intl.PluralRules): Select {
-  const small: Array<string> = [];
-  return (n) => (isSmall(n) ? (small[n] ??= rules.select(n)) : rules.select(n));
-}
 
 const asParts: WrapRich<unknown> = (parts) => parts;
 
@@ -230,7 +119,7 @@ export function createRuntime(
     let named = byOptions.get(options);
     let hit = named?.get(name) as InstanceType<(typeof Intl)[K]> | undefined;
     if (!hit) {
-      hit = shared(ctor, scope + name + JSON.stringify(options), make);
+      hit = cached(ctor, { key: scope + name + JSON.stringify(options), make });
       if (!named) {
         named = new Map();
         byOptions.set(options, named);
@@ -247,7 +136,7 @@ export function createRuntime(
         return String(value);
       }
       if (typeof value === 'number' || typeof value === 'bigint') {
-        plain ??= shared('NumberFormat', `${scope}number{}`, (NF) => new NF(tags));
+        plain ??= cached('NumberFormat', { key: `${scope}number{}`, make: (NF) => new NF(tags) });
         if (typeof value === 'number') {
           return plain.format(value);
         }
@@ -259,7 +148,7 @@ export function createRuntime(
         }
       }
       if (value instanceof Date) {
-        plainDate ??= shared('DateTimeFormat', scope, (DTF) => new DTF(tags, zone));
+        plainDate ??= cached('DateTimeFormat', { key: scope, make: (DTF) => new DTF(tags, zone) });
         return plainDate.format(value);
       }
       return text(value);
@@ -290,7 +179,7 @@ export function createRuntime(
       if (custom) {
         return custom({ value, options, locale, locales: tags });
       }
-      throw new Error(`[parla] unknown message function :${name}`);
+      throw new Error(parlaMessage(`unknown message function :${name}`));
     },
     n: (value) => (plainDigits && isSmall(value) ? String(value) : rt.f('number', value)),
     c(value, options = NO_OPTIONS) {
@@ -303,7 +192,10 @@ export function createRuntime(
         // A borrowed message's plurals are those of the locale it is written in.
         const of = typeof options['locale'] === 'string' ? [options['locale'], ...tags] : tags;
         const key = `${scope}${type}${JSON.stringify(options)}`;
-        select = shared('PluralRules', key, (PR) => selecting(new PR(of, { ...options, type })));
+        select = cached('PluralRules', {
+          key,
+          make: (PR) => selecting(new PR(of, { ...options, type })),
+        });
         if (options === NO_OPTIONS) {
           cardinal = select;
         } else {
@@ -317,18 +209,7 @@ export function createRuntime(
     ss(value) {
       return { s: text(value) };
     },
-    pick(selectors, variants) {
-      let best = variants.length - 1;
-      let bestScore = Infinity;
-      for (let i = 0; i < variants.length; i += 1) {
-        const score = scoreOf(variants[i] ?? [], selectors);
-        if (score < bestScore) {
-          best = i;
-          bestScore = score;
-        }
-      }
-      return best;
-    },
+    pick,
     tag(params, name, children) {
       const own = params[name];
       const cb = typeof own === 'function' ? (own as MarkupRenderer) : markup.get(name);

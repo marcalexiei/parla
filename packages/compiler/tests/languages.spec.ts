@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { createParla } from '@parlajs/core';
@@ -11,7 +11,7 @@ import { build } from '../src/build.ts';
 const tmp = fileURLToPath(new URL('../../../.tmp', import.meta.url));
 
 function put(file: string, content: string): void {
-  mkdirSync(dirname(file), { recursive: true });
+  mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, content);
 }
 
@@ -22,14 +22,14 @@ async function built(
   name: string,
   catalogs: Readonly<Record<string, Messages>>,
 ): Promise<{ dir: string; reports: Array<string> }> {
-  const dir = join(tmp, `languages-test-${name}`);
+  const dir = path.join(tmp, `languages-test-${name}`);
   const config = {
     locales: Object.keys(catalogs),
     namespaces: { app: { format: 'icu', path: '{locale}.json' } },
   };
-  put(join(dir, 'parla.config.ts'), `export default ${JSON.stringify(config)};\n`);
+  put(path.join(dir, 'parla.config.ts'), `export default ${JSON.stringify(config)};\n`);
   for (const [locale, messages] of Object.entries(catalogs)) {
-    put(join(dir, `${locale}.json`), JSON.stringify(messages));
+    put(path.join(dir, `${locale}.json`), JSON.stringify(messages));
   }
   const { diagnostics } = await build({ cwd: dir });
   return {
@@ -156,15 +156,15 @@ describe('borrowed text', () => {
       'en-GB': {},
       zxx: {},
     });
-    const out = join(dir, 'src/parla');
+    const out = path.join(dir, 'src/parla');
     const chunk = (locale: string): string =>
-      readFileSync(join(out, 'messages', locale, 'app.js'), 'utf8');
+      readFileSync(path.join(out, 'messages', locale, 'app.js'), 'utf8');
     expect(chunk('ja')).toContain('"locale": "en"');
     // The same rules need no detour.
     expect(chunk('en-GB')).not.toContain('"locale"');
     expect(chunk('zxx')).toContain('"locale": "en"');
-    const { catalog } = await imported<{ catalog: Catalog }>(join(out, 'catalog.js'));
-    const { app } = await imported<{ app: Namespace }>(join(out, 'namespaces/app.js'));
+    const { catalog } = await imported<{ catalog: Catalog }>(path.join(out, 'catalog.js'));
+    const { app } = await imported<{ app: Namespace }>(path.join(out, 'namespaces/app.js'));
     const t = (await createParla({ catalog, locale: 'ja' }).load([app])) as unknown as {
       app: Record<'items' | 'rank' | 'both', (params: object) => string>;
     };

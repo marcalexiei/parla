@@ -4,9 +4,10 @@ import { mf2 } from '@parlajs/format-mf2';
 import type { Model } from 'messageformat';
 import { describe, expect, it } from 'vitest';
 
-import { compileMessage, ModuleScope } from '../src/compile.ts';
-import type { CustomFunctions, MessageInfo } from '../src/compile.ts';
-import { signature } from '../src/types.ts';
+import { compileMessage } from '../src/compile/compile.ts';
+import type { CustomFunctions, MessageInfo } from '../src/compile/info.ts';
+import { ModuleScope } from '../src/compile/scope.ts';
+import { signature } from '../src/types/signature.ts';
 
 const adapters = { icu, mf2 };
 

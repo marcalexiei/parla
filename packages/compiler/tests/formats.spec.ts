@@ -6,7 +6,8 @@ import { MessageFormat } from 'messageformat';
 import { DraftFunctions } from 'messageformat/functions';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { compileMessage, ModuleScope } from '../src/compile.ts';
+import { compileMessage } from '../src/compile/compile.ts';
+import { ModuleScope } from '../src/compile/scope.ts';
 
 const run = (
   { parse }: typeof icu,

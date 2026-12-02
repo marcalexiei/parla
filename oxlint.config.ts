@@ -66,12 +66,6 @@ export default defineConfig({
       },
     ],
 
-    // `path` is already the name of what these functions take, so the module is imported by member.
-    'unicorn/import-style': [
-      'error',
-      { extendDefaultStyles: true, styles: { 'node:path': { named: true } } },
-    ],
-
     // A required parameter still has to be passed, so an explicit `undefined` argument is not useless.
     'unicorn/no-useless-undefined': ['error', { checkArguments: false }],
 
@@ -85,13 +79,12 @@ export default defineConfig({
     // The code generator builds JS source line by line, which reads better skipping than nesting.
     'no-continue': 'off',
 
-    // Size limits the compiler's code generator already exceeds; splitting it is its own change.
-    complexity: 'off',
-    'max-depth': 'off',
-    'max-lines': 'off',
-    'max-lines-per-function': 'off',
+    // `matchLocale` and the runtime members that chunks call take three; AGENTS.md says two for the rest.
     'max-params': 'off',
-    'max-statements': 'off',
+
+    // Tighter than the base's 500 and 200: a module does one job.
+    'max-lines': ['error', { max: 300 }],
+    'max-lines-per-function': ['error', { max: 150 }],
   },
 
   overrides: [

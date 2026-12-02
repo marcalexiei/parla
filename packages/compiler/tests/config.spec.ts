@@ -1,18 +1,20 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { ConfigError, defineConfig, fallbackChain, loadConfig } from '../src/config.ts';
-import type { ResolvedConfig } from '../src/config.ts';
+import { ConfigError, defineConfig } from '../src/config/config.ts';
+import type { ResolvedConfig } from '../src/config/config.ts';
+import { fallbackChain } from '../src/config/fallbacks.ts';
+import { loadConfig } from '../src/config/load.ts';
 
 const dir = fileURLToPath(new URL('../../../.tmp/config-test', import.meta.url));
 
 async function configWith(config: object): Promise<ResolvedConfig> {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'parla.config.ts'), `export default ${JSON.stringify(config)};`);
+  writeFileSync(path.join(dir, 'parla.config.ts'), `export default ${JSON.stringify(config)};`);
   return loadConfig(dir);
 }
 
@@ -71,14 +73,14 @@ describe(loadConfig, () => {
   });
 
   it('rejects a fallback whose catalogs are not read', async () => {
-    const at = join(dir, '..', 'config-test-catalogs');
+    const at = path.join(dir, '..', 'config-test-catalogs');
     const config = {
       locales: ['en', 'it'],
       namespaces: { app: { format: 'icu', path: '../config-test-catalogs/{locale}.json' } },
     };
     rmSync(at, { recursive: true, force: true });
     mkdirSync(at, { recursive: true });
-    writeFileSync(join(at, 'fr.json'), '{}');
+    writeFileSync(path.join(at, 'fr.json'), '{}');
     await expect(configWith({ ...config, fallbacks: { it: ['fr'] } })).rejects.toThrow(
       '"it" falls back to "fr", whose catalogs are not read: add it to locales',
     );
@@ -102,17 +104,17 @@ describe(loadConfig, () => {
     ['src', 'src/messages/{locale}/app.json'],
     ['.', '..locales/{locale}/app.json'],
     ['src/parla', '{locale}/../src/parla/{locale}.json'],
-  ])('rejects the outDir %j over the catalogs %j', async (outDir, path) => {
+  ])('rejects the outDir %j over the catalogs %j', async (outDir, catalogs) => {
     await expect(
-      configWith({ outDir, namespaces: { app: { format: 'icu', path } } }),
+      configWith({ outDir, namespaces: { app: { format: 'icu', path: catalogs } } }),
     ).rejects.toThrow('Namespace "app" has its catalogs in outDir');
   });
 
   it.each(['src/parla-locales/{locale}.json', '../{locale}.json'])(
     'accepts the catalogs %j beside outDir',
-    async (path) => {
+    async (catalogs) => {
       await expect(
-        configWith({ namespaces: { app: { format: 'icu', path } } }),
+        configWith({ namespaces: { app: { format: 'icu', path: catalogs } } }),
       ).resolves.toBeDefined();
     },
   );
@@ -120,7 +122,7 @@ describe(loadConfig, () => {
   it('reads TypeScript, and an edit on the next load', async () => {
     await configWith({ locales: ['en'] });
     writeFileSync(
-      join(dir, 'parla.config.ts'),
+      path.join(dir, 'parla.config.ts'),
       "const locales: Array<string> = ['en', 'it'];\nexport default { locales };\n",
     );
     const config = await loadConfig(dir);
@@ -148,14 +150,14 @@ describe(loadConfig, () => {
   it('explains a config without a default export', async () => {
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'parla.config.ts'), 'export const locales = ["en"];\n');
+    writeFileSync(path.join(dir, 'parla.config.ts'), 'export const locales = ["en"];\n');
     await expect(loadConfig(dir)).rejects.toThrow(/must `export default defineConfig/);
   });
 
   it('names a config that throws, as a ConfigError', async () => {
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
-    const file = join(dir, 'parla.config.ts');
+    const file = path.join(dir, 'parla.config.ts');
     writeFileSync(file, 'throw new Error("boom");\n');
     const failed = loadConfig(dir);
     await expect(failed).rejects.toThrow(`Cannot load ${file}: boom`);

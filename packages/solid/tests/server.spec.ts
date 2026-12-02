@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import path from 'node:path';
 
 import { hydrate } from '@solidjs/web';
 import { describe, expect, it } from 'vitest';
@@ -23,7 +23,7 @@ console.log(generateHydrationScript() + html);
   const run = spawnSync(
     process.execPath,
     ['--conditions=@parlajs/source', '--input-type=module', '-e', script],
-    { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' },
+    { cwd: path.join(import.meta.dirname, '..'), encoding: 'utf8' },
   );
   expect(run.stderr).toBe('');
   return run.stdout;

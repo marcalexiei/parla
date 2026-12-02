@@ -29,6 +29,9 @@ Rules for agents in this repo. Pending work lives in `.claude/scratch/` (untrack
 
 Comparisons with other libraries live in `parla-benchmark`, keeping their dependencies out of here.
 
+- **A module does one job**, and lint caps a file at 300 lines and a function at 150. No source
+  folder is named `build`: `.gitignore` drops it.
+
 ## Design
 
 - **One function per job, one way to call it**: `parla.load(ns[])` and `useParla(ns[])` take a
@@ -46,7 +49,7 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
 - **An adapter whose framework may hold an update back passes `load` and `loaded` the locale on
   screen**, from its own state: `parla.locale` is ahead of it meanwhile. React's store cannot be held.
 - **The MF2 data model is the one IR**: a format adapter only parses into it.
-- **Nothing is dropped silently**: `options.ts` turns every built-in function's options into `Intl`'s,
+- **Nothing is dropped silently**: `options/` turns every built-in function's options into `Intl`'s,
   which the runtime passes on as they are, and one it cannot honour fails the build. `formats.spec.ts`
   compares ICU with `intl-messageformat` and MF2 with `messageformat`.
 - **Borrowed text keeps its language's plural rules** (`locale` in a selector's options), and the
@@ -66,7 +69,8 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
 - **No getter on what `createParla` returns**: V8 keeps the instance and all it closes over until a
   full collection.
 - **`core`, the adapters and `format-*` run in browsers**: no Node globals (`no-restricted-globals`).
-- **`Intl` constructors go through `intl(name)`** in `runtime.ts`: Hermes lacks `PluralRules`, and
+- **What the runtime throws or warns goes through `parlaMessage`**, which marks it as Parla's.
+- **`Intl` constructors go through `intl(name)`** in `intl.ts`: Hermes lacks `PluralRules`, and
   the error names the polyfill.
 - **Registries carry what is global**: `catalog.d.ts` augments the runtime the package depends on
   (an adapter before `@parlajs/core`, or `runtime`), one member per locale, function or tag,

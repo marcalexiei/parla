@@ -6,13 +6,13 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { build as Build } from '../packages/compiler/src/index.ts';
 
-const repo = join(import.meta.dirname, '..');
-const root = join(repo, '.tmp', 'lib-check');
+const repo = path.join(import.meta.dirname, '..');
+const root = path.join(repo, '.tmp', 'lib-check');
 
 interface Adapter {
   /** The peers its types name, and the package to resolve them from. */
@@ -88,7 +88,7 @@ export const Lazy = (): string | undefined => useParlaLoaded([app]).t.value?.app
 const SHARED = ['core', 'compiler', 'format-icu', 'format-mf2'];
 
 const missing = [...SHARED, ...Object.keys(ADAPTERS)].filter(
-  (p) => !existsSync(join(repo, 'packages', p, 'build', 'index.d.ts')),
+  (p) => !existsSync(path.join(repo, 'packages', p, 'build', 'index.d.ts')),
 );
 if (missing.length > 0) {
   console.error(
@@ -97,21 +97,24 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-function write(path: string, content: unknown): void {
-  mkdirSync(dirname(path), { recursive: true });
+function write(file: string, content: unknown): void {
+  mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(
-    path,
+    file,
     typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`,
   );
 }
 
-function link(path: string, target: string): void {
-  mkdirSync(dirname(path), { recursive: true });
-  symlinkSync(target, path, 'junction');
+function link(file: string, target: string): void {
+  mkdirSync(path.dirname(file), { recursive: true });
+  symlinkSync(target, file, 'junction');
 }
 
 function linkPeer(app: string, peer: string, from: string): void {
-  link(join(app, 'node_modules', peer), join(repo, 'packages', from, 'node_modules', peer));
+  link(
+    path.join(app, 'node_modules', peer),
+    path.join(repo, 'packages', from, 'node_modules', peer),
+  );
 }
 
 const messages = {
@@ -127,21 +130,21 @@ const messages = {
 function writeApp(app: string, name: string): void {
   const { peers, node, from, usage } = ADAPTERS[name] as Adapter;
   for (const p of [...SHARED, name]) {
-    link(join(app, 'node_modules/@parlajs', p), join(repo, 'packages', p));
+    link(path.join(app, 'node_modules/@parlajs', p), path.join(repo, 'packages', p));
   }
   for (const peer of peers) {
     linkPeer(app, peer, name);
   }
   linkPeer(app, 'vite', 'compiler');
 
-  write(join(app, 'package.json'), {
+  write(path.join(app, 'package.json'), {
     name: `lib-check-${name}`,
     private: true,
     type: 'module',
     dependencies: { [`@parlajs/${name}`]: '*' },
   });
   write(
-    join(app, 'parla.config.ts'),
+    path.join(app, 'parla.config.ts'),
     `export default ${JSON.stringify({
       locales: ['en', 'it'],
       functions: { capitalize: 'string' },
@@ -149,10 +152,10 @@ function writeApp(app: string, name: string): void {
       namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
     })};\n`,
   );
-  write(join(app, 'locales/en/app.json'), messages);
-  write(join(app, 'locales/it/app.json'), messages);
+  write(path.join(app, 'locales/en/app.json'), messages);
+  write(path.join(app, 'locales/it/app.json'), messages);
   write(
-    join(app, 'src/usage.ts'),
+    path.join(app, 'src/usage.ts'),
     `import { build, compileMessage } from '@parlajs/compiler';
 import { parla as parlaPlugin } from '@parlajs/compiler/vite';
 import { createRuntime } from '@parlajs/core';
@@ -191,13 +194,13 @@ rmSync(root, { recursive: true, force: true });
 
 // The built compiler, as an app runs it
 const { build } = (await import(
-  pathToFileURL(join(repo, 'packages/compiler/build/index.js')).href
+  pathToFileURL(path.join(repo, 'packages/compiler/build/index.js')).href
 )) as { build: typeof Build };
 
-const tsc = join(repo, 'node_modules/.bin/tsc');
+const tsc = path.join(repo, 'node_modules/.bin/tsc');
 let failed = false;
 for (const name of Object.keys(ADAPTERS)) {
-  const app = join(root, name);
+  const app = path.join(root, name);
   writeApp(app, name);
   // oxlint-disable-next-line no-await-in-loop -- one app's output at a time
   const built = await build({ cwd: app });
@@ -209,7 +212,7 @@ for (const name of Object.keys(ADAPTERS)) {
     ['preserve', 'bundler'],
     ['nodenext', 'nodenext'],
   ] as const) {
-    write(join(app, 'tsconfig.json'), {
+    write(path.join(app, 'tsconfig.json'), {
       compilerOptions: {
         strict: true,
         skipLibCheck: false,
@@ -227,7 +230,7 @@ for (const name of Object.keys(ADAPTERS)) {
       },
       include: ['src'],
     });
-    const { status, stdout } = spawnSync(tsc, ['-p', join(app, 'tsconfig.json')], {
+    const { status, stdout } = spawnSync(tsc, ['-p', path.join(app, 'tsconfig.json')], {
       encoding: 'utf8',
     });
     console.log(`lib-check ${name}, ${moduleResolution}: ${status === 0 ? 'ok' : 'FAILED'}`);

@@ -1,4 +1,4 @@
-import type { MessageInfo } from './compile.ts';
+import type { MessageInfo } from './compile/info.ts';
 
 // Italian's `many` is for millions: asking every catalog for it would be noise.
 const COMMON = Array.from({ length: 1000 }, (_, n) => n);
