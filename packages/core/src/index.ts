@@ -1,3 +1,5 @@
+import { parlaMessage } from './message.ts';
+
 export { parseAcceptLanguage } from './acceptLanguage.ts';
 export type {
   Catalog,
@@ -12,6 +14,7 @@ export { direction } from './direction.ts';
 export { escapeHtml } from './escape.ts';
 export type { Parla, ParlaOptions } from './instance.ts';
 export { matchLocale } from './match.ts';
+export { parlaMessage } from './message.ts';
 export type {
   Loaded,
   Loader,
@@ -39,7 +42,9 @@ const g = globalThis as { [INSTANCE]?: object };
 if (g[INSTANCE] && g[INSTANCE] !== marker) {
   // oxlint-disable-next-line no-console -- two instances split locale state with no error
   console.warn(
-    '[parla] Several copies of @parlajs/core are loaded. Make it a peerDependency so adapters share one instance.',
+    parlaMessage(
+      'Several copies of @parlajs/core are loaded. Make it a peerDependency so adapters share one instance.',
+    ),
   );
 }
 g[INSTANCE] = marker;

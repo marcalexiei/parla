@@ -1,6 +1,7 @@
 import type { Locale } from './catalog.ts';
 import { namespaceIds } from './ids.ts';
 import type { Parla, ParlaOptions } from './instance.ts';
+import { parlaMessage } from './message.ts';
 import { again, remember } from './reads.ts';
 import type { Reads, Settled } from './reads.ts';
 import { accessorIn, sharedBy, sharedIn } from './shared.ts';
@@ -23,7 +24,7 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
 
   const known = (locale: Locale): Locale => {
     if (!locales.includes(locale)) {
-      throw new Error(`[parla] unknown locale "${locale}". Known: ${locales.join(', ')}`);
+      throw new Error(parlaMessage(`unknown locale "${locale}". Known: ${locales.join(', ')}`));
     }
     return locale;
   };

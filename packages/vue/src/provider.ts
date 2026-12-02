@@ -1,3 +1,4 @@
+import { parlaMessage } from '@parlajs/core';
 import {
   defineComponent,
   inject,
@@ -36,7 +37,7 @@ export const ParlaProvider = defineComponent({
 export function useInstance(): Readonly<ShallowRef<Parla>> {
   const parla = inject(PARLA, null);
   if (!parla) {
-    throw new Error('[parla] wrap your app in <ParlaProvider :parla>');
+    throw new Error(parlaMessage('wrap your app in <ParlaProvider :parla>'));
   }
   return parla;
 }

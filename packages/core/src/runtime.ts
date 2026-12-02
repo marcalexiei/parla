@@ -1,5 +1,6 @@
 import { cached, isSmall, selecting } from './intl.ts';
 import type { Select } from './intl.ts';
+import { parlaMessage } from './message.ts';
 import { pick } from './pick.ts';
 import { text, toDate } from './text.ts';
 
@@ -178,7 +179,7 @@ export function createRuntime(
       if (custom) {
         return custom({ value, options, locale, locales: tags });
       }
-      throw new Error(`[parla] unknown message function :${name}`);
+      throw new Error(parlaMessage(`unknown message function :${name}`));
     },
     n: (value) => (plainDigits && isSmall(value) ? String(value) : rt.f('number', value)),
     c(value, options = NO_OPTIONS) {

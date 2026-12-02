@@ -1,3 +1,5 @@
+import { parlaMessage } from './message.ts';
+
 export type IntlName = 'NumberFormat' | 'DateTimeFormat' | 'PluralRules';
 
 /** Hermes (React Native) lacks `PluralRules`: name the polyfill, not "not a constructor". */
@@ -5,7 +7,9 @@ function intl<K extends IntlName>(name: K): (typeof Intl)[K] {
   const ctor = typeof Intl === 'undefined' ? undefined : Intl[name];
   if (typeof ctor !== 'function') {
     const pkg = `@formatjs/intl-${name.toLowerCase()}`;
-    throw new Error(`[parla] Intl.${name} is missing: import a polyfill such as ${pkg} first`);
+    throw new Error(
+      parlaMessage(`Intl.${name} is missing: import a polyfill such as ${pkg} first`),
+    );
   }
   return ctor;
 }

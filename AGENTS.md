@@ -69,6 +69,7 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
 - **No getter on what `createParla` returns**: V8 keeps the instance and all it closes over until a
   full collection.
 - **`core`, the adapters and `format-*` run in browsers**: no Node globals (`no-restricted-globals`).
+- **What the runtime throws or warns goes through `parlaMessage`**, which marks it as Parla's.
 - **`Intl` constructors go through `intl(name)`** in `intl.ts`: Hermes lacks `PluralRules`, and
   the error names the polyfill.
 - **Registries carry what is global**: `catalog.d.ts` augments the runtime the package depends on

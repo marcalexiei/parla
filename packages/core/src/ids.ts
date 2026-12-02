@@ -1,4 +1,5 @@
 import type { Locale } from './catalog.ts';
+import { parlaMessage } from './message.ts';
 import type { Loader } from './namespace.ts';
 
 /** What the runtime reads of a namespace, whatever locales the app declares. */
@@ -41,7 +42,9 @@ export function namespaceIds(locales: ReadonlyArray<Locale>): NamespaceIds {
   const adopt = (ns: Loadable): number => {
     if (!isLoadable(ns)) {
       throw new TypeError(
-        `[parla] load takes namespace objects, not ${describe(ns)}: import it from the generated namespaces/`,
+        parlaMessage(
+          `load takes namespace objects, not ${describe(ns)}: import it from the generated namespaces/`,
+        ),
       );
     }
     let id = ids.get(ns);
@@ -49,7 +52,9 @@ export function namespaceIds(locales: ReadonlyArray<Locale>): NamespaceIds {
       const missing = locales.filter((l) => !Object.hasOwn(ns.load, l));
       if (missing.length > 0) {
         throw new Error(
-          `[parla] namespace "${ns.name}" was built for ${Object.keys(ns.load).join(', ') || 'no locale'}, not ${missing.join(', ')}`,
+          parlaMessage(
+            `namespace "${ns.name}" was built for ${Object.keys(ns.load).join(', ') || 'no locale'}, not ${missing.join(', ')}`,
+          ),
         );
       }
       id = registered.size;
@@ -66,7 +71,7 @@ export function namespaceIds(locales: ReadonlyArray<Locale>): NamespaceIds {
         const id = adopt(ns);
         if ((byName.get(ns.name) ?? id) !== id) {
           throw new Error(
-            `[parla] two namespaces named "${ns.name}" in one load: t holds one per name`,
+            parlaMessage(`two namespaces named "${ns.name}" in one load: t holds one per name`),
           );
         }
         byName.set(ns.name, id);

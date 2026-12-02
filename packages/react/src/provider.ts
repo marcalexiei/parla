@@ -1,3 +1,4 @@
+import { parlaMessage } from '@parlajs/core';
 import type { Locale } from '@parlajs/core';
 import { createContext, createElement, useContext, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
@@ -21,7 +22,7 @@ export function ParlaProvider({
 export function useParlaInstance(): Parla {
   const parla = useContext(ParlaContext);
   if (!parla) {
-    throw new Error('[parla] wrap your app in <ParlaProvider parla={…}>');
+    throw new Error(parlaMessage('wrap your app in <ParlaProvider parla={…}>'));
   }
   const locale = (): Locale => parla.locale;
   useSyncExternalStore(parla.subscribe, locale, locale);

@@ -1,3 +1,4 @@
+import { parlaMessage } from '@parlajs/core';
 import type { Locale } from '@parlajs/core';
 import {
   createComponent,
@@ -45,7 +46,7 @@ export function ParlaProvider(props: {
 export function useSource(): Accessor<Source> {
   const source = useContext(ParlaContext);
   if (!source) {
-    throw new Error('[parla] wrap your app in <ParlaProvider parla={…}>');
+    throw new Error(parlaMessage('wrap your app in <ParlaProvider parla={…}>'));
   }
   return source;
 }
