@@ -34,12 +34,21 @@ describe(loadConfig, () => {
     },
   );
 
-  it('rejects namespaces and locales that differ only in case, one file on some disks', async () => {
+  it('rejects namespaces that differ only in case, one file on some disks', async () => {
     await expect(configWith({ namespaces: { ...ns('app'), ...ns('App') } })).rejects.toThrow(
       'Namespaces "app" and "App" differ only in case',
     );
-    await expect(configWith({ locales: ['en', 'pt-BR', 'pt-br'] })).rejects.toThrow(
-      'Locales "pt-BR" and "pt-br" differ only in case',
+  });
+
+  it.each([
+    ['EN-us', 'en-US'],
+    ['zh-hant-tw', 'zh-Hant-TW'],
+  ])('rejects the locale %j, not canonical', async (locale, canonical) => {
+    await expect(configWith({ locales: ['en', locale] })).rejects.toThrow(
+      `Locale "${locale}" is not canonical: write "${canonical}"`,
+    );
+    await expect(configWith({ locales: ['en'], fallbacks: { en: [locale] } })).rejects.toThrow(
+      'is not canonical',
     );
   });
 
