@@ -8,6 +8,10 @@
   height: 4.5rem;
 }
 
+.home .level-h2 {
+  margin-top: 3.5rem;
+}
+
 .home-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
