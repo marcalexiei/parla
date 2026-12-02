@@ -82,7 +82,7 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
   through the kind.
 - **A select's params are typed per branch** when one `:string` selector decides them: one union
   member per key, and `string`, which may hold any key, needs them all. Cost: ~2 types per such message.
-- **A select whose branches need the same takes no unlisted literal**: its `G` tells one from a `string`.
+- **A select takes no unlisted literal**, typed per branch or not: its `G` tells one from a `string`.
   One `G` per message, however many selects, as a union of methods with different type params is not
   callable. Cost: ~20 types per such message.
 - **A namespace has one owner package**, which fixes its locales and fallbacks: an app may have

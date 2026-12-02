@@ -94,11 +94,12 @@ export function signature(info: MessageInfo, defaults: ReadonlySet<string> = new
         ([a], [b]) => Number(a === null) - Number(b === null) || String(a).localeCompare(String(b)),
       )
       .map(([key, names]) => {
-        // a plain `string` may hold any key, so it needs every branch's params
-        const [type, needed] = key === null ? ['string', every] : [JSON.stringify(key), names];
+        // a plain `string` may hold any key, so it needs every branch's params; a literal must be listed
+        const [type, needed] =
+          key === null ? ['"other" | Other<G>', every] : [JSON.stringify(key), names];
         return `{ ${fields(info, { names: needed, defaults, selected: [branches.param, type] }).fields.join('; ')} }`;
       });
-    return `(params: ${members.join(' | ')}): ${ret}`;
+    return `<G extends string>(params: ${members.join(' | ')}): ${ret}`;
   }
   const own = fields(info, { names: info.params.keys(), defaults });
   if (own.fields.length === 0) {

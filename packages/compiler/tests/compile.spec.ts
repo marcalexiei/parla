@@ -228,7 +228,7 @@ describe(signature, () => {
     expect(
       compile('icu', '{context, select, part_one {Part one} other {Part {part} / {title}}}').sig,
     ).toBe(
-      '(params: { context: "part_one" } | { context: string; part: string | number; title: string | number }): string',
+      '<G extends string>(params: { context: "part_one" } | { context: "other" | Other<G>; part: string | number; title: string | number }): string',
     );
     expect(compile('icu', '{g, select, a {A {n}} other {B {n}}}').sig).toBe(
       '<G extends string>(params: { g: "a" | "other" | Other<G>; n: string | number }): string',
@@ -240,13 +240,13 @@ describe(signature, () => {
         '{g, select, male {{n, plural, one {# {x}} other {#}}} other {{n, number} {y}}}',
       ).sig,
     ).toBe(
-      '(params: { g: "male"; n: number; x: string | number } | { g: string; n: number; x: string | number; y: string | number }): string',
+      '<G extends string>(params: { g: "male"; n: number; x: string | number } | { g: "other" | Other<G>; n: number; x: string | number; y: string | number }): string',
     );
     // Not first, so `a` may fall through to `*` for some `n`.
     const later =
       '.input {$n :number}\n.input {$g :string}\n.match $n $g\none a {{{$x}}}\n* * {{{$y}}}';
     expect(compile('mf2', later).sig).toBe(
-      '(params: { g: "a"; n: number; x: string | number; y: string | number } | { g: string; n: number; x: string | number; y: string | number }): string',
+      '<G extends string>(params: { g: "a"; n: number; x: string | number; y: string | number } | { g: "other" | Other<G>; n: number; x: string | number; y: string | number }): string',
     );
   });
 });

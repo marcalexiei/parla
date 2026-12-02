@@ -93,23 +93,24 @@ t.shop.delivery({ method: 'pickup' }); // error: store is missing
 
 declare const method: string; // may hold any key
 t.shop.delivery({ method, store: '…', courier: '…', day: new Date() }); // needs every branch's
+t.shop.delivery({ method: 'drone', store: '…', courier: '…', day: new Date() }); // error: not a key
 ```
 
 The generated type:
 
 ```ts
-delivery(
+delivery<G extends string>(
   params:
     | { method: 'pickup'; store: string | number }
     | { method: 'courier'; courier: string | number; day: Date | number }
-    | { method: string; store: string | number; courier: string | number; day: Date | number },
+    | { method: 'other' | Other<G>; store: string | number; courier: string | number; day: Date | number },
 ): string;
 ```
 
 ## Selects with the same params
 
-When every branch needs the same params, a call takes the keys, `other` and any `string`, but no other
-literal:
+When every branch needs the same params, a call likewise takes the keys, `other` and any `string`, but
+no other literal:
 
 ```json
 { "reply": "{who, select, female {She} male {He} other {They}} replied" }
