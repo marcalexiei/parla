@@ -54,10 +54,8 @@
     "test": "vitest",
     "typecheck": "tsc -p tsconfig.typecheck.json"
   },
-  "dependencies": {
-    "@parlajs/core": "workspace:^"
-  },
   "devDependencies": {
+    "@parlajs/core": "workspace:^",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.2",
     "@types/react": "19.3.0",
@@ -68,6 +66,7 @@
     "vitest": "catalog:default"
   },
   "peerDependencies": {
+    "@parlajs/core": "workspace:^",
     "react": "^19.0.0"
   },
   "engines": {
