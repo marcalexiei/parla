@@ -44,8 +44,13 @@ jobs:
         with:
           persist-credentials: false
 
+      # In every job here: no cache another run could have saved, and no dependency's scripts, as what
+      # they install builds what is published or runs with tokens.
       - name: Install Dependencies
-        uses: $/.github/actions/install
+        uses: marcalexiei/github-actions/setup-node-and-pnpm@e6b11d1c3887def7eb406f71776487cca96c3a7d # v4.2.0
+        with:
+          cache: false
+          ignore-scripts: true
 
       # `version` with changesets pending, `publish` with a version not yet on npm, or `none`.
       - name: Select mode
@@ -84,7 +89,10 @@ jobs:
           fetch-depth: 0
 
       - name: Install Dependencies
-        uses: $/.github/actions/install
+        uses: marcalexiei/github-actions/setup-node-and-pnpm@e6b11d1c3887def7eb406f71776487cca96c3a7d # v4.2.0
+        with:
+          cache: false
+          ignore-scripts: true
 
       # A GitHub App token, not GITHUB_TOKEN: events from the default token do not
       # start other workflows, so CI would never run on the release PR.
@@ -127,7 +135,10 @@ jobs:
           persist-credentials: false
 
       - name: Install Dependencies
-        uses: $/.github/actions/install
+        uses: marcalexiei/github-actions/setup-node-and-pnpm@e6b11d1c3887def7eb406f71776487cca96c3a7d # v4.2.0
+        with:
+          cache: false
+          ignore-scripts: true
 
       # The tarballs as `build` packed them: nothing is built here.
       - name: Stage on npm
@@ -162,7 +173,10 @@ jobs:
           fetch-depth: 0 # the check reads the tags
 
       - name: Install Dependencies
-        uses: $/.github/actions/install
+        uses: marcalexiei/github-actions/setup-node-and-pnpm@e6b11d1c3887def7eb406f71776487cca96c3a7d # v4.2.0
+        with:
+          cache: false
+          ignore-scripts: true
 
       - name: Create release helper token
         id: release-helper
