@@ -29,6 +29,9 @@ Rules for agents in this repo. Pending work lives in `.claude/scratch/` (untrack
 
 Comparisons with other libraries live in `parla-benchmark`, keeping their dependencies out of here.
 
+- **A module does one job**, and lint caps a file at 300 lines and a function at 150. No source
+  folder is named `build`: `.gitignore` drops it.
+
 ## Design
 
 - **One function per job, one way to call it**: `parla.load(ns[])` and `useParla(ns[])` take a
