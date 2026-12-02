@@ -1,5 +1,5 @@
 .home {
-  --vocs-color-accent: light-dark(#2563eb, #60a5fa);
+  --parla-accent: light-dark(#2563eb, #60a5fa);
 
   max-width: 68rem;
   margin-inline: auto;
@@ -56,7 +56,7 @@
 }
 
 .home-buttons a:hover {
-  border-color: var(--vocs-color-accent);
+  border-color: var(--parla-accent);
 }
 
 .home-buttons a:first-child {
@@ -88,7 +88,7 @@
 
 .home-cards a:hover,
 .home-frameworks li:hover {
-  border-color: var(--vocs-color-accent);
+  border-color: var(--parla-accent);
 }
 
 @media (width < 40rem) {
@@ -136,8 +136,8 @@
   gap: 0.25rem;
   margin: 0;
   padding: 1.25rem 1rem;
-  border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
-  border-radius: 0.375rem;
+  border: 1px solid var(--sl-color-gray-6);
+  border-radius: 0.5rem;
   transition: border-color 0.15s;
 }
 
@@ -156,25 +156,17 @@
 }
 
 .home-frameworks a {
-  font-size: 0.8125rem;
-}
-
-.home-frameworks a:first-of-type {
   font-size: 1rem;
   font-weight: 600;
+  line-height: 1;
   text-decoration: none;
 }
 
-/* The whole tile is the first link, under the second. */
-.home-frameworks a:first-of-type::after {
+/* The whole tile is the link. */
+.home-frameworks a::after {
   content: '';
   position: absolute;
   inset: 0;
-}
-
-.home-frameworks a + a {
-  position: relative;
-  z-index: 1;
 }
 
 .home-react {
@@ -297,7 +289,7 @@
 
   .home-speaks .say {
     opacity: 0;
-    animation: home-say 16s infinite;
+    animation: home-say var(--cycle) infinite;
   }
 
   .home-typed-call .line {
@@ -338,23 +330,6 @@
 
   100% {
     opacity: 1;
-  }
-}
-
-@keyframes home-say {
-  0%,
-  0.625% {
-    opacity: 0;
-  }
-
-  2.188%,
-  10.938% {
-    opacity: 1;
-  }
-
-  12.188%,
-  100% {
-    opacity: 0;
   }
 }
 

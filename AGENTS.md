@@ -12,21 +12,20 @@ Rules for agents in this repo. Pending work lives in `.claude/scratch/` (untrack
 
 ## Layout
 
-| Path                   |                                                                 |
-| ---------------------- | --------------------------------------------------------------- |
-| `packages/core`        | Runtime: locale state, lazy loading, `Intl`                     |
-| `packages/react`       | `ParlaProvider`, `useParla`, `useLocale`                        |
-| `packages/solid`       | Solid 2 adapter                                                 |
-| `packages/svelte`      | Svelte 5 adapter                                                |
-| `packages/vue`         | Vue 3 adapter                                                   |
-| `packages/compiler`    | `parla` CLI and Vite plugin: catalogs → typed namespaces        |
-| `packages/format-icu`  | ICU → MF2 data model                                            |
-| `packages/format-mf2`  | MF2 → MF2 data model                                            |
-| `packages/x18n-plugin` | x18n plugin: catalogs, `t.ns.key()` usages, params              |
-| `scripts/`             | Repo tooling (`validate.ts`), via `tsconfig.scripts.json`       |
-| `bench/`               | Benchmarks against `main`, via `vitest.config.bench.ts`         |
-| `site/`                | Docs site (Vocs), deployed to Pages by `site.yml`               |
-| `site-starlight/`      | Docs site on Starlight, a prototype; `astro build` checks links |
+| Path                   |                                                           |
+| ---------------------- | --------------------------------------------------------- |
+| `packages/core`        | Runtime: locale state, lazy loading, `Intl`               |
+| `packages/react`       | `ParlaProvider`, `useParla`, `useLocale`                  |
+| `packages/solid`       | Solid 2 adapter                                           |
+| `packages/svelte`      | Svelte 5 adapter                                          |
+| `packages/vue`         | Vue 3 adapter                                             |
+| `packages/compiler`    | `parla` CLI and Vite plugin: catalogs → typed namespaces  |
+| `packages/format-icu`  | ICU → MF2 data model                                      |
+| `packages/format-mf2`  | MF2 → MF2 data model                                      |
+| `packages/x18n-plugin` | x18n plugin: catalogs, `t.ns.key()` usages, params        |
+| `scripts/`             | Repo tooling (`validate.ts`), via `tsconfig.scripts.json` |
+| `bench/`               | Benchmarks against `main`, via `vitest.config.bench.ts`   |
+| `site/`                | Docs site (Starlight), deployed to Pages by `site.yml`    |
 
 Comparisons with other libraries live in `parla-benchmark`, keeping their dependencies out of here.
 
@@ -112,10 +111,11 @@ pnpm site:dev         # docs site; `site:build` builds it
 
 ## Site
 
-- **Run through `vite`, not `vocs`**: the `vocs` CLI fixes its own Vite config, which `parla()` cannot join.
 - **The site runs on the packages' `build/`**, as an app would: `site:build` builds them first.
 - **`lint` generates the site's catalogs first** (`site:catalogs`): type-aware rules need `src/parla/`.
-- **`site/tsconfig.json` leaves out what imports Vocs: its config, Vite's and the blog**: Vocs's dependencies fail lib check on TS 7.
+- **A page links `/core/loading`, without the base**: `baseLinks.ts` adds it, and `astro build` fails on a
+  broken link or anchor.
+- **`site/tsconfig.json` keeps Astro's `skipLibCheck`**: Astro's dependencies fail lib check on TS 7.
 
 ## Changesets
 

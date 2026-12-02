@@ -65,3 +65,7 @@
 .parla-demo-loading {
   opacity: 0.6;
 }
+
+.parla-demo a {
+  color: inherit;
+}
