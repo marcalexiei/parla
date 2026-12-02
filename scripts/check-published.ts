@@ -6,10 +6,10 @@
 
 import { execFileSync } from 'node:child_process';
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import path from 'node:path';
 
-const root = join(import.meta.dirname, '..');
-const packagesDir = join(root, 'packages');
+const root = path.join(import.meta.dirname, '..');
+const packagesDir = path.join(root, 'packages');
 
 interface Manifest {
   readonly name: string;
@@ -41,13 +41,13 @@ const git = (...args: Array<string>): string =>
 /**
  * @returns The answer, or `undefined` when npm has none.
  */
-const npm = async (path: string): Promise<unknown> => {
-  const response = await fetch(`https://registry.npmjs.org/${path}`);
+const npm = async (route: string): Promise<unknown> => {
+  const response = await fetch(`https://registry.npmjs.org/${route}`);
   if (response.status === 404) {
     return undefined;
   }
   if (!response.ok) {
-    throw new Error(`${path}: npm answered ${response.status}`);
+    throw new Error(`${route}: npm answered ${response.status}`);
   }
   return response.json();
 };
@@ -72,7 +72,7 @@ const publishedCommit = async (spec: string): Promise<string | undefined> => {
 const dirs = await readdir(packagesDir);
 const manifests = await Promise.all(
   dirs.map(async (dir) => {
-    const json = await readFile(join(packagesDir, dir, 'package.json'), 'utf8');
+    const json = await readFile(path.join(packagesDir, dir, 'package.json'), 'utf8');
     return JSON.parse(json) as Manifest;
   }),
 );
