@@ -1,4 +1,4 @@
-import { relative, sep } from 'node:path';
+import path from 'node:path';
 
 export interface Diagnostic {
   level: 'error' | 'warning';
@@ -31,7 +31,7 @@ const printable = (text: string): string =>
 export function formatDiagnostic(d: Diagnostic, root?: string): string {
   const where = [d.namespace, d.locale, d.key].filter(Boolean).join(' › ');
   // `/` on Windows too, where its terminals open both.
-  const file = d.file && root ? ` (${relative(root, d.file).replaceAll(sep, '/')})` : '';
+  const file = d.file && root ? ` (${path.relative(root, d.file).replaceAll(path.sep, '/')})` : '';
   return printable(
     `${d.level === 'error' ? 'error  ' : 'warning'} [${d.code}] ${where}: ${d.message}${file}`,
   );

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -38,7 +38,7 @@ describe('the react-server condition', () => {
         '-e',
         script,
       ],
-      { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' },
+      { cwd: path.join(import.meta.dirname, '..'), encoding: 'utf8' },
     );
     expect(run.stderr).toBe('');
     expect(JSON.parse(run.stdout)).toStrictEqual({

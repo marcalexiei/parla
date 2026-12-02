@@ -8,7 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import path from 'node:path';
 
 import type { ResolvedConfig } from '../config/config.ts';
 
@@ -22,8 +22,8 @@ function writeIfChanged(file: string, content: string): boolean {
   if (existsSync(file) && readFileSync(file, 'utf8') === content) {
     return false;
   }
-  mkdirSync(dirname(file), { recursive: true });
-  const tmp = join(dirname(file), `.${basename(file)}.${process.pid}.tmp`);
+  mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.tmp`);
   writeFileSync(tmp, content);
   renameSync(tmp, file);
   return true;
@@ -47,12 +47,12 @@ function removeStale(
   out: string,
   { rel, kept }: { rel: string; kept: ReadonlyMap<string, string> },
 ): void {
-  const dir = join(out, rel);
+  const dir = path.join(out, rel);
   for (const entry of isFolder(dir) ? readdirSync(dir, { withFileTypes: true }) : []) {
-    const file = join(dir, entry.name);
+    const file = path.join(dir, entry.name);
     // a dotted file is another build's write in progress
     const isStale =
-      entry.isFile() && !entry.name.startsWith('.') && !kept.has(join(rel, entry.name));
+      entry.isFile() && !entry.name.startsWith('.') && !kept.has(path.join(rel, entry.name));
     if (isStale && isGenerated(file)) {
       rmSync(file, { force: true });
     }
@@ -70,11 +70,11 @@ export function writeOutput(
     ['catalog.js', catalogModule(config)],
     ['catalog.d.ts', catalogDeclaration(config)],
   ]);
-  const written = [...all].filter(([rel, code]) => writeIfChanged(join(out, rel), code));
+  const written = [...all].filter(([rel, code]) => writeIfChanged(path.join(out, rel), code));
   removeStale(out, { rel: 'namespaces', kept: all });
-  const messagesDir = join(out, 'messages');
+  const messagesDir = path.join(out, 'messages');
   for (const locale of isFolder(messagesDir) ? readdirSync(messagesDir) : []) {
-    removeStale(out, { rel: join('messages', locale), kept: all });
+    removeStale(out, { rel: path.join('messages', locale), kept: all });
   }
-  return written.map(([rel]) => join(out, rel));
+  return written.map(([rel]) => path.join(out, rel));
 }

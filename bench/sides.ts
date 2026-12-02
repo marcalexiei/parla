@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -53,25 +53,25 @@ const importFrom = async <T>(file: string): Promise<T> =>
 async function prepare(name: Side['name'], root: string): Promise<Side> {
   // The two cores are separate on purpose; without this the second warns about the first.
   Reflect.deleteProperty(globalThis, Symbol.for('parlajs.core'));
-  const core = await importFrom<Core>(join(root, 'packages/core/src/index.ts'));
-  const compiler = await importFrom<Compiler>(join(root, 'packages/compiler/src/index.ts'));
+  const core = await importFrom<Core>(path.join(root, 'packages/core/src/index.ts'));
+  const compiler = await importFrom<Compiler>(path.join(root, 'packages/compiler/src/index.ts'));
 
-  const dir = join(repo, '.tmp/bench', name);
+  const dir = path.join(repo, '.tmp/bench', name);
   writeFixture(dir);
   const { diagnostics } = await compiler.build({ cwd: dir });
   if (diagnostics.length > 0) {
     throw new Error(diagnostics.map((d) => compiler.formatDiagnostic(d)).join('\n'));
   }
 
-  const out = join(dir, 'src/parla');
+  const out = path.join(dir, 'src/parla');
   // `main`'s catalog lists the loaders; the branch writes one object per namespace.
   const built = await importFrom<{
     catalog: Catalog & { namespaces?: Record<string, Record<string, Loader>> };
-  }>(join(out, 'catalog.js'));
+  }>(path.join(out, 'catalog.js'));
   const loaders = built.catalog.namespaces ?? {};
   if (!built.catalog.namespaces) {
-    for (const file of readdirSync(join(out, 'namespaces')).filter((f) => f.endsWith('.js'))) {
-      const mod = await importFrom<Record<string, Namespace>>(join(out, 'namespaces', file));
+    for (const file of readdirSync(path.join(out, 'namespaces')).filter((f) => f.endsWith('.js'))) {
+      const mod = await importFrom<Record<string, Namespace>>(path.join(out, 'namespaces', file));
       for (const { name: key, load } of Object.values(mod)) {
         loaders[key] = load;
       }
@@ -93,9 +93,12 @@ async function prepare(name: Side['name'], root: string): Promise<Side> {
     built.catalog.namespaces ? (key as never) : (objects.get(key) as Namespace);
 
   let gzip = 0;
-  for (const file of readdirSync(join(out, 'messages'), { recursive: true, encoding: 'utf8' })) {
+  for (const file of readdirSync(path.join(out, 'messages'), {
+    recursive: true,
+    encoding: 'utf8',
+  })) {
     if (file.endsWith('.js')) {
-      gzip += gzipSync(readFileSync(join(out, 'messages', file))).length;
+      gzip += gzipSync(readFileSync(path.join(out, 'messages', file))).length;
     }
   }
 
@@ -118,7 +121,7 @@ async function loadSides(): Promise<Array<Side>> {
     return [branch];
   }
   try {
-    return [await prepare('main', resolve(base)), branch];
+    return [await prepare('main', path.resolve(base)), branch];
   } catch (error) {
     // An API change on the branch can leave `main` unable to run these benches.
     console.warn(`main skipped: ${(error as Error).message}`);

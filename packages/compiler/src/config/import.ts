@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { dirname, extname } from 'node:path';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { ConfigError } from './config.ts';
@@ -55,9 +55,9 @@ export function watching(
   { load, catalogs }: { load: Load | undefined; catalogs: ReadonlyArray<string> },
 ): Pick<ResolvedConfig, 'watchFiles' | 'watchFolders' | 'watches'> {
   const watchFiles = [file, ...catalogs];
-  const extensions = new Set(catalogs.map((f) => extname(f)));
-  const folders = new Set(catalogs.map((f) => dirname(f)));
-  const isCatalog = (f: string): boolean => extensions.has(extname(f));
+  const extensions = new Set(catalogs.map((f) => path.extname(f)));
+  const folders = new Set(catalogs.map((f) => path.dirname(f)));
+  const isCatalog = (f: string): boolean => extensions.has(path.extname(f));
   const list = (dir: string): string =>
     existsSync(dir)
       ? readdirSync(dir)
@@ -73,6 +73,6 @@ export function watching(
   return {
     watchFiles,
     watchFolders: [...folders],
-    watches: (f) => watchFiles.includes(f) || (folders.has(dirname(f)) && isCatalog(f)),
+    watches: (f) => watchFiles.includes(f) || (folders.has(path.dirname(f)) && isCatalog(f)),
   };
 }

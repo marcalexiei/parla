@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
@@ -23,23 +23,23 @@ export function typecheck(
       allowImportingTsExtensions: true,
       types: [],
       paths: {
-        '@parlajs/core': [join(repo, 'packages/core/src/index.ts')],
-        '@parlajs/react': [join(repo, 'packages/react/src/index.ts')],
-        '@parlajs/solid': [join(repo, 'packages/solid/src/index.ts')],
-        '@parlajs/svelte': [join(repo, 'packages/svelte/src/index.ts')],
-        '@parlajs/vue': [join(repo, 'packages/vue/src/index.ts')],
-        svelte: [join(repo, 'packages/svelte/node_modules/svelte/types/index.d.ts')],
-        vue: [join(repo, 'packages/vue/node_modules/vue/dist/vue.d.mts')],
-        'solid-js': [join(repo, 'packages/solid/node_modules/solid-js/types/index.d.ts')],
-        react: [join(repo, 'packages/react/node_modules/@types/react/index.d.ts')],
+        '@parlajs/core': [path.join(repo, 'packages/core/src/index.ts')],
+        '@parlajs/react': [path.join(repo, 'packages/react/src/index.ts')],
+        '@parlajs/solid': [path.join(repo, 'packages/solid/src/index.ts')],
+        '@parlajs/svelte': [path.join(repo, 'packages/svelte/src/index.ts')],
+        '@parlajs/vue': [path.join(repo, 'packages/vue/src/index.ts')],
+        svelte: [path.join(repo, 'packages/svelte/node_modules/svelte/types/index.d.ts')],
+        vue: [path.join(repo, 'packages/vue/node_modules/vue/dist/vue.d.mts')],
+        'solid-js': [path.join(repo, 'packages/solid/node_modules/solid-js/types/index.d.ts')],
+        react: [path.join(repo, 'packages/react/node_modules/@types/react/index.d.ts')],
       },
     },
     include,
   };
-  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify(tsconfig, null, 2));
+  writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify(tsconfig, null, 2));
   // Not `.bin/tsc`, a shell script on Windows.
-  const tsc = join(repo, 'node_modules/typescript/bin/tsc');
-  return spawnSync(process.execPath, [tsc, '-p', join(dir, 'tsconfig.json')], {
+  const tsc = path.join(repo, 'node_modules/typescript/bin/tsc');
+  return spawnSync(process.execPath, [tsc, '-p', path.join(dir, 'tsconfig.json')], {
     encoding: 'utf8',
   }).stdout;
 }

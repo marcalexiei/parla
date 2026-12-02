@@ -1,5 +1,5 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import path from 'node:path';
 
 const LOCALES = ['en', 'it', 'de'] as const;
 
@@ -45,7 +45,7 @@ function fillerCatalog(kinds: ReadonlyArray<string>, locale: string): object {
 }
 
 function put(file: string, content: string): void {
-  mkdirSync(dirname(file), { recursive: true });
+  mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, content);
 }
 
@@ -60,15 +60,15 @@ export function writeFixture(dir: string): void {
     namespaces[`filler${n}`] = { format, path: `locales/{locale}/filler${n}.json` };
     for (const locale of LOCALES) {
       const catalog = fillerCatalog(format === 'mf2' ? MF2_KINDS : ICU_KINDS, locale);
-      put(join(dir, `locales/${locale}/filler${n}.json`), JSON.stringify(catalog));
+      put(path.join(dir, `locales/${locale}/filler${n}.json`), JSON.stringify(catalog));
     }
   }
   for (const locale of LOCALES) {
-    put(join(dir, `locales/${locale}/bench.json`), JSON.stringify(KINDS));
+    put(path.join(dir, `locales/${locale}/bench.json`), JSON.stringify(KINDS));
   }
   put(
-    join(dir, 'parla.config.ts'),
+    path.join(dir, 'parla.config.ts'),
     `export default ${JSON.stringify({ locales: LOCALES, sourceLocale: 'en', namespaces, runtime: '@parlajs/core' })};\n`,
   );
-  put(join(dir, 'package.json'), '{ "type": "module" }\n');
+  put(path.join(dir, 'package.json'), '{ "type": "module" }\n');
 }

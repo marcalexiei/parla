@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import path from 'node:path';
 
 import type { MessageInfo } from '../compile/info.ts';
 import type { FormatAdapter, ResolvedConfig, ResolvedNamespace } from '../config/config.ts';
@@ -96,16 +96,16 @@ export function buildNamespace(
   const locales = [config.sourceLocale, ...config.locales.filter((l) => l !== config.sourceLocale)];
   for (const locale of locales) {
     files.set(
-      join('messages', locale, `${ns.name}.js`),
+      path.join('messages', locale, `${ns.name}.js`),
       compileLocale(locale, { ...read, config, ns, sourceInfo, diagnostics }),
     );
   }
   files.set(
-    join('namespaces', `${ns.name}.js`),
+    path.join('namespaces', `${ns.name}.js`),
     namespaceModule(ns.name, { exported, locales: config.locales }),
   );
   files.set(
-    join('namespaces', `${ns.name}.d.ts`),
+    path.join('namespaces', `${ns.name}.d.ts`),
     namespaceDeclaration(config, { namespace: ns.name, iface, exported, messages: sourceInfo }),
   );
 }

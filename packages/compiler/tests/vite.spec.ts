@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
-import { dirname, join } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { build as viteBuild, createBuilder, createLogger, createServer } from 'vite';
@@ -14,10 +14,10 @@ const configModule = (config: object): string =>
   `export default ${JSON.stringify(config, null, 2)};\n`;
 
 const tmp = fileURLToPath(new URL('../../../.tmp/vite-test', import.meta.url));
-const app = join(tmp, 'app');
+const app = path.join(tmp, 'app');
 
 function put(file: string, content: unknown): void {
-  mkdirSync(dirname(file), { recursive: true });
+  mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
 }
 
@@ -27,7 +27,7 @@ function catalog(dir: string, withExtra: boolean): void {
     ? { app: 'locales', extra: 'more/locales' }
     : { app: 'locales' };
   put(
-    join(dir, 'parla.config.ts'),
+    path.join(dir, 'parla.config.ts'),
     configModule({
       locales: ['en'],
       namespaces: Object.fromEntries(
@@ -42,7 +42,7 @@ function catalog(dir: string, withExtra: boolean): void {
 
 /** The generated chunk of `ns`, or '' before it exists. */
 function chunk(dir: string, ns: string, locale = 'en'): string {
-  const file = join(dir, 'src/parla/messages', locale, `${ns}.js`);
+  const file = path.join(dir, 'src/parla/messages', locale, `${ns}.js`);
   return existsSync(file) ? readFileSync(file, 'utf8') : '';
 }
 
@@ -83,11 +83,11 @@ function capture(): { logger: Logger; lines: Array<string>; errors: Array<string
 
 /** Edits a message, then adds a namespace in a folder that did not exist at start. */
 async function editAndAdd(dir: string): Promise<void> {
-  await writeUntil(join(dir, 'locales/en/app.json'), { title: 'Two' }, () => {
+  await writeUntil(path.join(dir, 'locales/en/app.json'), { title: 'Two' }, () => {
     expect(chunk(dir, 'app')).toContain('Two');
   });
   catalog(dir, true);
-  const extra = join(dir, 'more/locales/en/extra.json');
+  const extra = path.join(dir, 'more/locales/en/extra.json');
   await writeUntil(extra, { hello: 'Added' }, () => {
     expect(chunk(dir, 'extra')).toContain('Added');
   });
@@ -118,8 +118,8 @@ const settle = async (): Promise<void> => {
 
 /** Adds a catalog to a config that lists them from disk, edits it, then takes it away. */
 async function addFromDisk(dir: string): Promise<void> {
-  const extra = join(dir, 'locales/en/extra.json');
-  await writeUntil(join(dir, 'locales/en/app.json'), { title: 'Two' }, () => {
+  const extra = path.join(dir, 'locales/en/extra.json');
+  await writeUntil(path.join(dir, 'locales/en/app.json'), { title: 'Two' }, () => {
     expect(chunk(dir, 'app')).toContain('Two');
   });
   await settle();
@@ -151,13 +151,13 @@ describe('the Vite plugin, so `parla build --watch` is not needed', { timeout: 2
 
   it.each([
     ['in the Vite root', app],
-    ['in a folder outside it', join(tmp, 'i18n')],
+    ['in a folder outside it', path.join(tmp, 'i18n')],
   ])('rebuilds in the dev server, catalog %s', async (_, dir) => {
     rmSync(tmp, { recursive: true, force: true });
     catalog(dir, false);
-    put(join(dir, 'locales/en/app.json'), { title: 'One' });
-    put(join(app, 'index.html'), '<script type="module" src="/main.js"></script>');
-    put(join(app, 'main.js'), '');
+    put(path.join(dir, 'locales/en/app.json'), { title: 'One' });
+    put(path.join(app, 'index.html'), '<script type="module" src="/main.js"></script>');
+    put(path.join(app, 'main.js'), '');
 
     server = await createServer({
       root: app,
@@ -172,12 +172,12 @@ describe('the Vite plugin, so `parla build --watch` is not needed', { timeout: 2
 
   it.each([
     ['in the Vite root', app],
-    ['in a folder outside it', join(tmp, 'i18n')],
+    ['in a folder outside it', path.join(tmp, 'i18n')],
   ])('follows a config that lists catalogs from disk, %s', async (_, dir) => {
     rmSync(tmp, { recursive: true, force: true });
-    put(join(dir, 'parla.config.ts'), FROM_DISK);
-    put(join(dir, 'locales/en/app.json'), { title: 'One' });
-    put(join(app, 'index.html'), '');
+    put(path.join(dir, 'parla.config.ts'), FROM_DISK);
+    put(path.join(dir, 'locales/en/app.json'), { title: 'One' });
+    put(path.join(app, 'index.html'), '');
     server = await createServer({
       root: app,
       logLevel: 'silent',
@@ -193,7 +193,7 @@ describe('the Vite plugin, so `parla build --watch` is not needed', { timeout: 2
     rmSync(tmp, { recursive: true, force: true });
     // `parseFile` runs once per build and locale
     put(
-      join(app, 'parla.config.ts'),
+      path.join(app, 'parla.config.ts'),
       `globalThis.parlaBuilds = 0;
 export default {
   locales: ['en'],
@@ -205,9 +205,9 @@ export default {
 };
 `,
     );
-    const file = join(app, 'locales/en/app.json');
+    const file = path.join(app, 'locales/en/app.json');
     put(file, { title: 'One' });
-    put(join(app, 'index.html'), '');
+    put(path.join(app, 'index.html'), '');
     server = await createServer({
       root: app,
       logLevel: 'silent',
@@ -233,12 +233,12 @@ export default {
   it('resolves a namespace after the build a change is about to start', async () => {
     rmSync(tmp, { recursive: true, force: true });
     put(
-      join(app, 'parla.config.ts'),
+      path.join(app, 'parla.config.ts'),
       `${FROM_DISK}await new Promise((resolve) => setTimeout(resolve, 200));\n`,
     );
-    put(join(app, 'locales/en/app.json'), { title: 'One' });
-    put(join(app, 'index.html'), '');
-    put(join(app, 'main.js'), '');
+    put(path.join(app, 'locales/en/app.json'), { title: 'One' });
+    put(path.join(app, 'index.html'), '');
+    put(path.join(app, 'main.js'), '');
     const { logger, errors } = capture();
     server = await createServer({
       root: app,
@@ -255,10 +255,10 @@ export default {
     };
     // As on a branch switch: a page imports a namespace not generated yet.
     const add = async (ns: string): Promise<{ status: number; text: string }> => {
-      const file = join(app, `locales/en/${ns}.json`);
+      const file = path.join(app, `locales/en/${ns}.json`);
       put(file, { hello: 'Added' });
       put(
-        join(app, `${ns}.js`),
+        path.join(app, `${ns}.js`),
         `import { ${ns} } from './src/parla/namespaces/${ns}.js';\n${ns};`,
       );
       server?.watcher.emit('add', file);
@@ -275,9 +275,9 @@ export default {
     expect(second.text).toContain('/src/parla/namespaces/second.js');
     await expect(first).resolves.toHaveProperty('status', 200);
     // A build that fails answers too.
-    put(join(app, 'parla.config.ts'), 'throw new Error("boom");');
-    put(join(app, 'other.js'), "import { catalog } from './src/parla/catalog.js';\ncatalog;");
-    server.watcher.emit('change', join(app, 'parla.config.ts'));
+    put(path.join(app, 'parla.config.ts'), 'throw new Error("boom");');
+    put(path.join(app, 'other.js'), "import { catalog } from './src/parla/catalog.js';\ncatalog;");
+    server.watcher.emit('change', path.join(app, 'parla.config.ts'));
     await expect(get('other.js')).resolves.toHaveProperty('status', 200);
     expect(errors).toStrictEqual([expect.stringMatching(/boom$/)]);
     // A server that closes leaves no request waiting, which would keep it open.
@@ -293,8 +293,8 @@ export default {
   it('rebuilds in `vite build --watch`', async () => {
     rmSync(tmp, { recursive: true, force: true });
     catalog(app, false);
-    put(join(app, 'locales/en/app.json'), { title: 'One' });
-    put(join(app, 'main.js'), "export { catalog } from './src/parla/catalog.js';");
+    put(path.join(app, 'locales/en/app.json'), { title: 'One' });
+    put(path.join(app, 'main.js'), "export { catalog } from './src/parla/catalog.js';");
 
     watcher = (await viteBuild({
       root: app,
@@ -310,9 +310,9 @@ export default {
 
   it('follows a config that lists catalogs from disk in `vite build --watch`', async () => {
     rmSync(tmp, { recursive: true, force: true });
-    put(join(app, 'parla.config.ts'), FROM_DISK);
-    put(join(app, 'locales/en/app.json'), { title: 'One' });
-    put(join(app, 'main.js'), "export { catalog } from './src/parla/catalog.js';");
+    put(path.join(app, 'parla.config.ts'), FROM_DISK);
+    put(path.join(app, 'locales/en/app.json'), { title: 'One' });
+    put(path.join(app, 'main.js'), "export { catalog } from './src/parla/catalog.js';");
     watcher = (await viteBuild({
       root: app,
       logLevel: 'silent',
@@ -329,15 +329,15 @@ export default {
 /** `app` in en and it, where it leaves out `missing`. */
 function partly(missing: Array<string>, title = 'Uno'): void {
   put(
-    join(app, 'parla.config.ts'),
+    path.join(app, 'parla.config.ts'),
     configModule({
       locales: ['en', 'it'],
       namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
     }),
   );
-  put(join(app, 'locales/en/app.json'), { title: 'One', a: 'A', b: 'B' });
+  put(path.join(app, 'locales/en/app.json'), { title: 'One', a: 'A', b: 'B' });
   put(
-    join(app, 'locales/it/app.json'),
+    path.join(app, 'locales/it/app.json'),
     Object.fromEntries(
       Object.entries({ title, a: 'A', b: 'B' }).filter(([k]) => !missing.includes(k)),
     ),
@@ -354,8 +354,8 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
   it('per problem across dev rebuilds', async () => {
     rmSync(tmp, { recursive: true, force: true });
     partly(['a']);
-    put(join(app, 'index.html'), '<script type="module" src="/main.js"></script>');
-    put(join(app, 'main.js'), '');
+    put(path.join(app, 'index.html'), '<script type="module" src="/main.js"></script>');
+    put(path.join(app, 'main.js'), '');
     const { logger, lines } = capture();
     server = await createServer({
       root: app,
@@ -368,11 +368,11 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
     const warning =
       '[parla] warning [missing-translation] app › it › a: untranslated, using "en" (locales/it/app.json)';
     expect(lines).toStrictEqual([warning]);
-    await writeUntil(join(app, 'locales/it/app.json'), { title: 'Due', b: 'B' }, () => {
+    await writeUntil(path.join(app, 'locales/it/app.json'), { title: 'Due', b: 'B' }, () => {
       expect(chunk(app, 'app', 'it')).toContain('Due');
     });
     expect(lines).toStrictEqual([warning]);
-    await writeUntil(join(app, 'locales/it/app.json'), { title: 'Tre' }, () => {
+    await writeUntil(path.join(app, 'locales/it/app.json'), { title: 'Tre' }, () => {
       expect(chunk(app, 'app', 'it')).toContain('Tre');
     });
     expect(lines).toStrictEqual([warning, warning.replace('› a:', '› b:')]);
@@ -381,8 +381,8 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
   it('per problem across build environments', async () => {
     rmSync(tmp, { recursive: true, force: true });
     partly(['a', 'b']);
-    put(join(app, 'client.js'), 'export const client = 1;');
-    put(join(app, 'server.js'), 'export const server = 1;');
+    put(path.join(app, 'client.js'), 'export const client = 1;');
+    put(path.join(app, 'server.js'), 'export const server = 1;');
     const { logger, lines } = capture();
     const builder = await createBuilder({
       root: app,
@@ -404,8 +404,8 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
   it('reports errors as errors in dev, and a config that breaks', async () => {
     rmSync(tmp, { recursive: true, force: true });
     partly([]);
-    put(join(app, 'index.html'), '<script type="module" src="/main.js"></script>');
-    put(join(app, 'main.js'), '');
+    put(path.join(app, 'index.html'), '<script type="module" src="/main.js"></script>');
+    put(path.join(app, 'main.js'), '');
     const { logger, lines, errors } = capture();
     server = await createServer({
       root: app,
@@ -415,16 +415,20 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
       plugins: [parla()],
     });
     await server.listen();
-    await writeUntil(join(app, 'locales/it/app.json'), { title: '{oops', a: 'A', b: 'B' }, () => {
-      expect(errors).toHaveLength(1);
-    });
+    await writeUntil(
+      path.join(app, 'locales/it/app.json'),
+      { title: '{oops', a: 'A', b: 'B' },
+      () => {
+        expect(errors).toHaveLength(1);
+      },
+    );
     expect(errors[0]).toMatch(/^\[parla\] error {3}\[invalid-syntax\] app › it › title:/);
-    await writeUntil(join(app, 'parla.config.ts'), 'throw new Error("boom");\n', () => {
+    await writeUntil(path.join(app, 'parla.config.ts'), 'throw new Error("boom");\n', () => {
       expect(errors).toHaveLength(2);
     });
     expect(errors[1]).toMatch(/^parla: Cannot load .*parla\.config\.ts: boom$/);
     // another save, as broken: nothing more
-    put(join(app, 'parla.config.ts'), 'throw new Error("boom"); // still\n');
+    put(path.join(app, 'parla.config.ts'), 'throw new Error("boom"); // still\n');
     await new Promise((resolve) => {
       setTimeout(resolve, 300);
     });
@@ -435,8 +439,8 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
   it('shows catalog errors in the overlay, also after a reload, until they are fixed', async () => {
     rmSync(tmp, { recursive: true, force: true });
     partly([]);
-    put(join(app, 'index.html'), '<script type="module" src="/main.js"></script>');
-    put(join(app, 'main.js'), '');
+    put(path.join(app, 'index.html'), '<script type="module" src="/main.js"></script>');
+    put(path.join(app, 'main.js'), '');
     const { logger } = capture();
     server = await createServer({
       root: app,
@@ -466,9 +470,13 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
     const broken = expect.stringMatching(
       /^error {3}\[invalid-syntax\] app › it › title: .* \(locales\/it\/app\.json\)$/,
     ) as unknown;
-    await writeUntil(join(app, 'locales/it/app.json'), { title: '{oops', a: 'A', b: 'B' }, () => {
-      expect(page).toContainEqual(broken);
-    });
+    await writeUntil(
+      path.join(app, 'locales/it/app.json'),
+      { title: '{oops', a: 'A', b: 'B' },
+      () => {
+        expect(page).toContainEqual(broken);
+      },
+    );
     // The watcher's last events: what comes after is sent because the page connects.
     await new Promise((resolve) => {
       setTimeout(resolve, 300);
@@ -478,11 +486,15 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
     await eventually(() => {
       expect(reloaded).toStrictEqual(['connected', broken]);
     });
-    await writeUntil(join(app, 'locales/it/app.json'), { title: 'Uno', a: 'A', b: 'B' }, () => {
-      expect(page.slice(seen)).toContain('full-reload');
-    });
+    await writeUntil(
+      path.join(app, 'locales/it/app.json'),
+      { title: 'Uno', a: 'A', b: 'B' },
+      () => {
+        expect(page.slice(seen)).toContain('full-reload');
+      },
+    );
     const fixed = open();
-    await writeUntil(join(app, 'parla.config.ts'), 'throw new Error("boom");\n', () => {
+    await writeUntil(path.join(app, 'parla.config.ts'), 'throw new Error("boom");\n', () => {
       expect(fixed).toContainEqual(expect.stringMatching(/^parla: Cannot load .*: boom$/));
     });
     for (const socket of sockets) {
@@ -493,8 +505,8 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
   it('fails a build on catalog errors, printed once', async () => {
     rmSync(tmp, { recursive: true, force: true });
     partly([]);
-    put(join(app, 'locales/en/app.json'), { title: '{oops', a: 'A', b: 'B' });
-    put(join(app, 'main.js'), 'export const x = 1;');
+    put(path.join(app, 'locales/en/app.json'), { title: '{oops', a: 'A', b: 'B' });
+    put(path.join(app, 'main.js'), 'export const x = 1;');
     const { logger, errors } = capture();
     await expect(
       viteBuild({

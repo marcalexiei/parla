@@ -1,4 +1,4 @@
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import path from 'node:path';
 
 import { BUILTIN_FUNCTIONS } from '../compile/info.ts';
 import type { FunctionKind } from '../compile/info.ts';
@@ -33,8 +33,8 @@ function checkLocale(locale: string): void {
 }
 
 function isInside(dir: string, file: string): boolean {
-  const path = relative(dir, file);
-  return path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+  const rel = path.relative(dir, file);
+  return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
 /** Names of files: on macOS and Windows one would overwrite the other. */
@@ -124,7 +124,7 @@ export function resolveNamespaces(
     const resolved: ResolvedNamespace = {
       name,
       format: ns.format,
-      file: (locale) => resolve(root, ns.path.replaceAll('{locale}', locale)),
+      file: (locale) => path.resolve(root, ns.path.replaceAll('{locale}', locale)),
     };
     if (locales.some((l) => isInside(outDir, resolved.file(l)))) {
       throw new ConfigError(

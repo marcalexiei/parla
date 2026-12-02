@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,9 +13,9 @@ const tmp = fileURLToPath(new URL('../../../.tmp/command-test', import.meta.url)
 const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 
 function put(file: string, content: unknown): void {
-  const path = join(tmp, file);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
+  const target = path.join(tmp, file);
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
 }
 
 const CONFIG = `export default ${JSON.stringify({
@@ -87,7 +87,7 @@ describe('parla', () => {
     expect(summary(out.at(-1))).toBe(
       'parla check: 1 namespaces × 2 locales · 0 errors · 2 warnings',
     );
-    expect(existsSync(join(tmp, 'src'))).toBe(false);
+    expect(existsSync(path.join(tmp, 'src'))).toBe(false);
   });
 
   it('fails on warnings with --strict', async () => {
@@ -131,7 +131,7 @@ describe('parla', () => {
     expect(summary(other.out.at(-1))).toBe(
       'parla check: 0 namespaces × 1 locales · 0 errors · 0 warnings',
     );
-    rmSync(join(tmp, 'parla.config.ts'));
+    rmSync(path.join(tmp, 'parla.config.ts'));
     const missing = await parla('check');
     expect(missing.run.code).toBe(1);
     expect(missing.err).toStrictEqual([`parla: No parla.config.ts in ${tmp}`]);
@@ -315,11 +315,11 @@ describe('a config that lists its catalogs from disk', { timeout: 20_000 }, () =
       },
       { timeout: 5000 },
     );
-    rmSync(join(tmp, 'locales/en/bad.json'));
+    rmSync(path.join(tmp, 'locales/en/bad.json'));
     put('locales/en/third.json', { x: 'X' });
     await prints(/3 namespaces/);
-    rmSync(join(tmp, 'locales/en/third.json'));
-    rmSync(join(tmp, 'locales/en/more.json'));
+    rmSync(path.join(tmp, 'locales/en/third.json'));
+    rmSync(path.join(tmp, 'locales/en/more.json'));
     await prints(/1 namespaces × 2 locales · 0 errors · 0 warnings/);
   });
 

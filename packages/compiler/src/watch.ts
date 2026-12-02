@@ -1,6 +1,6 @@
 import { existsSync, watch } from 'node:fs';
 import type { FSWatcher } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import path from 'node:path';
 
 import type { ResolvedConfig } from './config/config.ts';
 
@@ -9,12 +9,12 @@ function watchedNames(files: ReadonlyArray<string>): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
   for (const file of files) {
     let name = file;
-    let dir = dirname(file);
+    let dir = path.dirname(file);
     while (!existsSync(dir)) {
       name = dir;
-      dir = dirname(dir);
+      dir = path.dirname(dir);
     }
-    out.set(dir, (out.get(dir) ?? new Set()).add(basename(name)));
+    out.set(dir, (out.get(dir) ?? new Set()).add(path.basename(name)));
   }
   return out;
 }
@@ -34,7 +34,7 @@ function watchFolders(changes: EventTarget): Folders {
   const start = (dir: string): FSWatcher =>
     watch(dir, (_, name) => {
       // a folder holds more than catalogs; `name` is null where the platform does not tell
-      if (name === null || names.get(dir)?.has(name) || watched?.watches(join(dir, name))) {
+      if (name === null || names.get(dir)?.has(name) || watched?.watches(path.join(dir, name))) {
         changes.dispatchEvent(new Event('change'));
       }
     });

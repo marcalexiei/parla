@@ -1,5 +1,5 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { createParla } from '@parlajs/core';
@@ -14,16 +14,16 @@ import { typecheck } from './typecheck.ts';
 const root = fileURLToPath(new URL('../../../.tmp/workspace-test', import.meta.url));
 
 function put(file: string, content: unknown): void {
-  const path = join(root, file);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
+  const target = path.join(root, file);
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
 }
 
 /** Links `dir` as `name` in `nodeModules`, as pnpm does for a workspace package. */
 function link(nodeModules: string, name: string, dir: string): void {
-  const path = join(root, nodeModules, name);
-  mkdirSync(dirname(path), { recursive: true });
-  symlinkSync(join(root, dir), path, 'dir');
+  const target = path.join(root, nodeModules, name);
+  mkdirSync(path.dirname(target), { recursive: true });
+  symlinkSync(path.join(root, dir), target, 'dir');
 }
 
 const NAMESPACES = ['common', 'checkout', 'profile', 'admin'];
@@ -56,7 +56,7 @@ async function owner(dir: string, version: string): Promise<void> {
     put(`${dir}/locales/en/${ns}.json`, { title: `${ns}:en:${version}` });
     put(`${dir}/locales/it/${ns}.json`, { title: `${ns}:it:${version}` });
   }
-  const built = await build({ cwd: join(root, dir) });
+  const built = await build({ cwd: path.join(root, dir) });
   expect(built.diagnostics).toStrictEqual([]);
 }
 
@@ -95,11 +95,11 @@ async function bundle(entry: string, out: string): Promise<Bundle> {
     },
   });
   const chunks = new Map<string, Array<string>>();
-  for (const file of readdirSync(join(root, out), { recursive: true, encoding: 'utf8' })) {
+  for (const file of readdirSync(path.join(root, out), { recursive: true, encoding: 'utf8' })) {
     if (!file.endsWith('.js')) {
       continue;
     }
-    for (const { groups } of readFileSync(join(root, out, file), 'utf8').matchAll(
+    for (const { groups } of readFileSync(path.join(root, out, file), 'utf8').matchAll(
       /"title": \(p\) => "(?<title>[^"]+)"/g,
     )) {
       const title = groups?.['title'] ?? '';
@@ -109,7 +109,7 @@ async function bundle(entry: string, out: string): Promise<Bundle> {
   return {
     chunks,
     run: async (parla) => {
-      const mod = (await import(pathToFileURL(join(root, out, 'main.js')).href)) as Record<
+      const mod = (await import(pathToFileURL(path.join(root, out, 'main.js')).href)) as Record<
         string,
         (p: Parla) => Promise<Array<string>>
       >;

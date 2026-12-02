@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type {
@@ -34,7 +34,7 @@ const names = (value: string): Array<string> =>
 
 const finder = (options?: ParlaOptions): LocaleFinder => only(parla(options).localeFinders);
 // Every source catalog exists, so a read never fails.
-const read = async (path: string): Promise<string> => readFile(join(root, path), 'utf8');
+const read = async (file: string): Promise<string> => readFile(path.join(root, file), 'utf8');
 const finderContext = (globbed: Array<string>): FinderContext =>
   ({
     host: { root, glob: async () => Promise.resolve(globbed), readFile: read },
@@ -319,8 +319,8 @@ function A() {
 });
 
 /** Each usage's key, and the file's text at its range, which must be the key itself. */
-async function inFile(path: string, text: string): Promise<Array<[string, string]>> {
-  const result = await scanner().scan({ path, text } as never, context);
+async function inFile(file: string, text: string): Promise<Array<[string, string]>> {
+  const result = await scanner().scan({ path: file, text } as never, context);
   return result.usages.map(({ raw, range }) => [raw, text.slice(range.start, range.end)]);
 }
 
@@ -426,22 +426,22 @@ describe('catalogs', () => {
         scopeAudit: { format: 'mf2', path: 'locales/{locale}/scope_audit.json' },
       },
     };
-    const file = join(root, 'app/parla.config.ts');
-    mkdirSync(join(root, 'app/locales/en'), { recursive: true });
-    mkdirSync(dirname(file), { recursive: true });
+    const file = path.join(root, 'app/parla.config.ts');
+    mkdirSync(path.join(root, 'app/locales/en'), { recursive: true });
+    mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, `export default ${JSON.stringify(config)};\n`);
     const ref = '{kind, select, part {Part {part}} other {{title}}}';
     writeFileSync(
-      join(root, 'app/locales/en/common.json'),
+      path.join(root, 'app/locales/en/common.json'),
       JSON.stringify({ order: { ref }, plain: '{name}', broken: '{name' }),
     );
-    writeFileSync(join(root, 'app/locales/en/scope_audit.json'), '{ not json');
+    writeFileSync(path.join(root, 'app/locales/en/scope_audit.json'), '{ not json');
     for (const [locale, hi] of [
       ['en', 'Hi %name%'],
       ['it', 'Ciao %nome%'],
     ] as const) {
-      mkdirSync(join(root, `pct/locales/${locale}`), { recursive: true });
-      writeFileSync(join(root, `pct/locales/${locale}/pct.properties`), `hi = ${hi}\n`);
+      mkdirSync(path.join(root, `pct/locales/${locale}`), { recursive: true });
+      writeFileSync(path.join(root, `pct/locales/${locale}/pct.properties`), `hi = ${hi}\n`);
     }
   });
 
@@ -493,7 +493,7 @@ function A() {
   it("reads and parses the catalogs of a config's own format with it", async () => {
     // `%name%` is a param; ICU reads the same text as plain.
     writeFileSync(
-      join(root, 'pct/parla.config.ts'),
+      path.join(root, 'pct/parla.config.ts'),
       `const parse = (source: string) => ({
   type: 'message',
   declarations: [],

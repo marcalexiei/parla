@@ -1,9 +1,9 @@
-import { sep } from 'node:path';
+import path from 'node:path';
 
-const posix = (path: string): string => path.replaceAll(sep, '/');
+const posix = (file: string): string => file.replaceAll(path.sep, '/');
 
 /** `file` relative to `root`, as x18n names resources: with `/` on Windows too. */
 export function relative(root: string, file: string): string {
-  const [dir, path] = [posix(root), posix(file)];
-  return path.startsWith(`${dir}/`) ? path.slice(dir.length + 1) : path;
+  const [dir, target] = [posix(root), posix(file)];
+  return target.startsWith(`${dir}/`) ? target.slice(dir.length + 1) : target;
 }

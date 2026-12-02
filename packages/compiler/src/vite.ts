@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import path from 'node:path';
 
 import type { ErrorPayload, Logger, Plugin, ViteDevServer } from 'vite';
 
@@ -62,7 +62,7 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
     name: 'parla',
     enforce: 'pre',
     configResolved(vite) {
-      root = options.root ? resolve(vite.root, options.root) : vite.root;
+      root = options.root ? path.resolve(vite.root, options.root) : vite.root;
       isBuild = vite.command === 'build';
       ({ logger } = vite);
     },
@@ -116,7 +116,7 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
         }
       };
       const onChange = (file: string): void => {
-        if (config?.watches(resolve(file))) {
+        if (config?.watches(path.resolve(file))) {
           pending ??= Promise.withResolvers();
           changes += 1;
           clearTimeout(timer);
