@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { runCommand } from '../src/command.ts';
 import type { CommandRun } from '../src/command.ts';
@@ -110,6 +110,13 @@ describe('parla', () => {
       'missing-translation:b',
       'missing-translation:c',
     ]);
+  });
+
+  it("types a diagnostic's level by its code", () => {
+    type LevelOf<C> = (Diagnostic & { code: C })['level'];
+    expectTypeOf<LevelOf<'param-mismatch'>>().toEqualTypeOf<'error'>();
+    expectTypeOf<LevelOf<'unknown-key'>>().toEqualTypeOf<'warning'>();
+    expectTypeOf<LevelOf<'missing-file'>>().toEqualTypeOf<'error' | 'warning'>();
   });
 
   it('builds, and fails on a catalog error', async () => {

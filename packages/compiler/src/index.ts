@@ -20,4 +20,9 @@ export {
   type ResolvedNamespace,
 } from './config/config.ts';
 export { loadConfig } from './config/load.ts';
-export { formatDiagnostic, type Diagnostic } from './diagnostics.ts';
+export {
+  formatDiagnostic,
+  type Diagnostic,
+  type ErrorDiagnostic,
+  type WarningDiagnostic,
+} from './diagnostics.ts';

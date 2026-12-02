@@ -1,25 +1,43 @@
 import path from 'node:path';
 
-export interface Diagnostic {
-  level: 'error' | 'warning';
-  code:
-    | 'invalid-syntax'
-    | 'invalid-resource'
-    | 'missing-file'
-    | 'missing-translation'
-    | 'missing-param'
-    | 'missing-plural'
-    | 'unknown-key'
-    | 'param-mismatch'
-    | 'key-conflict'
-    | 'unknown-format'
-    | 'namespace-name';
+interface Located {
   message: string;
   namespace?: string;
   locale?: string;
   key?: string;
   file?: string;
 }
+
+/** Fails the build. A missing file is one only in the source locale. */
+export interface ErrorDiagnostic extends Located {
+  level: 'error';
+  code:
+    | 'invalid-syntax'
+    | 'invalid-resource'
+    | 'missing-file'
+    | 'param-mismatch'
+    | 'key-conflict'
+    | 'unknown-format';
+}
+
+/** Fails only `--strict`. */
+export interface WarningDiagnostic extends Located {
+  level: 'warning';
+  code:
+    | 'missing-file'
+    | 'missing-translation'
+    | 'missing-param'
+    | 'missing-plural'
+    | 'unknown-key'
+    | 'namespace-name';
+}
+
+export type Diagnostic = ErrorDiagnostic | WarningDiagnostic;
+
+/** A diagnostic before its namespace and locale are known. */
+export type Unplaced =
+  | Omit<ErrorDiagnostic, 'namespace' | 'locale'>
+  | Omit<WarningDiagnostic, 'namespace' | 'locale'>;
 
 /** Catalogs are others' text: no new lines, which a CI may read as commands, nor terminal codes. */
 const printable = (text: string): string =>

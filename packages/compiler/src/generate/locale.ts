@@ -4,7 +4,7 @@ import type { CompiledMessage, MessageInfo } from '../compile/info.ts';
 import { ModuleScope } from '../compile/scope.ts';
 import type { ResolvedConfig, ResolvedNamespace } from '../config/config.ts';
 import { fallbackChain } from '../config/fallbacks.ts';
-import type { Diagnostic } from '../diagnostics.ts';
+import type { Diagnostic, Unplaced } from '../diagnostics.ts';
 import { missingPlurals, samePlurals } from '../plurals.ts';
 
 import { inherits, mismatches, omissions } from './checks.ts';
@@ -30,7 +30,7 @@ interface Context extends LocaleInput {
   readonly chain: ReadonlyArray<string>;
   /** A locale with a parent leaves gaps by design. */
   readonly gapsAllowed: boolean;
-  readonly at: (d: Omit<Diagnostic, 'namespace' | 'locale'>) => void;
+  readonly at: (d: Unplaced) => void;
 }
 
 /** The entry a locale compiles for `key`: its own, else the first of its chain that has it. */
@@ -83,7 +83,7 @@ export function compileLocale(locale: string, input: LocaleInput): string {
   const { config, ns, catalogs, reported, sourceInfo, diagnostics } = input;
   const source = catalogs.get(config.sourceLocale) ?? new Map<string, Entry>();
   const own = catalogs.get(locale) ?? new Map<string, Entry>();
-  const at = (d: Omit<Diagnostic, 'namespace' | 'locale'>): void => {
+  const at = (d: Unplaced): void => {
     diagnostics.push({ ...d, namespace: ns.name, locale, file: ns.file(locale) });
   };
   const ctx: Context = {

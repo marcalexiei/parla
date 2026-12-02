@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { Model } from 'messageformat';
 
 import type { FormatAdapter, ResolvedNamespace } from '../config/config.ts';
-import type { Diagnostic } from '../diagnostics.ts';
+import type { ErrorDiagnostic, Unplaced } from '../diagnostics.ts';
 
 /** Groups in groups past this would overflow the stack, here or in what reads the output. */
 const MAX_DEPTH = 100;
@@ -11,7 +11,7 @@ const MAX_DEPTH = 100;
 interface Problem {
   key: string;
   message: string;
-  code: Diagnostic['code'];
+  code: ErrorDiagnostic['code'];
 }
 
 /** `value`'s messages into `out` by dotted key. */
@@ -64,7 +64,7 @@ export function readCatalog(
   }: {
     locale: string;
     adapter: FormatAdapter;
-    report: (d: Omit<Diagnostic, 'namespace' | 'locale'>) => void;
+    report: (d: Unplaced) => void;
   },
 ): { file: string; entries: Map<string, Entry>; exists: boolean } {
   const file = ns.file(locale);
