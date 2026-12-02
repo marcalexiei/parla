@@ -1,5 +1,5 @@
 node_modules
 dist
-# generated: by the parla plugin, and by Waku from the pages
+# generated: by the parla plugin, and by Astro
 src/parla/
-src/pages.gen.ts
+.astro

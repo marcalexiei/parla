@@ -41,7 +41,8 @@ function Locales(): ReactNode {
 export function Demo({ children }: { children: ReactNode }): ReactNode {
   return (
     <ParlaProvider parla={parla}>
-      <div className="parla-demo">
+      {/* `not-content`: Starlight spaces Markdown siblings, which stretched the locale buttons */}
+      <div className="parla-demo not-content">
         <Locales />
         <Suspense fallback={<p className="parla-demo-loading">Loading…</p>}>{children}</Suspense>
       </div>

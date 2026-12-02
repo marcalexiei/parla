@@ -1,9 +1,12 @@
 {
-  "extends": ["../tsconfig.base.json"],
-  "include": ["src/examples", "src/home", "src/parla", "parla.config.ts"],
+  "extends": ["astro/tsconfigs/strict"],
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"],
   "compilerOptions": {
-    // `vite/client` types the CSS import; `node` the config
-    "types": ["node", "vite/client"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    // CI lints before \`astro sync\` and the packages' build: Astro's own types, and the packages' source
+    "types": ["astro/client"],
+    "customConditions": ["@parlajs/source"]
   }
 }

@@ -1,5 +1,5 @@
 'use client';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import './home.css';
 
@@ -8,19 +8,41 @@ const speaks = [
   ['en', 'speaks'],
   ['de', 'spricht'],
   ['es', 'habla'],
-  ['fr', 'parle'],
-  ['pt', 'fala'],
-  ['pl', 'mówi'],
   ['ja', '話す'],
+  ['fr', 'parle'],
+  ['el', 'μιλάει'],
+  ['pt', 'fala'],
+  ['ru', 'говорит'],
+  ['nl', 'spreekt'],
+  ['ar', 'يتكلم'],
+  ['pl', 'mówi'],
+  ['zh', '说'],
+  ['sv', 'talar'],
+  ['ko', '말한다'],
+  ['tr', 'konuşur'],
+  ['ro', 'vorbește'],
 ] as const;
+
+/** Seconds each word shows. */
+const SAY = 2;
+const cycle = speaks.length * SAY;
+const at = (seconds: number): string => `${((seconds / cycle) * 100).toFixed(3)}%`;
+// Percentages of the whole cycle, so they follow the number of words
+const sayKeyframes = `@keyframes home-say {
+  0%, ${at(0.1)} { opacity: 0 }
+  ${at(0.35)}, ${at(1.75)} { opacity: 1 }
+  ${at(1.95)}, 100% { opacity: 0 }
+}`;
 
 function Speaks(): ReactNode {
   return (
     <svg
       className="home-speaks"
+      style={{ '--cycle': `${cycle}s` } as CSSProperties}
       viewBox="0 0 340 120"
       role="img"
       aria-label="Parla: it speaks many languages">
+      <style>{sayKeyframes}</style>
       <path
         fill="#2563EB"
         d="M34 7H306A28 28 0 0 1 334 35V75A28 28 0 0 1 306 103H30L12 117A4 4 0 0 1 6 114V35A28 28 0 0 1 34 7Z"
@@ -37,7 +59,7 @@ function Speaks(): ReactNode {
       </g>
       <rect className="dash" x="152" y="50.5" width="36" height="9" rx="4.5" fill="#38BDF8" />
       {speaks.map(([lang, word], index) => (
-        <g key={lang} className="say" style={{ animationDelay: `${index * 2}s` }}>
+        <g key={lang} className="say" style={{ animationDelay: `${index * SAY}s` }}>
           <text className="word" x="170" y="61" lang={lang}>
             {word}
           </text>

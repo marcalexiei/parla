@@ -9,20 +9,6 @@
     },
     "packages/*": {},
     "site": {
-      // the MDX pages import the demos, the hero and the posts; Vocs reads `_mdx-wrapper.tsx`
-      "entry": [
-        "src/examples/*Demo.tsx",
-        "src/blog/Posts.tsx",
-        "src/home/HeroArt.tsx",
-        "src/pages/**/_mdx-wrapper.tsx",
-        "parla.config.ts",
-        "vocs.config.ts",
-        "vite.config.ts"
-      ],
-      // its plugin loads the config, which imports the compiler's `build/`, absent before a build
-      "vite": false
-    },
-    "site-starlight": {
       // the font is imported from CSS, which knip does not read
       "entry": ["parla.config.ts", "src/content/docs/**/*.mdx"],
       "ignoreDependencies": ["@fontsource-variable/geist"]
