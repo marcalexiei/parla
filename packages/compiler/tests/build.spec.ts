@@ -829,7 +829,8 @@ export const ok: string[] = [
   t.ref({ kind: 'chapter', chapter: 2 }),
   t.ref({ kind, part: 1, chapter: 2, title: 'Dune' }),
   t.heading({ context: 'part_one' }),
-  t.heading({ context: 'part_two', part: 2, title: 'Dune' }),
+  t.heading({ context: 'other', part: 2, title: 'Dune' }),
+  t.heading({ context: kind, part: 2, title: 'Dune' }),
 ];
 // @ts-expect-error \`part\` is needed when kind is "part"
 t.ref({ kind: 'part', chapter: 2 });
@@ -838,7 +839,9 @@ t.ref({ kind: 'chapter' });
 // @ts-expect-error a plain string may be any kind, so it needs every branch's params
 t.ref({ kind, title: 'Dune' });
 // @ts-expect-error any other context needs \`part\` and \`title\`
-t.heading({ context: 'part_two' });
+t.heading({ context: 'other' });
+// @ts-expect-error not a key, though every param is passed
+t.heading({ context: 'part_two', part: 2, title: 'Dune' });
 `,
     );
     expect(typecheck(dir)).toBe('');
