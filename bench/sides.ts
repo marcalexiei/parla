@@ -16,6 +16,7 @@ import type {
 } from '../packages/core/src/index.ts';
 
 import { writeFixture } from './fixture.ts';
+import { runtimeSizes } from './size.ts';
 
 interface Core {
   readonly createParla: typeof createParla;
@@ -40,6 +41,8 @@ export interface Side {
   readonly ns: (name: string) => Namespace;
   /** Gzipped bytes of every generated chunk. */
   readonly gzip: number;
+  /** Gzipped bytes of the runtime an app ships, core alone and with React. */
+  readonly runtime: Awaited<ReturnType<typeof runtimeSizes>>;
 }
 
 /** How much slower than `main` the branch's median may be before it fails. */
@@ -110,6 +113,7 @@ async function prepare(name: Side['name'], root: string): Promise<Side> {
     catalog: { ...built.catalog, namespaces } as Catalog,
     ns,
     gzip,
+    runtime: await runtimeSizes(root, dir),
   };
 }
 

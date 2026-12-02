@@ -30,4 +30,10 @@ describe('compiler', () => {
     task.meta.gzip = gzip;
     expect(gzip['branch']).toBeLessThanOrEqual((gzip['main'] ?? Infinity) * (1 + SIZE_DELTA));
   });
+
+  it.for(['core', 'react'] as const)('%s runtime, minified and gzipped', (name, { task }) => {
+    const gzip = Object.fromEntries(sides.map((side) => [side.name, side.runtime[name]]));
+    task.meta.gzip = gzip;
+    expect(gzip['branch']).toBeLessThanOrEqual((gzip['main'] ?? Infinity) * (1 + SIZE_DELTA));
+  });
 });
