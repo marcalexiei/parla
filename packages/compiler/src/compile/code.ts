@@ -24,6 +24,13 @@ export function checkName(name: string): void {
   }
 }
 
+/** A parser that assigns a `__proto__` option sets the prototype instead, dropping the option. */
+export function checkOptions(options: object | undefined): void {
+  if (options && Object.getPrototypeOf(options) !== Object.prototype) {
+    throw new CompileError('an option cannot be named "__proto__": rename it');
+  }
+}
+
 /** `:offset`'s `add` or `subtract`, as an operation. */
 export function offsetBy({ options = {} }: Model.FunctionRef): string {
   const [[name, value] = [], ...rest] = Object.entries(options);

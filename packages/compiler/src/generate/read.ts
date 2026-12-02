@@ -47,7 +47,8 @@ function flatten(
     }
     return;
   }
-  invalid(`expected a string or an object, got ${Array.isArray(value) ? 'array' : typeof value}`);
+  const kind = Array.isArray(value) ? 'array' : typeof value;
+  invalid(`expected a string or an object, got ${value === null ? 'null' : kind}`);
 }
 
 export interface Entry {
@@ -88,9 +89,15 @@ export function readCatalog(
       diag({ level: 'error', ...problem, file });
     },
   });
-  const keys = [...flat.keys()].toSorted();
-  for (const [i, key] of keys.entries()) {
-    if (keys[i + 1]?.startsWith(`${key}.`)) {
+  // Every prefix, not a sorted neighbour: `-` and others sort between `a` and `a.b`.
+  const groups = new Set<string>();
+  for (const key of flat.keys()) {
+    for (let dot = key.indexOf('.'); dot !== -1; dot = key.indexOf('.', dot + 1)) {
+      groups.add(key.slice(0, dot));
+    }
+  }
+  for (const key of flat.keys()) {
+    if (groups.has(key)) {
       diag({
         level: 'error',
         code: 'key-conflict',

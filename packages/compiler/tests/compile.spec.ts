@@ -350,6 +350,7 @@ describe('MF2', () => {
     ['mf2', 'Hi {$__proto__}'],
     ['mf2', '{#__proto__}x{/__proto__}'],
     ['mf2', '{#__proto__ /}'],
+    ['mf2', '{$n :number __proto__=$x}'],
   ] as const)('rejects a name no call can pass, in %s: %s', (format, source) => {
     expect(() => compile(format, source)).toThrow('cannot be named "__proto__"');
   });

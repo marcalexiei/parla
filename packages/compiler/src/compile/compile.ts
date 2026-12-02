@@ -2,7 +2,7 @@ import type { Model } from 'messageformat';
 
 import { inheritedOptions, intlOptions } from '../options/options.ts';
 
-import { checkName, literalValue, offsetBy, params, selected } from './code.ts';
+import { checkName, checkOptions, literalValue, offsetBy, params, selected } from './code.ts';
 import { CompileError } from './error.ts';
 import { BUILTIN_FUNCTIONS, kindOf, SELECTS } from './info.ts';
 import type {
@@ -105,6 +105,7 @@ class MessageCompiler {
       if (!BUILTIN_FUNCTIONS.has(own.name) && !this.custom.has(own.name)) {
         throw new CompileError(`unknown function :${own.name}`);
       }
+      checkOptions(own.options);
       const { name } = own;
       const isOffset = name === 'offset' && !this.custom.has(name);
       const inherited = binding.fn ? inheritedOptions(binding.fn, isOffset ? 'number' : name) : {};

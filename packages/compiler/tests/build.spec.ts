@@ -1156,6 +1156,10 @@ describe('diagnostics', () => {
       bad: '{oops',
       'both.c': 'Dotted',
       both: { c: 'Nested' },
+      nil: null,
+      save: 'Save',
+      'save-all': 'Save all',
+      'save.hint': 'Hint',
     });
     const { diagnostics, config, written } = await build({ cwd: dir, write: false });
     expect(written).toStrictEqual([]);
@@ -1164,13 +1168,16 @@ describe('diagnostics', () => {
       'invalid-resource:json:',
       'invalid-resource:shape:list',
       'key-conflict:shape:both.c',
+      'invalid-resource:shape:nil',
       'key-conflict:shape:a',
+      'key-conflict:shape:save',
       'invalid-syntax:shape:bad',
       'unknown-format:weird:',
     ]);
     expect(diagnostics.map((d) => formatDiagnostic(d, config.root))).toContainEqual(
       'error   [invalid-resource] shape › en › list: expected a string or an object, got array (locales/en/shape.json)',
     );
+    expect(diagnostics.map((d) => d.message)).toContain('expected a string or an object, got null');
     expect(formatDiagnostic({ level: 'warning', code: 'unknown-key', message: 'm' })).toBe(
       'warning [unknown-key] : m',
     );
