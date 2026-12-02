@@ -446,6 +446,22 @@ describe(createParla, () => {
     expect(attempts).toBe(2);
   });
 
+  it('switches locale after a namespace failed to load', async () => {
+    const { common } = makeNamespaces();
+    const gone = {
+      name: 'gone',
+      load: {
+        en: async (): Promise<MessageModule> => Promise.reject(new Error('404 gone.en')),
+        it: async (): Promise<MessageModule> => Promise.reject(new Error('404 gone.it')),
+      },
+    };
+    const parla = createParla({ catalog });
+    await parla.load([common]);
+    await expect(parla.load([gone])).rejects.toThrow('404 gone.en');
+    await parla.switchLocale('it');
+    expect(parla.locale).toBe('it');
+  });
+
   it('retries a loader that throws at once, as one that rejects', async () => {
     let attempts = 0;
     const eager = {
