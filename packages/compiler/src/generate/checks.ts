@@ -26,30 +26,40 @@ function accepts(own: ReadonlyArray<ParamKind>, source: ReadonlyArray<ParamKind>
   );
 }
 
-/** What the source message has and a translation leaves out. */
-export function omissions(own: MessageInfo, source: MessageInfo): Array<string> {
-  const params = [...source.params]
-    // A language may not need a select, as of gender.
-    .filter(([name, kinds]) => !own.params.has(name) && !kinds.some((k) => k.kind === 'select'))
-    .map(([name]) => `leaves out $${name}, which the source message has`);
-  const markup = [...source.markup]
-    .filter((tag) => !own.markup.has(tag))
-    .map((tag) => `leaves out markup "${tag}", which the source message has`);
+/** `$p when $k is "a"`, per param the source needs in a branch and the translation leaves out. */
+function branchOmissions(own: MessageInfo, source: MessageInfo): Array<string> {
   const { branches } = source;
-  const inBranches = new Map<string, string>();
+  const out = new Map<string, string>();
   if (branches && own.branches?.param === branches.param) {
     for (const [key, needs] of branches.needs) {
       const ownNeeds = own.branches.needs.get(key) ?? own.branches.needs.get(null);
       for (const name of needs) {
-        if (own.params.has(name) && ownNeeds?.has(name) === false && !inBranches.has(name)) {
+        if (own.params.has(name) && ownNeeds?.has(name) === false && !out.has(name)) {
           const when = key === null ? 'another value' : JSON.stringify(key);
-          const at = `$${name} when $${branches.param} is ${when}`;
-          inBranches.set(name, `leaves out ${at}, which the source message has`);
+          out.set(name, `$${name} when $${branches.param} is ${when}`);
         }
       }
     }
   }
-  return [...params, ...inBranches.values(), ...markup];
+  return [...out.values()];
+}
+
+/** What the source message has and a translation leaves out. */
+export function omissions(own: MessageInfo, source: MessageInfo): Array<string> {
+  const left: Array<string> = [];
+  for (const [name, kinds] of source.params) {
+    // A language may not need a select, as of gender.
+    if (!own.params.has(name) && !kinds.some((k) => k.kind === 'select')) {
+      left.push(`$${name}`);
+    }
+  }
+  left.push(...branchOmissions(own, source));
+  for (const tag of source.markup) {
+    if (!own.markup.has(tag)) {
+      left.push(`markup "${tag}"`);
+    }
+  }
+  return left.map((what) => `leaves out ${what}, which the source message has`);
 }
 
 /** A translation's params and markup against the source message's. */
