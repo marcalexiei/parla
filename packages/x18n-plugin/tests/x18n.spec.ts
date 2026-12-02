@@ -189,6 +189,43 @@ async function mail(parla) {
     ).resolves.toStrictEqual([]);
   });
 
+  it('reads a t from a promise of one, awaited later or in then', async () => {
+    await expect(
+      usages(`${header}
+async function mail(parla) {
+  const promise = parla.load([checkout]);
+  const t = await promise;
+  t.checkout.total({ amount });
+  promise.then((later) => later.checkout.title());
+  parla.load([checkout, shared]).then(({ common }) => common.title());
+}`),
+    ).resolves.toStrictEqual([
+      { raw: 'total', namespace: 'checkout', params: ['amount'] },
+      { raw: 'title', namespace: 'checkout', params: [] },
+      { raw: 'title', namespace: 'common', params: [] },
+    ]);
+  });
+
+  it("reads Solid's t(), Vue's t.value and a hook's result kept whole", async () => {
+    await expect(
+      usages(`${header}
+function Cart(props) {
+  const { t } = useParla([checkout]);
+  return <h1>{t().checkout.items({ count: props.count })}</h1>;
+}
+async function setup() {
+  const { t } = await useParla([checkout]);
+  const terms = () => t.value.checkout.terms({ link });
+  const messages = useParlaLoaded([checkout]);
+  messages.t?.checkout.title();
+}`),
+    ).resolves.toStrictEqual([
+      { raw: 'items', namespace: 'checkout', params: ['count'] },
+      { raw: 'terms', namespace: 'checkout', params: ['link'] },
+      { raw: 'title', namespace: 'checkout', params: [] },
+    ]);
+  });
+
   it('reads an import without its extension', async () => {
     await expect(
       usages(`import { mails } from './parla/namespaces/app.mails';
@@ -360,6 +397,8 @@ const total = t.checkout.total({ amount: 1 });
         `<script lang="ts">
   import { checkout } from './parla/namespaces/checkout.js';
   const { t } = useParla([checkout]);
+  function f() { // don't run twice
+  }
 </script>
 
 <h1 title={t.checkout.title()}>{t.checkout.heading()}</h1>
@@ -369,6 +408,8 @@ const total = t.checkout.total({ amount: 1 });
   <p>{t.checkout.empty()}</p>
 {/if}
 <p>{t.checkout.quoted({ text: 'a } \\' b' })}</p>
+<p>{t.checkout.noted(/* it's } here */)} {t.checkout.lined() // it's
+}</p>
 {#each items as item}{item}{/each}
 {#await load() then value}{value}{/await}
 
@@ -377,7 +418,43 @@ const total = t.checkout.total({ amount: 1 });
 </style>
 `,
       ),
-    ).resolves.toStrictEqual(keys('title', 'heading', 'shown', 'terms', 'empty', 'quoted'));
+    ).resolves.toStrictEqual(
+      keys('title', 'heading', 'shown', 'terms', 'empty', 'quoted', 'noted', 'lined'),
+    );
+  });
+
+  it("reads the docs' Svelte and Vue components", async () => {
+    await expect(
+      inFile(
+        'Cart.svelte',
+        `<script lang="ts">
+  import { useParla } from '@parlajs/svelte';
+  import { checkout } from './parla/namespaces/checkout.js';
+
+  const messages = useParla([checkout]);
+  const t = $derived(await messages.t); // waits in <svelte:boundary>
+</script>
+
+<h1>{t.checkout.title()}</h1>
+`,
+      ),
+    ).resolves.toStrictEqual(keys('title'));
+    await expect(
+      inFile(
+        'Cart.vue',
+        `<script setup lang="ts">
+import { useParla } from '@parlajs/vue';
+import { checkout } from './parla/namespaces/checkout.js';
+
+const { t } = await useParla([checkout]); // waits in <Suspense>
+</script>
+
+<template>
+  <h1>{{ t.checkout.title() }}</h1>
+</template>
+`,
+      ),
+    ).resolves.toStrictEqual(keys('title'));
   });
 
   it('reads an Astro file: its frontmatter and JSX markup', async () => {
@@ -396,6 +473,10 @@ const { t } = useParla([checkout]);
   });
 });
 
+/** Each placeholder's name, with the character before it. */
+const ranges = (value: string): Array<string> =>
+  placeholders(value).map(({ range }) => value.slice(range.start - 1, range.end));
+
 describe('placeholders', () => {
   it('names the params and tags of ICU and MF2 messages', () => {
     expect(names('{name} has {count, plural, one {# item} other {# items}}')).toStrictEqual([
@@ -405,6 +486,12 @@ describe('placeholders', () => {
     expect(names('Accept the <link>terms</link>')).toStrictEqual(['link']);
     expect(names('Hello {$name}, see {#link}terms{/link}')).toStrictEqual(['link', 'name']);
     expect(names('{broken')).toStrictEqual([]);
+  });
+
+  it('places each name where it opens a placeholder, not in the text before it', () => {
+    expect(ranges('Rename {name}')).toStrictEqual(['{name']);
+    expect(ranges('Rename { $name }')).toStrictEqual(['$name']);
+    expect(ranges('link to <link>here</link>')).toStrictEqual(['<link']);
   });
 
   it('reports invalid syntax, and accepts what either format parses', () => {
@@ -433,7 +520,7 @@ describe('catalogs', () => {
     const ref = '{kind, select, part {Part {part}} other {{title}}}';
     writeFileSync(
       path.join(root, 'app/locales/en/common.json'),
-      JSON.stringify({ order: { ref }, plain: '{name}', broken: '{name' }),
+      JSON.stringify({ order: { ref }, plain: '{name}', broken: '{name', nil: null, list: [1] }),
     );
     writeFileSync(path.join(root, 'app/locales/en/scope_audit.json'), '{ not json');
     for (const [locale, hi] of [

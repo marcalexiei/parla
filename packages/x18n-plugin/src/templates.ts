@@ -2,10 +2,26 @@ import { parseSync } from 'oxc-parser';
 
 type Range = readonly [start: number, end: number];
 
+/** Where a comment that starts at `j` ends, or `j` when none does. */
+function pastComment(text: string, j: number): number {
+  const close = { '//': '\n', '/*': '*/' }[text.slice(j, j + 2)];
+  if (close === undefined) {
+    return j;
+  }
+  const end = text.indexOf(close, j + 2);
+  return end === -1 ? text.length : end + close.length - 1;
+}
+
 /** `{expr}` in Svelte and Astro markup, past a block's keyword: `{#if expr}`, `{@html expr}`. */
-function* braceExpressions(text: string): Generator<Range> {
+function* braceExpressions(text: string, blocks: ReadonlyArray<Range>): Generator<Range> {
   for (let i = 0; i < text.length; i += 1) {
     if (text[i] !== '{') {
+      continue;
+    }
+    // A script's `don't` would open a string that never closes.
+    const block = blocks.find(([from, to]) => from <= i && i < to);
+    if (block) {
+      i = block[1] - 1;
       continue;
     }
     let depth = 0;
@@ -21,6 +37,8 @@ function* braceExpressions(text: string): Generator<Range> {
         }
       } else if (c === '"' || c === "'" || c === '`') {
         quote = c;
+      } else if (c === '/') {
+        j = pastComment(text, j);
       } else if (c === '{') {
         depth += 1;
       } else if (c === '}') {
@@ -84,7 +102,7 @@ export function scriptView(path: string, text: string): string {
     }
   }
   const name = viewName(path);
-  const expressions = path.endsWith('.vue') ? vueExpressions(text) : braceExpressions(text);
+  const expressions = path.endsWith('.vue') ? vueExpressions(text) : braceExpressions(text, blocks);
   for (const [start, end] of expressions) {
     const inBlock = blocks.some(([from, to]) => from <= start && start < to);
     if (!inBlock && parseSync(name, `(${text.slice(start, end)})`).errors.length === 0) {

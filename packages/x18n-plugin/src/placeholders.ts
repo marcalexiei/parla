@@ -25,6 +25,13 @@ function messageNames(value: string, declared: Declared): Array<string> {
   throw firstError;
 }
 
+/** Where `name` opens a placeholder or tag (`{name`, `{$name`, `{#name`, `<name`), not inside text. */
+function nameAt(value: string, name: string): number {
+  const escaped = name.replaceAll(/[$()*+.?[\\\]^{|}-]/g, String.raw`\$&`);
+  const match = new RegExp(String.raw`[{<]\s*[$#/]?\s*(?:${escaped})(?![\w.-])`).exec(value);
+  return match ? match.index + match[0].length - name.length : value.indexOf(name);
+}
+
 export const placeholders = (declared: Declared): PlaceholderSyntax => ({
   id: 'parla',
   example: '{name}',
@@ -37,7 +44,7 @@ export const placeholders = (declared: Declared): PlaceholderSyntax => ({
       return [];
     }
     return names.map((name): Placeholder => {
-      const start = Math.max(value.indexOf(name), 0);
+      const start = Math.max(nameAt(value, name), 0);
       return { syntax: 'parla', text: name, name, range: { start, end: start + name.length } };
     });
   },

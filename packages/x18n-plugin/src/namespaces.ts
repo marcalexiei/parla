@@ -64,7 +64,11 @@ export function translationsOf(
   return namespaces.every((ns) => ns !== undefined) ? namespaces : undefined;
 }
 
-const WRAPPERS = new Set(['TSNonNullExpression', 'ParenthesizedExpression', 'ChainExpression']);
+export const WRAPPERS = new Set([
+  'TSNonNullExpression',
+  'ParenthesizedExpression',
+  'ChainExpression',
+]);
 
 /** The namespaces of `await x.load([a, b])` or `x.loaded([a, b])`, whatever `x` is. */
 export function loadedBy(

@@ -3,12 +3,13 @@ import type { CustomFunctions, FormatAdapter, ResolvedConfig } from '@parlajs/co
 
 import type { Declared, ReadFile } from './types.ts';
 
-interface Catalog {
-  readonly [key: string]: string | Catalog;
-}
+type Catalog = Readonly<Record<string, unknown>>;
 
-/** `[path, message]` for every leaf of a catalog. */
-function* leaves(catalog: Catalog, prefix = ''): Generator<[string, string]> {
+/** `[path, message]` for every leaf of a catalog; the compiler reports what is no message. */
+function* leaves(catalog: unknown, prefix = ''): Generator<[string, string]> {
+  if (!catalog || typeof catalog !== 'object' || Array.isArray(catalog)) {
+    return;
+  }
   for (const [key, value] of Object.entries(catalog)) {
     if (typeof value === 'string') {
       yield [`${prefix}${key}`, value];

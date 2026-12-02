@@ -31,9 +31,25 @@ function keyChainOf(node: Node, bindings: ReadonlyArray<Binding>): KeyChain | un
   if ('namespace' in binding) {
     return { ...chain, namespace: binding.namespace, key: chain.segments };
   }
+  if ('promise' in binding) {
+    return undefined;
+  }
+  let { segments } = chain;
+  if ('hook' in binding) {
+    // A hook's result not destructured: `messages.t.checkout.title()`.
+    if (segments[0]?.name !== 't') {
+      return undefined;
+    }
+    segments = segments.slice(1);
+  }
+  const namespaces = 'hook' in binding ? binding.hook : binding.namespaces;
+  // Vue's ref: `t.value.checkout.title()`.
+  if (segments[0]?.name === 'value' && !namespaces.includes('value')) {
+    segments = segments.slice(1);
+  }
   // `t` is keyed by namespace: `t.checkout.title()`.
-  const [namespace, ...key] = chain.segments;
-  return namespace && binding.namespaces.includes(namespace.name)
+  const [namespace, ...key] = segments;
+  return namespace && namespaces.includes(namespace.name)
     ? { ...chain, namespace: namespace.name, key }
     : undefined;
 }

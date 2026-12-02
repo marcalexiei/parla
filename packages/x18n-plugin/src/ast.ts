@@ -37,13 +37,21 @@ export function segmentOf({ computed, property }: Node): Segment | undefined {
   return name === undefined ? undefined : { name, start: start + 1, end: end - 1 };
 }
 
-/** `t.cart.items` → root `t`, segments `cart` and `items`; undefined unless its root is a name. */
+/** `t.cart.items` → root `t`, segments `cart` and `items`; undefined unless its root is a name or `name()`. */
 export function memberChain(node: Node): Chain | undefined {
   const members: Array<Node> = [];
   let current: unknown = node;
   while (isNode(current) && current.type === 'MemberExpression') {
     members.unshift(current);
     current = current['object'];
+  }
+  // Solid's accessor: `t().checkout.title()`.
+  if (
+    isNode(current) &&
+    current.type === 'CallExpression' &&
+    (current['arguments'] as Array<unknown>).length === 0
+  ) {
+    current = current['callee'];
   }
   if (!isNode(current) || current.type !== 'Identifier' || members.length === 0) {
     return undefined;
