@@ -22,6 +22,11 @@
       // its plugin loads the config, which imports the compiler's `build/`, absent before a build
       "vite": false
     },
+    "site-starlight": {
+      // the font is imported from CSS, which knip does not read
+      "entry": ["parla.config.ts", "src/content/docs/**/*.mdx"],
+      "ignoreDependencies": ["@fontsource-variable/geist"]
+    },
     "packages/format-icu": {
       // the types of `@messageformat/parser` import `moo`; `skipLibCheck: false` needs them
       "ignoreDependencies": ["@types/moo"]

@@ -1,0 +1,55 @@
+@import '@fontsource-variable/geist';
+
+/* A neutral palette with a black-or-white accent. */
+:root {
+  --sl-font: 'Geist Variable';
+  --sl-text-h1: 2.25rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.25rem;
+  --sl-line-height: 1.625;
+
+  --sl-color-white: #fff;
+  --sl-color-gray-1: oklch(95.5% 0 0);
+  --sl-color-gray-2: oklch(93.3% 0 0);
+  --sl-color-gray-3: oklch(72% 0 0);
+  --sl-color-gray-4: oklch(54.9% 0 0);
+  --sl-color-gray-5: oklch(29% 0 0);
+  --sl-color-gray-6: oklch(22.3% 0 0);
+  --sl-color-black: oklch(19.5% 0 0);
+  --sl-color-gray-7: oklch(22.3% 0 0);
+
+  --sl-color-accent-low: oklch(26% 0 0);
+  --sl-color-accent: #fff;
+  --sl-color-accent-high: #fff;
+
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+}
+
+:root[data-theme='light'] {
+  --sl-color-white: #000;
+  --sl-color-gray-1: oklch(20% 0 0);
+  --sl-color-gray-2: oklch(29% 0 0);
+  --sl-color-gray-3: oklch(50% 0 0);
+  --sl-color-gray-4: oklch(72% 0 0);
+  --sl-color-gray-5: oklch(86.3% 0 0);
+  --sl-color-gray-6: oklch(93.3% 0 0);
+  --sl-color-gray-7: oklch(95.5% 0 0);
+  --sl-color-black: oklch(98.5% 0 0);
+
+  --sl-color-accent-low: oklch(93.3% 0 0);
+  --sl-color-accent: #000;
+  --sl-color-accent-high: #000;
+}
+
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+  background-color: oklch(64% 0 0 / 12%);
+  color: var(--sl-color-white);
+  font-weight: 450;
+}
+
+.sl-markdown-content :is(h1, h2, h3, h4),
+h1#_top {
+  font-weight: 500;
+}

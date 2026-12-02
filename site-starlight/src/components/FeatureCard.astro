@@ -1,0 +1,19 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import type { StarlightIcon } from '@astrojs/starlight/types';
+
+interface Props {
+  readonly icon: StarlightIcon;
+  readonly title: string;
+  readonly href: string;
+}
+
+// oxlint-disable-next-line no-undef -- Astro's own global
+const { icon, title, href } = Astro.props;
+---
+
+<a class="feature-card" href={href}>
+  <Icon name={icon} size="1rem" />
+  <strong>{title}</strong>
+  <span><slot /></span>
+</a>

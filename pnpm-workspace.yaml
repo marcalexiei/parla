@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - site
+  - site-starlight
 
 allowBuilds:
   # vite's optional bundler; it fetches its platform binary in a postinstall

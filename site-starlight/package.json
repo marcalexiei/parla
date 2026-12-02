@@ -1,0 +1,28 @@
+{
+  "name": "@parlajs/site-starlight",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "catalogs": "node --conditions=@parlajs/source ../packages/compiler/src/cli.ts build --strict"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/react": "7.1.9",
+    "@astrojs/starlight": "0.43.2",
+    "@fontsource-variable/geist": "5.3.0",
+    "@parlajs/compiler": "workspace:^",
+    "@parlajs/react": "workspace:^",
+    "astro": "7.4.13",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "starlight-blog": "0.31.0",
+    "starlight-links-validator": "0.27.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  }
+}

@@ -12,20 +12,21 @@ Rules for agents in this repo. Pending work lives in `.claude/scratch/` (untrack
 
 ## Layout
 
-| Path                   |                                                           |
-| ---------------------- | --------------------------------------------------------- |
-| `packages/core`        | Runtime: locale state, lazy loading, `Intl`               |
-| `packages/react`       | `ParlaProvider`, `useParla`, `useLocale`                  |
-| `packages/solid`       | Solid 2 adapter                                           |
-| `packages/svelte`      | Svelte 5 adapter                                          |
-| `packages/vue`         | Vue 3 adapter                                             |
-| `packages/compiler`    | `parla` CLI and Vite plugin: catalogs → typed namespaces  |
-| `packages/format-icu`  | ICU → MF2 data model                                      |
-| `packages/format-mf2`  | MF2 → MF2 data model                                      |
-| `packages/x18n-plugin` | x18n plugin: catalogs, `t.ns.key()` usages, params        |
-| `scripts/`             | Repo tooling (`validate.ts`), via `tsconfig.scripts.json` |
-| `bench/`               | Benchmarks against `main`, via `vitest.config.bench.ts`   |
-| `site/`                | Docs site (Vocs), deployed to Pages by `site.yml`         |
+| Path                   |                                                                 |
+| ---------------------- | --------------------------------------------------------------- |
+| `packages/core`        | Runtime: locale state, lazy loading, `Intl`                     |
+| `packages/react`       | `ParlaProvider`, `useParla`, `useLocale`                        |
+| `packages/solid`       | Solid 2 adapter                                                 |
+| `packages/svelte`      | Svelte 5 adapter                                                |
+| `packages/vue`         | Vue 3 adapter                                                   |
+| `packages/compiler`    | `parla` CLI and Vite plugin: catalogs → typed namespaces        |
+| `packages/format-icu`  | ICU → MF2 data model                                            |
+| `packages/format-mf2`  | MF2 → MF2 data model                                            |
+| `packages/x18n-plugin` | x18n plugin: catalogs, `t.ns.key()` usages, params              |
+| `scripts/`             | Repo tooling (`validate.ts`), via `tsconfig.scripts.json`       |
+| `bench/`               | Benchmarks against `main`, via `vitest.config.bench.ts`         |
+| `site/`                | Docs site (Vocs), deployed to Pages by `site.yml`               |
+| `site-starlight/`      | Docs site on Starlight, a prototype; `astro build` checks links |
 
 Comparisons with other libraries live in `parla-benchmark`, keeping their dependencies out of here.
 

@@ -1,0 +1,98 @@
+---
+title: Parla
+description: Type-safe i18n with one API, per-locale lazy loading, ICU and MessageFormat 2.
+template: splash
+tableOfContents: false
+pagefind: false
+editUrl: false
+lastUpdated: false
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+import FeatureCard from '../../components/FeatureCard.astro';
+import { HomeDemo } from '../../examples/HomeDemo.tsx';
+import { HeroArt } from '../../home/HeroArt.tsx';
+
+<div className="home">
+
+<div className="home-hero">
+
+<div className="home-pitch">
+
+<img src={`${import.meta.env.BASE_URL}/logo.svg`} alt="Parla" className="home-logo" />
+
+<div className="home-tagline">
+
+Type-safe i18n: TypeScript checks the keys, the params and what has loaded.
+
+</div>
+
+One API, per-locale lazy loading, ICU and MessageFormat 2.
+
+<div className="home-buttons">
+
+[Getting started](/getting-started) [Why Parla](/why) [GitHub](https://github.com/parlajs/parla)
+
+</div>
+
+</div>
+
+<HeroArt />
+
+</div>
+
+<Aside type="caution">
+  Experimental (`0.0.0`), not on npm yet. New: [Introducing
+  Parla](/blog/2026-11-28-introducing-parla).
+</Aside>
+
+<div className="home-cards">
+  <FeatureCard icon="comment-alt" title="Typed messages" href="/core/plurals-and-selects">
+    Each message is a function, with params from the message.
+  </FeatureCard>
+  <FeatureCard icon="approve-check-circle" title="Typed loading" href="/core/loading">
+    `t` has only the namespaces that loaded.
+  </FeatureCard>
+  <FeatureCard icon="cloud-download" title="Lazy per locale" href="/core/namespaces">
+    One chunk per locale and namespace; the bundler ships only what the app imports.
+  </FeatureCard>
+  <FeatureCard icon="translate" title="No flash on switch" href="/core/switching-locale">
+    `switchLocale` loads first.
+  </FeatureCard>
+  <FeatureCard icon="document" title="ICU and MF2" href="/formats/icu">
+    Pick the syntax per namespace.
+  </FeatureCard>
+  <FeatureCard icon="list-format" title="Monorepos" href="/core/monorepos">
+    One package owns each namespace; the others import it.
+  </FeatureCard>
+</div>
+
+## Try it
+
+<div className="home-try">
+
+```tsx
+import { home } from './parla/namespaces/home.js';
+
+const { t } = useParla([home]);
+
+t.home.greeting({ name: 'Ada' });
+t.home.cart.items({ count: 3 }); // count: number
+t.home.terms({ link: (c) => <a href="/terms">{c}</a> });
+```
+
+<HomeDemo client:visible />
+
+</div>
+
+## Your framework
+
+<ul className="home-frameworks">
+  <li className="home-react">[React](/adapters/react)</li>
+  <li className="home-solid">[Solid](/adapters/solid)</li>
+  <li className="home-svelte">[Svelte](/adapters/svelte)</li>
+  <li className="home-vue">[Vue](/adapters/vue)</li>
+</ul>
+
+</div>
