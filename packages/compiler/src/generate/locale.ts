@@ -96,18 +96,18 @@ export function compileLocale(locale: string, input: LocaleInput): string {
   };
 
   // A source that failed to parse may have the key.
-  const unknown = reported.has(config.sourceLocale)
-    ? []
-    : [...own.keys()].filter(
-        (k) => !source.has(k) && !reported.has(`${config.sourceLocale}\0${k}`),
-      );
-  for (const key of unknown) {
-    at({
-      level: 'warning',
-      code: 'unknown-key',
-      key,
-      message: `not in "${config.sourceLocale}", so dropped: add it there or remove it`,
-    });
+  if (!reported.has(config.sourceLocale)) {
+    for (const key of own.keys()) {
+      if (source.has(key) || reported.has(`${config.sourceLocale}\0${key}`)) {
+        continue;
+      }
+      at({
+        level: 'warning',
+        code: 'unknown-key',
+        key,
+        message: `not in "${config.sourceLocale}", so dropped: add it there or remove it`,
+      });
+    }
   }
 
   const scope = new ModuleScope();

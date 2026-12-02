@@ -27,11 +27,16 @@ const isOwnName = (ns: string): boolean => IDENT.test(ns) && !RESERVED.has(ns);
  */
 export function exportNames(ifaces: ReadonlyMap<string, string>): Map<string, string> {
   const names = new Map<string, string>();
-  for (const ns of [...ifaces.keys()].filter((n) => isOwnName(n))) {
-    names.set(ns, ns);
+  for (const ns of ifaces.keys()) {
+    if (isOwnName(ns)) {
+      names.set(ns, ns);
+    }
   }
   const used = new Set(names.values());
-  for (const [ns, iface] of [...ifaces].filter(([n]) => !isOwnName(n))) {
+  for (const [ns, iface] of ifaces) {
+    if (isOwnName(ns)) {
+      continue;
+    }
     const base = iface.replace(/Messages$/, '');
     const camel = base.charAt(0).toLowerCase() + base.slice(1);
     const derived = RESERVED.has(camel) ? `_${camel}` : camel;
