@@ -43,7 +43,7 @@ if (g[INSTANCE] && g[INSTANCE] !== marker) {
   // oxlint-disable-next-line no-console -- two instances split locale state with no error
   console.warn(
     parlaMessage(
-      'Several copies of @parlajs/core are loaded. Make it a peerDependency so adapters share one instance.',
+      'Several copies of @parlajs/core are loaded: dedupe it, so the app and its adapter share one.',
     ),
   );
 }
