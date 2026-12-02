@@ -18,6 +18,8 @@ export interface BuildResult {
   config: ResolvedConfig;
   diagnostics: Array<Diagnostic>;
   written: Array<string>;
+  /** Files an earlier build generated that this one no longer does. */
+  removed: Array<string>;
 }
 
 export async function build(options: BuildOptions = {}): Promise<BuildResult> {
@@ -29,6 +31,7 @@ export async function build(options: BuildOptions = {}): Promise<BuildResult> {
     const names = { iface: ifaces.get(ns.name) ?? '', exported: exports.get(ns.name) ?? '' };
     buildNamespace(ns, { config, names, out });
   }
-  const written = (options.write ?? true) ? writeOutput(config, out.files) : [];
-  return { config, diagnostics: out.diagnostics, written };
+  const { written, removed } =
+    (options.write ?? true) ? writeOutput(config, out.files) : { written: [], removed: [] };
+  return { config, diagnostics: out.diagnostics, written, removed };
 }

@@ -46,7 +46,8 @@ function isGenerated(file: string): boolean {
 function removeStale(
   out: string,
   { rel, kept }: { rel: string; kept: ReadonlyMap<string, string> },
-): void {
+): Array<string> {
+  const removed: Array<string> = [];
   const dir = path.join(out, rel);
   for (const entry of isFolder(dir) ? readdirSync(dir, { withFileTypes: true }) : []) {
     const file = path.join(dir, entry.name);
@@ -55,15 +56,17 @@ function removeStale(
       entry.isFile() && !entry.name.startsWith('.') && !kept.has(path.join(rel, entry.name));
     if (isStale && isGenerated(file)) {
       rmSync(file, { force: true });
+      removed.push(file);
     }
   }
+  return removed;
 }
 
 /** Writes what changed of `files` and the catalog, then removes what an earlier build left. */
 export function writeOutput(
   config: ResolvedConfig,
   files: ReadonlyMap<string, string>,
-): Array<string> {
+): { written: Array<string>; removed: Array<string> } {
   const out = config.outDir;
   const all = new Map([
     ...files,
@@ -71,10 +74,10 @@ export function writeOutput(
     ['catalog.d.ts', catalogDeclaration(config)],
   ]);
   const written = [...all].filter(([rel, code]) => writeIfChanged(path.join(out, rel), code));
-  removeStale(out, { rel: 'namespaces', kept: all });
+  const removed = removeStale(out, { rel: 'namespaces', kept: all });
   const messagesDir = path.join(out, 'messages');
   for (const locale of isFolder(messagesDir) ? readdirSync(messagesDir) : []) {
-    removeStale(out, { rel: path.join('messages', locale), kept: all });
+    removed.push(...removeStale(out, { rel: path.join('messages', locale), kept: all }));
   }
-  return written.map(([rel]) => path.join(out, rel));
+  return { written: written.map(([rel]) => path.join(out, rel)), removed };
 }

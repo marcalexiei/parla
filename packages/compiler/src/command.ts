@@ -1,8 +1,12 @@
 import { parseArgs } from 'node:util';
+import type { ParseArgsConfig } from 'node:util';
 
 import { build } from './build.ts';
+import type { BuildResult } from './build.ts';
+import { ConfigError } from './config/config.ts';
 import type { ResolvedConfig } from './config/config.ts';
 import { formatDiagnostics, unreported } from './diagnostics.ts';
+import type { Diagnostic } from './diagnostics.ts';
 import { rebuildOnChange } from './watch.ts';
 
 const HELP = `Usage: parla <command> [options]
@@ -37,33 +41,81 @@ const done = (code: number): CommandRun => ({
   },
 });
 
+const ARGS = {
+  allowPositionals: true,
+  options: {
+    config: { type: 'string', short: 'c' },
+    watch: { type: 'boolean', short: 'w' },
+    strict: { type: 'boolean' },
+    json: { type: 'boolean' },
+    help: { type: 'boolean', short: 'h' },
+  },
+} as const satisfies ParseArgsConfig;
+
+type Parsed = ReturnType<typeof parseArgs<typeof ARGS>>;
+
+/** The options of `parla`, or why they are wrong. */
+function parse(args: ReadonlyArray<string>): Parsed | string {
+  try {
+    return parseArgs({ ...ARGS, args: [...args] });
+  } catch (error) {
+    return (error as Error).message;
+  }
+}
+
+/** Why a known command cannot run as given, or nothing. */
+function misuse(
+  command: string,
+  { extra, watch }: { extra?: string | undefined; watch?: boolean | undefined },
+): string {
+  if (extra !== undefined) {
+    return `unexpected argument "${extra}"`;
+  }
+  if (watch && command === 'check') {
+    return '--watch works only with build';
+  }
+  return '';
+}
+
+function reportFailure(
+  thrown: unknown,
+  { json, io }: { json: boolean | undefined; io: CommandIO },
+): void {
+  const { message } = thrown as Error;
+  if (json && thrown instanceof ConfigError) {
+    // A consumer parsing stdout gets a document either way.
+    const diagnostic: Diagnostic = { level: 'error', code: 'invalid-config', message };
+    io.log(JSON.stringify([diagnostic], null, 2));
+  } else {
+    io.error(`parla: ${message}`);
+  }
+}
+
+function filesOf({ written, removed }: BuildResult): string {
+  const gone = removed.length > 0 ? ` · ${removed.length} removed` : '';
+  return ` · ${written.length} files written${gone}`;
+}
+
 /** Runs `parla <args>`: the exit code, and in watch mode the watchers that keep it running. */
 export async function runCommand(
   args: ReadonlyArray<string>,
   { cwd, log, error }: CommandIO,
 ): Promise<CommandRun> {
-  let parsed;
-  try {
-    parsed = parseArgs({
-      args: [...args],
-      allowPositionals: true,
-      options: {
-        config: { type: 'string', short: 'c' },
-        watch: { type: 'boolean', short: 'w' },
-        strict: { type: 'boolean' },
-        json: { type: 'boolean' },
-        help: { type: 'boolean', short: 'h' },
-      },
-    });
-  } catch (error_) {
-    error(`parla: ${(error_ as Error).message}`);
+  const parsed = parse(args);
+  if (typeof parsed === 'string') {
+    error(`parla: ${parsed}`);
     return done(1);
   }
   const { values, positionals } = parsed;
-  const [command] = positionals;
+  const [command, extra] = positionals;
   if (values.help || !command || !['build', 'check'].includes(command)) {
     log(HELP);
     return done(values.help ? 0 : 1);
+  }
+  const problem = misuse(command, { extra, watch: values.watch });
+  if (problem) {
+    error(`parla: ${problem}`);
+    return done(1);
   }
 
   const write = command === 'build';
@@ -83,7 +135,7 @@ export async function runCommand(
         log(line);
       }
       const ms = Math.round(performance.now() - started);
-      const files = write ? ` · ${result.written.length} files written` : '';
+      const files = write ? filesOf(result) : '';
       log(
         `parla ${command}: ${config.namespaces.length} namespaces × ${config.locales.length} locales · ${errors} errors · ${warnings} warnings · ${ms}ms${files}`,
       );
@@ -98,11 +150,11 @@ export async function runCommand(
   try {
     first = await run();
   } catch (error_) {
-    error(`parla: ${(error_ as Error).message}`);
+    reportFailure(error_, { json: values.json, io: { cwd, log, error } });
     return done(1);
   }
   const code = first.failed ? 1 : 0;
-  if (!values.watch || !write) {
+  if (!values.watch) {
     return done(code);
   }
 

@@ -23,12 +23,17 @@ const NAMESPACE_NAME = /^[\w-]+(?:\.[\w-]+)*$/;
 
 /** A tag `Intl` takes, such as `zh-Hant-TW`: any other would throw at the first plural or number. */
 function checkLocale(locale: string): void {
+  let canonical: string | undefined;
   try {
-    Intl.getCanonicalLocales(locale);
+    [canonical] = Intl.getCanonicalLocales(locale);
   } catch {
     const tag = locale.replaceAll('_', '-');
     const hint = tag === locale ? ' such as "en" or "pt-BR"' : `: write "${tag}"`;
     throw new ConfigError(`Locale "${locale}" is not a locale tag${hint}`);
+  }
+  // Fallbacks match tags by their spelling: `zh-hant-tw` would never inherit from `zh-Hant`.
+  if (canonical !== locale) {
+    throw new ConfigError(`Locale "${locale}" is not canonical: write "${canonical}"`);
   }
 }
 
@@ -96,7 +101,6 @@ export function checkLocales({
   ]) {
     checkLocale(locale);
   }
-  checkCase('Locales', locales);
   const repeated = locales.find((l, i) => locales.indexOf(l) !== i);
   if (repeated !== undefined) {
     throw new ConfigError(`Locale "${repeated}" is listed twice`);

@@ -131,6 +131,15 @@ describe('parla', () => {
     expect(summary(broken.out.at(-1))).toMatch(/· 1 errors · 2 warnings · 3 files written$/);
   });
 
+  it('counts the files a build removed', async () => {
+    fixture();
+    await parla('build');
+    put('parla.config.ts', CONFIG.replace(`"it"`, `"en-GB"`));
+    put('locales/en-GB/app.json', { a: 'A', b: 'B', c: 'C' });
+    const { out } = await parla('build');
+    expect(summary(out.at(-1))).toMatch(/ · \d+ files written · 1 removed$/);
+  });
+
   it('reads the config named by -c, and explains one it cannot load', async () => {
     fixture();
     put('other/parla.config.ts', "export default { locales: ['en'] };\n");
@@ -144,11 +153,27 @@ describe('parla', () => {
     expect(missing.err).toStrictEqual([`parla: No parla.config.ts in ${tmp}`]);
   });
 
-  it('watches only with build', async () => {
+  it('watches only with build, and takes one command', async () => {
     fixture();
-    const { run, out } = await parla('check', '--watch');
-    expect(out.some((l) => l.startsWith('parla: watching'))).toBe(false);
-    run.close();
+    const watch = await parla('check', '--watch');
+    expect(watch.run.code).toBe(1);
+    expect(watch.err).toStrictEqual(['parla: --watch works only with build']);
+    watch.run.close();
+    const extra = await parla('build', 'nope');
+    expect(extra.run.code).toBe(1);
+    expect(extra.err).toStrictEqual(['parla: unexpected argument "nope"']);
+    expect(existsSync(path.join(tmp, 'src'))).toBe(false);
+  });
+
+  it('prints a config error as JSON with --json', async () => {
+    fixture();
+    rmSync(path.join(tmp, 'parla.config.ts'));
+    const { run, out, err } = await parla('check', '--json');
+    expect(run.code).toBe(1);
+    expect(err).toStrictEqual([]);
+    expect(JSON.parse(out[0] ?? '')).toStrictEqual([
+      { level: 'error', code: 'invalid-config', message: `No parla.config.ts in ${tmp}` },
+    ]);
   });
 });
 

@@ -12,6 +12,7 @@ interface Located {
 export interface ErrorDiagnostic extends Located {
   level: 'error';
   code:
+    | 'invalid-config'
     | 'invalid-syntax'
     | 'invalid-resource'
     | 'missing-file'
