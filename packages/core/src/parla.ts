@@ -54,8 +54,17 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
       await Promise.all(list.map(async ([, id]) => accessor(id, locale)));
       const value = Object.fromEntries(list.map(([name, id]) => [name, valueOf(id, locale)]));
       void Object.assign(translations.get(key) as object, { status: 'fulfilled', value });
+      for (const [, id] of list) {
+        loaded.add(id);
+      }
       return value;
     } catch (error) {
+      // A switch loads what did load: one that never did would fail every switch after it.
+      for (const [, id] of list) {
+        if (!locales.some((l) => isLoaded(id, l))) {
+          loaded.delete(id);
+        }
+      }
       void Object.assign(translations.get(key) as object, { status: 'rejected', reason: error });
       // Kept a while so React's retry render reads the error instead of loading again.
       setTimeout(() => {
