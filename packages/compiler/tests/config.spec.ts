@@ -4,8 +4,10 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { ConfigError, defineConfig, fallbackChain, loadConfig } from '../src/config.ts';
-import type { ResolvedConfig } from '../src/config.ts';
+import { ConfigError, defineConfig } from '../src/config/config.ts';
+import type { ResolvedConfig } from '../src/config/config.ts';
+import { fallbackChain } from '../src/config/fallbacks.ts';
+import { loadConfig } from '../src/config/load.ts';
 
 const dir = fileURLToPath(new URL('../../../.tmp/config-test', import.meta.url));
 

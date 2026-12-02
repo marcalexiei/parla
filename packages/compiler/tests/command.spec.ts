@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { Diagnostic } from '../src/build.ts';
 import { runCommand } from '../src/command.ts';
 import type { CommandRun } from '../src/command.ts';
+import type { Diagnostic } from '../src/diagnostics.ts';
 
 const tmp = fileURLToPath(new URL('../../../.tmp/command-test', import.meta.url));
 const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));

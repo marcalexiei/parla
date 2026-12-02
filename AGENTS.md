@@ -46,7 +46,7 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
 - **An adapter whose framework may hold an update back passes `load` and `loaded` the locale on
   screen**, from its own state: `parla.locale` is ahead of it meanwhile. React's store cannot be held.
 - **The MF2 data model is the one IR**: a format adapter only parses into it.
-- **Nothing is dropped silently**: `options.ts` turns every built-in function's options into `Intl`'s,
+- **Nothing is dropped silently**: `options/` turns every built-in function's options into `Intl`'s,
   which the runtime passes on as they are, and one it cannot honour fails the build. `formats.spec.ts`
   compares ICU with `intl-messageformat` and MF2 with `messageformat`.
 - **Borrowed text keeps its language's plural rules** (`locale` in a selector's options), and the

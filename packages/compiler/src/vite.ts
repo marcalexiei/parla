@@ -2,8 +2,9 @@ import { resolve } from 'node:path';
 
 import type { ErrorPayload, Logger, Plugin, ViteDevServer } from 'vite';
 
-import { build, formatDiagnostics, unreported } from './build.ts';
+import { build } from './build.ts';
 import type { BuildOptions, BuildResult } from './build.ts';
+import { formatDiagnostics, unreported } from './diagnostics.ts';
 
 export interface ParlaViteOptions extends Pick<BuildOptions, 'config'> {
   /** Folder holding the config. Defaults to Vite's root. */

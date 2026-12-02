@@ -1,10 +1,9 @@
-import { existsSync, watch } from 'node:fs';
-import type { FSWatcher } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { build, formatDiagnostics, unreported } from './build.ts';
-import type { ResolvedConfig } from './config.ts';
+import { build } from './build.ts';
+import type { ResolvedConfig } from './config/config.ts';
+import { formatDiagnostics, unreported } from './diagnostics.ts';
+import { rebuildOnChange } from './watch.ts';
 
 const HELP = `Usage: parla <command> [options]
 
@@ -37,70 +36,6 @@ const done = (code: number): CommandRun => ({
     // nothing to stop
   },
 });
-
-/** What to watch in each folder: the files, or for a folder not there yet, its name in its parent. */
-function watchedNames(files: ReadonlyArray<string>): Map<string, Set<string>> {
-  const out = new Map<string, Set<string>>();
-  for (const file of files) {
-    let name = file;
-    let dir = dirname(file);
-    while (!existsSync(dir)) {
-      name = dir;
-      dir = dirname(dir);
-    }
-    out.set(dir, (out.get(dir) ?? new Set()).add(basename(name)));
-  }
-  return out;
-}
-
-interface Folders {
-  /** Watches this config's files from now on; called after each build, as it may name new ones. */
-  readonly follow: (config: ResolvedConfig) => void;
-  readonly close: () => void;
-  readonly size: () => number;
-}
-
-function watchFolders(changes: EventTarget): Folders {
-  const watchers = new Map<string, FSWatcher>();
-  let names = new Map<string, Set<string>>();
-  let watched: ResolvedConfig | undefined;
-  let closed = false;
-  const start = (dir: string): FSWatcher =>
-    watch(dir, (_, name) => {
-      // a folder holds more than catalogs; `name` is null where the platform does not tell
-      if (name === null || names.get(dir)?.has(name) || watched?.watches(join(dir, name))) {
-        changes.dispatchEvent(new Event('change'));
-      }
-    });
-  return {
-    follow(config) {
-      // a build may end after `close`
-      if (closed) {
-        return;
-      }
-      names = watchedNames(config.watchFiles);
-      watched = config;
-      for (const [dir, watcher] of watchers) {
-        if (!names.has(dir)) {
-          watcher.close();
-          watchers.delete(dir);
-        }
-      }
-      for (const dir of names.keys()) {
-        if (!watchers.has(dir)) {
-          watchers.set(dir, start(dir));
-        }
-      }
-    },
-    close() {
-      closed = true;
-      for (const watcher of watchers.values()) {
-        watcher.close();
-      }
-    },
-    size: () => watchers.size,
-  };
-}
 
 /** Runs `parla <args>`: the exit code, and in watch mode the watchers that keep it running. */
 export async function runCommand(
@@ -171,38 +106,7 @@ export async function runCommand(
     return done(code);
   }
 
-  const changes = new EventTarget();
-  const folders = watchFolders(changes);
-  let timer: NodeJS.Timeout | undefined;
-  // a save that leaves the config as broken as before repeats nothing
-  let failure: string | undefined;
-  const rebuild = async (): Promise<void> => {
-    try {
-      const { config } = await run();
-      folders.follow(config);
-      failure = undefined;
-    } catch (error_) {
-      const line = `parla: ${(error_ as Error).message}`;
-      if (line !== failure) {
-        error(line);
-      }
-      failure = line;
-    }
-  };
-  const schedule = (): void => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      void rebuild();
-    }, 50);
-  };
-  changes.addEventListener('change', schedule);
-  folders.follow(first.config);
-  log(`parla: watching ${folders.size()} folders`);
-  return {
-    code,
-    close: () => {
-      clearTimeout(timer);
-      folders.close();
-    },
-  };
+  const watcher = rebuildOnChange(first.config, { run, error });
+  log(`parla: watching ${watcher.folders} folders`);
+  return { code, close: watcher.close };
 }

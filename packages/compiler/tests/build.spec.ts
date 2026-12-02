@@ -14,8 +14,10 @@ import { createParla } from '@parlajs/core';
 import type { Catalog, Namespace } from '@parlajs/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { build, formatDiagnostic, formatDiagnostics, unreported } from '../src/build.ts';
-import type { BuildResult, Diagnostic } from '../src/build.ts';
+import { build } from '../src/build.ts';
+import type { BuildResult } from '../src/build.ts';
+import { formatDiagnostic, formatDiagnostics, unreported } from '../src/diagnostics.ts';
+import type { Diagnostic } from '../src/diagnostics.ts';
 
 import { typecheck } from './typecheck.ts';
 
