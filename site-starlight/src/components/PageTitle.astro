@@ -1,0 +1,30 @@
+---
+import { Badge } from '@astrojs/starlight/components';
+
+// oxlint-disable-next-line no-undef -- Astro's own global
+const { entry } = Astro.locals.starlightRoute;
+const { title, badge } = entry.data;
+const framework = /^adapters\/(?<name>react|solid|svelte|vue)/.exec(entry.id)?.groups?.['name'];
+---
+
+<div class="page-title">
+  <h1 id="_top" data-framework={framework}>{title}</h1>
+  {badge && <Badge text={badge} size="medium" />}
+</div>
+
+<style>
+  .page-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+    margin-top: 1rem;
+  }
+
+  h1 {
+    font-size: var(--sl-text-h1);
+    line-height: var(--sl-line-height-headings);
+    font-weight: 500;
+    color: var(--sl-color-white);
+  }
+</style>

@@ -17,7 +17,7 @@
     "lint:publish": "pnpm -r --filter \"./packages/*\" run lint:publish",
     "lint:lib-check": "node scripts/lib-check.ts",
     "typecheck": "pnpm run build:packages && pnpm -r --filter \"./packages/*\" run typecheck && pnpm --filter @parlajs/site run typecheck && tsc -p tsconfig.scripts.json",
-    "site:catalogs": "pnpm --filter @parlajs/site run catalogs",
+    "site:catalogs": "pnpm --filter @parlajs/site --filter @parlajs/site-starlight run catalogs",
     "site:dev": "pnpm run build:packages && pnpm --filter @parlajs/site run dev",
     "site:build": "pnpm run build:packages && pnpm --filter @parlajs/site run build",
     "validate": "node scripts/validate.ts",

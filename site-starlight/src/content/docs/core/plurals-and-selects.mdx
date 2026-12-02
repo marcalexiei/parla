@@ -1,0 +1,129 @@
+---
+title: 'Plurals and selects'
+description: Plurals, ordinals and selects in ICU and MF2, with select params typed per branch.
+---
+
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+
+import { SelectsDemo } from '../../../examples/SelectsDemo.tsx';
+
+A namespace's `format` picks [ICU](/formats/icu), [MF2](/formats/mf2) or
+[your own](/formats/writing-an-adapter); all compile to the same functions. Live, ICU beside MF2:
+
+<SelectsDemo client:visible />
+
+## Plurals
+
+<Tabs syncKey="icu-mf2">
+<TabItem label="ICU">
+
+```json
+{ "items": "{count, plural, =0 {Your cart is empty} one {# item} other {# items}}" }
+```
+
+</TabItem>
+
+<TabItem label="MF2">
+
+```json
+{
+  "items": ".input {$count :number}\n.match $count\n0 {{Your cart is empty}}\none {{{$count} item}}\n* {{{$count} items}}"
+}
+```
+
+</TabItem>
+</Tabs>
+
+Exact values (`=0`, `0`) beat categories (`one`, from `Intl.PluralRules`), which beat the catch-all.
+
+## Ordinals
+
+<Tabs syncKey="icu-mf2">
+<TabItem label="ICU">
+
+```json
+{ "rank": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}" }
+```
+
+</TabItem>
+
+<TabItem label="MF2">
+
+```json
+{
+  "rank": ".input {$place :number select=ordinal}\n.match $place\none {{You finished {$place}st}}\ntwo {{You finished {$place}nd}}\nfew {{You finished {$place}rd}}\n* {{You finished {$place}th}}"
+}
+```
+
+</TabItem>
+</Tabs>
+
+A locale with one ordinal form needs no select: German writes `Du bist {$place :integer}. geworden`.
+
+## Selects, typed per branch
+
+<Tabs syncKey="icu-mf2">
+<TabItem label="ICU">
+
+```json
+{
+  "delivery": "{method, select, pickup {Collect it from {store}} courier {{courier} delivers it on {day, date, long}} other {Ships soon}}"
+}
+```
+
+</TabItem>
+
+<TabItem label="MF2">
+
+```json
+{
+  "delivery": ".input {$method :string}\n.match $method\npickup {{Collect it from {$store}}}\ncourier {{{$courier} delivers it on {$day :date style=long}}}\n* {{Ships soon}}"
+}
+```
+
+</TabItem>
+</Tabs>
+
+When one `:string` selector decides the params, each branch types its own:
+
+```ts
+t.shop.delivery({ method: 'pickup', store: 'Milano Centrale' }); // store only
+t.shop.delivery({ method: 'courier', courier: 'Rita', day: new Date() }); // no store
+t.shop.delivery({ method: 'pickup' }); // error: store is missing
+
+declare const method: string; // may hold any key
+t.shop.delivery({ method, store: '…', courier: '…', day: new Date() }); // needs every branch's
+```
+
+The generated type:
+
+```ts
+delivery(
+  params:
+    | { method: 'pickup'; store: string | number }
+    | { method: 'courier'; courier: string | number; day: Date | number }
+    | { method: string; store: string | number; courier: string | number; day: Date | number },
+): string;
+```
+
+## Selects with the same params
+
+When every branch needs the same params, a call takes the keys, `other` and any `string`, but no other
+literal:
+
+```json
+{ "reply": "{who, select, female {She} male {He} other {They}} replied" }
+```
+
+```ts
+t.shop.reply({ who: 'female' });
+t.shop.reply({ who: user.gender }); // a string
+t.shop.reply({ who: 'femal' }); // error: not "female", "male" or "other"
+```
+
+An enum or a union with members that mean `other`, or a type parameter `S extends string`, is passed as
+any `string`:
+
+```ts
+t.shop.reply<string>({ who: user.role });
+```
