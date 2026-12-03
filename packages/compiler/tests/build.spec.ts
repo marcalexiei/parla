@@ -10,7 +10,7 @@ import {
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { createParla } from '@parlajs/core';
+import { createParla, createRuntime } from '@parlajs/core';
 import type { Catalog, Namespace } from '@parlajs/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -18,6 +18,7 @@ import { build } from '../src/build.ts';
 import type { BuildResult } from '../src/build.ts';
 import { formatDiagnostic, formatDiagnostics, unreported } from '../src/diagnostics.ts';
 import type { Diagnostic } from '../src/diagnostics.ts';
+import { groupSeparator } from '../src/generate/digits.ts';
 
 import { configModule, FORMATS } from './fixture-config.ts';
 import { typecheck } from './typecheck.ts';
@@ -127,26 +128,48 @@ describe(build, () => {
     expect(readFileSync(path.join(out, 'catalog.d.ts'), 'utf8')).not.toContain('Checkout');
   });
 
-  it('lists the locales whose whole fallback chain writes plain digits', async () => {
+  it('lists the locales whose whole fallback chain writes plain digits, each with its separator', async () => {
     const dir = path.join(tmp, 'build-test', 'digits');
     // `ar` has latin digits in Node, not in every engine; `Intl` knows no script of `zxx`.
     const locales = ['en', 'ru', 'ja', 'ar', 'fa', 'fr', 'de-u-nu-arab', 'zxx'];
+    // Italian leaves 1000 ungrouped; `de-AT` groups unlike `de`, `en-IN` in twos; `fur` may be read as `en`.
+    const grouping = ['it', 'de', 'de-AT', 'en-IN', 'zh-Hant-TW', 'fur'];
     put(
       dir,
       'parla.config.ts',
       configModule({
-        locales,
+        locales: [...locales, ...grouping],
         sourceLocale: 'en',
         fallbacks: { fr: ['fa'] },
         namespaces: { a: { format: 'icu', path: '{locale}.json' } },
       }),
     );
-    for (const locale of locales) {
+    for (const locale of [...locales, ...grouping]) {
       put(dir, `${locale}.json`, { hi: 'Hi' });
     }
     await build({ cwd: dir });
     const { catalog } = await imported(dir, 'a');
-    expect(catalog.plainDigits).toStrictEqual(['en', 'ru', 'ja']);
+    expect(catalog.plainDigits).toStrictEqual({
+      en: ',',
+      ru: '\u00A0',
+      ja: ',',
+      it: true,
+      de: '.',
+      'de-AT': true,
+      'en-IN': true,
+      'zh-Hant-TW': ',',
+      fur: true,
+    });
+    // `Intl` would answer for the machine's locale.
+    expect(groupSeparator('tlh-Latn', [])).toBeUndefined();
+    // What the runtime writes with them is what `Intl` does.
+    for (const [locale, plainDigits] of Object.entries(catalog.plainDigits ?? {})) {
+      const rt = createRuntime(locale, { plainDigits });
+      const expected = new Intl.NumberFormat(locale);
+      for (const n of [7, 1000, 9999, 10_000, 1_234_567, 123_456_789_012, 9e15 - 1, 9e15]) {
+        expect(rt.n(n), `${locale} ${n}`).toBe(expected.format(n));
+      }
+    }
   });
 
   it('removes the objects of a namespace since removed', async () => {

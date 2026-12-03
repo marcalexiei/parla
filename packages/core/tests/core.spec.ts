@@ -106,7 +106,11 @@ describe(createParla, () => {
         'ar-EG': async () => Promise.resolve({ default: (rt) => ({ n: (): string => rt.n(7) }) }),
       },
     };
-    const digits = { locales: ['en', 'ar-EG'], sourceLocale: 'en', plainDigits: ['en'] };
+    const digits = {
+      locales: ['en', 'ar-EG'],
+      sourceLocale: 'en',
+      plainDigits: { en: true } as const,
+    };
     const n = async (locale: string): Promise<string> => {
       const t = await createParla({ catalog: digits, locale }).load([small]);
       return (t['small'] as { n: () => string }).n();

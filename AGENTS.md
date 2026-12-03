@@ -61,8 +61,9 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
 - **V8 builds literals past 127 keys ~100× slower**, so bigger groups are split, in the factory's own
   body: a function nested in it runs ~5× slower. Hoisting messages out of the factory measured no
   faster and 40% more gzip.
-- **Small integers skip `Intl`**: the first `NumberFormat` costs ~8 ms. The compiler lists the locales
-  that allow it, `catalog.plainDigits`, as asking at run time costs as much.
+- **Integers from 0 to 9e15 skip `Intl`**: the first `NumberFormat` costs ~8 ms. The compiler lists the
+  locales that allow it, `catalog.plainDigits`, as asking at run time costs as much: each with its
+  separator of thousands, or `true` where only 0 to 999 are sure, as engines differ (Italian's 1000).
 - **`$.pick` is for several selectors**: one compiles to a ternary or a `switch` on `$.c` or `$.s`.
 - **Instances of one catalog and options share runtimes and accessors**, for a server's instance per
   request. Only a catalog's last eight options are kept, so options made per request free themselves.

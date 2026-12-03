@@ -1,4 +1,4 @@
-import { cached, isSmall, selecting } from './intl.ts';
+import { cached, selecting } from './intl.ts';
 import type { Select } from './intl.ts';
 import { parlaMessage } from './message.ts';
 import { pick } from './pick.ts';
@@ -64,8 +64,11 @@ export interface RuntimeOptions {
   readonly fallbacks?: ReadonlyArray<string> | undefined;
   /** Dates' zone unless a message sets its own; the host's when omitted. */
   readonly timeZone?: string | undefined;
-  /** Whether `Intl` writes 0 to 999 as JavaScript does in this locale and its fallbacks. */
-  readonly plainDigits?: boolean | undefined;
+  /**
+   * Whether `Intl` writes 0 to 999 as JavaScript does in this locale and its fallbacks; or what it
+   * puts between an integer's groups of three, where that is known too.
+   */
+  readonly plainDigits?: boolean | string | undefined;
 }
 
 const NUMBER_FNS = new Set(['number', 'integer', 'currency', 'percent', 'unit']);
@@ -87,6 +90,7 @@ const NO_OPTIONS: Readonly<Record<string, unknown>> = Object.freeze({});
 
 const asParts: WrapRich<unknown> = (parts) => parts;
 
+// oxlint-disable-next-line max-lines-per-function -- one closure: split, it costs 20 B gzipped
 export function createRuntime(
   locale: string,
   {
@@ -129,11 +133,27 @@ export function createRuntime(
     return hit;
   };
 
+  // Past 2 ** 53 a number has digits `String` does not write.
+  const below = plainDigits === true ? 1000 : (plainDigits && 9e15) || 0;
+  const plainInteger = (value: unknown): string => {
+    let groups = '';
+    // `isSmall`, inline: a limit passed to it, or a factory in `intl.ts`, costs 5% of a plural.
+    if (typeof value === 'number' && value < below && value % 1 === 0 && 1 / value > 0) {
+      let digits = String(value);
+      for (; digits.length > 3; digits = digits.slice(0, -3)) {
+        groups = (plainDigits as string) + digits.slice(-3) + groups;
+      }
+      groups = digits + groups;
+    }
+    return groups;
+  };
+
   const rt: MessageRuntime = {
     locale,
     str(value) {
-      if (plainDigits && isSmall(value)) {
-        return String(value);
+      const integer = plainInteger(value);
+      if (integer) {
+        return integer;
       }
       if (typeof value === 'number' || typeof value === 'bigint') {
         plain ??= cached('NumberFormat', { key: `${scope}number{}`, make: (NF) => new NF(tags) });
@@ -181,7 +201,7 @@ export function createRuntime(
       }
       throw new Error(parlaMessage(`unknown message function :${name}`));
     },
-    n: (value) => (plainDigits && isSmall(value) ? String(value) : rt.f('number', value)),
+    n: (value) => plainInteger(value) || rt.f('number', value),
     c(value, options = NO_OPTIONS) {
       if (options['select'] === 'exact') {
         return '';
