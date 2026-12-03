@@ -28,6 +28,8 @@ export function typecheck(
         '@parlajs/solid': [path.join(repo, 'packages/solid/src/index.ts')],
         '@parlajs/svelte': [path.join(repo, 'packages/svelte/src/index.ts')],
         '@parlajs/vue': [path.join(repo, 'packages/vue/src/index.ts')],
+        '@parlajs/format-icu': [path.join(repo, 'packages/format-icu/src/index.ts')],
+        '@parlajs/format-mf2': [path.join(repo, 'packages/format-mf2/src/index.ts')],
         svelte: [path.join(repo, 'packages/svelte/node_modules/svelte/types/index.d.ts')],
         vue: [path.join(repo, 'packages/vue/node_modules/vue/dist/vue.d.mts')],
         'solid-js': [path.join(repo, 'packages/solid/node_modules/solid-js/types/index.d.ts')],
