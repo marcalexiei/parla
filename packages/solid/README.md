@@ -4,45 +4,24 @@ Solid bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 [`@parlajs/core`](../core), with rich text as Solid's `Element`. Requires Solid 2.
 
 ```tsx
-import { createParla, ParlaProvider, useLocale, useParla } from '@parlajs/solid';
+import { useParla } from '@parlajs/solid';
 
-import { catalog } from './parla/catalog.js'; // written by `parla build`
-import { checkout } from './parla/namespaces/checkout.js';
+import { checkout } from './parla/namespaces/checkout.js'; // written by `parla build`
 
-const parla = createParla({ catalog });
-
-function Cart(props: { count: number }) {
+function Cart() {
   const { t } = useParla([checkout]); // an accessor: reading it waits in <Loading> until loaded
-  const { locale, locales, switchLocale } = useLocale();
   return (
     <>
-      <p>{t().checkout.cart.items({ count: props.count })}</p>
+      <p>{t().checkout.cart.items({ count: 3 })}</p>
       <p>{t().checkout.terms({ link: (c) => <a href="/terms">{c}</a> })}</p>
-      <For each={locales()}>
-        {(l) => (
-          <button disabled={l === locale()} onClick={() => switchLocale(l).catch(reportError)}>
-            {l}
-          </button>
-        )}
-      </For>
     </>
   );
 }
-
-render(
-  () => (
-    <ParlaProvider parla={parla}>
-      <Loading fallback={null}>
-        <Cart count={3} />
-      </Loading>
-    </ParlaProvider>
-  ),
-  document.querySelector('#root')!,
-);
 ```
 
-- A server loads what it renders. Before hydrating, `await parla.load([...])`: Solid warns of a
-  mismatch where a boundary hydrates without its namespaces.
+Wrap the app in `<ParlaProvider parla={createParla({ catalog })}>` and a `<Loading>`.
+
+Docs: [`@parlajs/solid`](https://parlajs.github.io/parla/adapters/solid/).
 
 ## License
 

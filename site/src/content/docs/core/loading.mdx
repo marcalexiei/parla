@@ -88,6 +88,7 @@ Rich text makes it `Translations<typeof ns, Node>`: see [Rich text](/core/rich-t
 | ------------------------ | ------------------------------------------------------------------------------------ |
 | No params, no markup     | `Text`, that is `() => string`                                                       |
 | `{$name}`, no annotation | `(params: { name: string \| number }) => string`                                     |
+| `{$code :string}`        | `(params: { code: string }) => string`                                               |
 | `{$count :number}`       | `(params: { count: number }) => string`                                              |
 | `{$when :date}`          | `(params: { when: Date \| number }) => string`                                       |
 | With markup              | Returns the instance's node: `string` in core                                        |

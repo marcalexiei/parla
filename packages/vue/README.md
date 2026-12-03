@@ -23,6 +23,8 @@ const terms = () => t.value.checkout.terms({ link: (c) => h('a', { href: '/terms
 
 Wrap the app in `<ParlaProvider :parla>`, with `createParla({ catalog })`.
 
+Docs: [`@parlajs/vue`](https://parlajs.github.io/parla/adapters/vue/).
+
 ## License
 
 [MIT](./LICENSE)

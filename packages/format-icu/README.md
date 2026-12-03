@@ -11,8 +11,9 @@ export default defineConfig({ formats: { icu }, namespaces: { app: { format: 'ic
 
 Supports placeholders, `plural` (`=N`, `offset`), `selectordinal`, `select`, `number`
 (`::currency/EUR`, `percent`), `date`, `time`, `<tag>…</tag>` and the config's custom
-`functions` (`{name, capitalize}`). Not `duration`. `'<` quotes up to the next `'`, as in FormatJS:
-`'<option>'` is text, not markup.
+`functions` (`{name, capitalize}`).
+
+Docs: [`@parlajs/format-icu`](https://parlajs.github.io/parla/formats/icu/).
 
 ## License
 

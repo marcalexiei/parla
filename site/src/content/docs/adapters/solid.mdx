@@ -67,7 +67,7 @@ Reading `t()` waits in the nearest `<Loading>`; loaded namespaces never wait.
 ```tsx
 function Cart(props: { count: number }) {
   const { t } = useParla([checkout]); // an accessor: reading it waits until loaded
-  return <h1>{t().checkout.items({ count: props.count })}</h1>;
+  return <h1>{t().checkout.cart.items({ count: props.count })}</h1>;
 }
 ```
 
