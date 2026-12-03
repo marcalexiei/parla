@@ -4,7 +4,11 @@ badge: Format adapter
 description: ICU MessageFormat, parsed into the MF2 data model.
 ---
 
-`pnpm add -D @parlajs/format-icu`, then in `parla.config.ts`:
+import PackageManagers from '../../../components/PackageManagers.astro';
+
+<PackageManagers dev="@parlajs/format-icu" />
+
+Then in `parla.config.ts`:
 
 ```ts
 import { icu } from '@parlajs/format-icu';

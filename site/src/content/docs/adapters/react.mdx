@@ -4,9 +4,10 @@ badge: Framework adapter
 description: React bindings. Re-exports @parlajs/core with rich text as React nodes.
 ---
 
+import PackageManagers from '../../../components/PackageManagers.astro';
 import { RichTextDemo } from '../../../examples/RichTextDemo.tsx';
 
-`pnpm add @parlajs/react @parlajs/core`
+<PackageManagers add="@parlajs/react @parlajs/core" />
 
 Requires React 19. Re-exports [`@parlajs/core`](/core/api), with rich text typed as `ReactNode`.
 

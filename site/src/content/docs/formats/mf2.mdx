@@ -4,7 +4,11 @@ badge: Format adapter
 description: MessageFormat 2, the Unicode standard, parsed and validated.
 ---
 
-`pnpm add -D @parlajs/format-mf2`, then in `parla.config.ts`:
+import PackageManagers from '../../../components/PackageManagers.astro';
+
+<PackageManagers dev="@parlajs/format-mf2" />
+
+Then in `parla.config.ts`:
 
 ```ts
 import { mf2 } from '@parlajs/format-mf2';

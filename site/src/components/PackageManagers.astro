@@ -1,0 +1,51 @@
+---
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import type { StarlightIcon } from '@astrojs/starlight/types';
+
+interface Props {
+  /** Packages to add as dependencies. */
+  readonly add?: string;
+  /** Packages to add as dev dependencies. */
+  readonly dev?: string;
+  /** An installed package's command, with its arguments. */
+  readonly run?: string;
+}
+
+// oxlint-disable-next-line no-undef -- Astro's own global
+const { add, dev, run } = Astro.props;
+
+interface Manager {
+  readonly label: string;
+  readonly icon: StarlightIcon;
+  readonly add: string;
+  readonly dev: string;
+  readonly run: string;
+}
+
+// As `parla init` prints them, in packages/compiler/src/init/detect.ts
+const MANAGERS: ReadonlyArray<Manager> = [
+  { label: 'pnpm', icon: 'pnpm', add: 'pnpm add', dev: 'pnpm add -D', run: 'pnpm exec' },
+  { label: 'npm', icon: 'seti:npm', add: 'npm install', dev: 'npm install -D', run: 'npx' },
+  { label: 'Yarn', icon: 'seti:yarn', add: 'yarn add', dev: 'yarn add -D', run: 'yarn' },
+  { label: 'Bun', icon: 'bun', add: 'bun add', dev: 'bun add -d', run: 'bunx' },
+];
+
+const commands = (manager: Manager): string =>
+  [
+    add === undefined ? '' : `${manager.add} ${add}`,
+    dev === undefined ? '' : `${manager.dev} ${dev}`,
+    run === undefined ? '' : `${manager.run} ${run}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+---
+
+<Tabs syncKey="pkg">
+  {
+    MANAGERS.map((manager) => (
+      <TabItem label={manager.label} icon={manager.icon}>
+        <Code code={commands(manager)} lang="sh" />
+      </TabItem>
+    ))
+  }
+</Tabs>
