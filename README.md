@@ -32,8 +32,8 @@ Parla focuses on type-checking.
 ## Start
 
 ```sh
-npm install -D @parlajs/compiler
-npx parla init   # config, catalogs, .gitignore; prints what is left
+pnpm add -D @parlajs/compiler
+pnpm parla init   # config, catalogs, .gitignore; prints what is left
 ```
 
 ## Packages
