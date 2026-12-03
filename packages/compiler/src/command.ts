@@ -25,7 +25,7 @@ Options
       --format <name>   mf2 or icu (init; default mf2)
       --locales <list>  Comma-separated, source first (init; default en)
       --catalogs <dir>  Catalog folder (init; default locales)
-      --no-agents       Leave AGENTS.md and CLAUDE.md alone (init)
+      --no-agents       Leave AGENTS.md alone (init)
   -h, --help`;
 
 export interface CommandIO {
@@ -88,12 +88,15 @@ function misuse(
   if (values.watch && command !== 'build') {
     return '--watch works only with build';
   }
+  // As typed: `false` comes only from `--no-…`.
+  const flag = (name: keyof Parsed['values']): string =>
+    `--${values[name] === false ? 'no-' : ''}${name}`;
   if (command === 'init') {
     const option = NOT_INIT.find((name) => values[name] !== undefined);
-    return option ? `--${option} does not work with init` : '';
+    return option ? `${flag(option)} does not work with init` : '';
   }
   const option = INIT_ONLY.find((name) => values[name] !== undefined);
-  return option ? `--${option} works only with init` : '';
+  return option ? `${flag(option)} works only with init` : '';
 }
 
 function runInit({ cwd, log, error }: CommandIO, values: Parsed['values']): CommandRun {

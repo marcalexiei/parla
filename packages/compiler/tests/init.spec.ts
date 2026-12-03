@@ -182,7 +182,8 @@ export default defineConfig({
     [['init', '--watch'], '--watch works only with build'],
     [['init', '--strict'], '--strict does not work with init'],
     [['build', '--locales', 'en'], '--locales works only with init'],
-    [['build', '--no-agents'], '--agents works only with init'],
+    [['build', '--no-agents'], '--no-agents works only with init'],
+    [['init', '--no-strict'], '--no-strict does not work with init'],
   ])('rejects %j', async (args, message) => {
     put('package.json', {});
     const { code, err } = await parla(...args);
@@ -192,28 +193,23 @@ export default defineConfig({
     expect(existsSync(path.join(tmp, 'parla.config.mts'))).toBe(false);
   });
 
-  it('appends its rules to AGENTS.md and the import to CLAUDE.md, once', async () => {
+  it('appends its rules to AGENTS.md, once', async () => {
     put('package.json', { type: 'module' });
     put('AGENTS.md', '# App');
-    put('CLAUDE.md', '# Claude\n');
     const { out } = await parla('init');
     expect(out).toContain('  updated  AGENTS.md');
-    expect(out).toContain('  updated  CLAUDE.md');
     expect(read('AGENTS.md')).toBe(`# App\n\n${AGENT_RULES}\n`);
-    expect(read('CLAUDE.md')).toBe('# Claude\n\n@AGENTS.md\n');
 
     rmSync(path.join(tmp, 'parla.config.ts'));
     const again = await parla('init');
-    expect(again.out.filter((line) => line.includes('.md'))).toStrictEqual([]);
+    expect(again.out.filter((line) => line.includes('AGENTS.md'))).toStrictEqual([]);
   });
 
-  it('leaves AGENTS.md and CLAUDE.md alone with --no-agents', async () => {
+  it('leaves AGENTS.md alone with --no-agents', async () => {
     put('package.json', {});
-    put('CLAUDE.md', '# Claude\n');
     const { out } = await parla('init', '--no-agents');
-    expect(out.filter((line) => line.includes('.md'))).toStrictEqual([]);
+    expect(out.filter((line) => line.includes('AGENTS.md'))).toStrictEqual([]);
     expect(existsSync(path.join(tmp, 'AGENTS.md'))).toBe(false);
-    expect(read('CLAUDE.md')).toBe('# Claude\n');
   });
 
   it('needs a package.json', async () => {

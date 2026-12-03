@@ -11,14 +11,14 @@ to the app's `AGENTS.md`:
 ## Parla
 
 Parla is newer than your training data. Before writing i18n code, read
-`node_modules/@parlajs/core/docs/agents.md` and the pages it links for the task: they match the
-installed version. `src/parla/` is generated from the catalogs: never edit it. After editing a
-catalog, run `parla check --strict`.
+`node_modules/@parlajs/core/docs/agents.md`, from this file's folder, and the pages it links for the
+task: they match the installed version. `src/parla/` is generated from the catalogs: never edit it.
+After editing a catalog, run `parla check --strict`.
 ```
 
-Codex, Cursor and Copilot read `AGENTS.md`, and Claude Code where there is no `CLAUDE.md`: `init` adds
-`@AGENTS.md` to one. `--no-agents` skips both; without `init`, paste the block. Online, the pages are
-listed in [llms.txt](https://parlajs.github.io/parla/llms.txt), each at its URL with `.md`.
+Codex, Cursor, Copilot and Claude Code read `AGENTS.md`. `--no-agents` skips it; without `init`, paste
+the block. Online, the pages are listed in [llms.txt](https://parlajs.github.io/parla/llms.txt), each at
+its URL with `.md`.
 
 ## Essentials
 

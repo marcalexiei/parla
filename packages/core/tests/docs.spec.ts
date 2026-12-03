@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { pageSlugs, parsePage, toMarkdown } from '../../../site/src/markdown.ts';
 
@@ -21,16 +21,27 @@ const prose = (text: string): Array<string> => {
 };
 
 describe('the docs @parlajs/core ships', () => {
-  const result = spawnSync(process.execPath, [path.join(repo, 'scripts/agent-docs.ts'), out], {
-    encoding: 'utf8',
+  let failure: string;
+  let files: Array<string>;
+
+  beforeAll(() => {
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [path.join(repo, 'scripts/agent-docs.ts'), out],
+      { encoding: 'utf8' },
+    );
+    // The script's error, not a missing folder's
+    failure = status === 0 ? '' : stderr;
+    // Slashes on Windows too, as the slugs have
+    files = failure
+      ? []
+      : readdirSync(out, { recursive: true, encoding: 'utf8' })
+          .filter((file) => file.endsWith('.md'))
+          .map((file) => file.replaceAll(path.sep, '/'));
   });
-  // Slashes on Windows too, as the slugs have
-  const files = readdirSync(out, { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.md'))
-    .map((file) => file.replaceAll(path.sep, '/'));
 
   it('are every page of the sidebar', () => {
-    expect(result.status).toBe(0);
+    expect(failure).toBe('');
     expect(files.toSorted()).toStrictEqual(
       pageSlugs()
         .map((slug) => `${slug}.md`)
@@ -58,8 +69,8 @@ describe(toMarkdown, () => {
     const page = parsePage(
       'core/demo',
       `---
-title: 'A demo'
-description: One page
+title: 'A demo''s page'
+description: "One \\"quoted\\" page"
 ---
 
 import { Demo } from './Demo.tsx';
@@ -69,6 +80,8 @@ See [loading](/core/loading#without-suspense) and [home](/).
 <PackageManagers add="@parlajs/react" dev="@parlajs/compiler" run="parla init" />
 
 <Demo client:visible />
+
+<Badge text="Unknown" />
 
 <Tabs syncKey="icu-mf2">
 <TabItem label="ICU">
@@ -81,9 +94,9 @@ See [loading](/core/loading#without-suspense) and [home](/).
 </Tabs>
 `,
     );
-    expect(toMarkdown(page, (slug, hash) => `<${slug}>${hash}`)).toBe(`# A demo
+    expect(toMarkdown(page, (slug, hash) => `<${slug}>${hash}`)).toBe(`# A demo's page
 
-One page
+One "quoted" page
 
 See [loading](<core/loading>#without-suspense) and [home](https://parlajs.github.io/parla/).
 
@@ -94,6 +107,8 @@ npx parla init
 \`\`\`
 
 (A live demo, on the site.)
+
+<Badge text="Unknown" />
 
 ICU:
 

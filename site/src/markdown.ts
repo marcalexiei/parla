@@ -31,10 +31,18 @@ export function pageSlugs(): Array<string> {
   return walk(sidebar);
 }
 
-/** A frontmatter value, without the single quotes the pages use. */
+/** A YAML scalar without its quotes. */
+function unquote(value: string): string {
+  if (/^'.*'$/.test(value)) {
+    return value.slice(1, -1).replaceAll("''", "'");
+  }
+  return /^".*"$/.test(value) ? (JSON.parse(value) as string) : value;
+}
+
+/** A one-line frontmatter value, plain or quoted. */
 function scalar(text: string, key: string): string | undefined {
-  const { value } = new RegExp(`^${key}:\\s*'?(?<value>.*?)'?$`, 'm').exec(text)?.groups ?? {};
-  return value;
+  const { value } = new RegExp(`^${key}:\\s*(?<value>.*)$`, 'm').exec(text)?.groups ?? {};
+  return value && unquote(value);
 }
 
 /** Reads a page from its `.mdx` file's text. */
@@ -82,7 +90,8 @@ function prose(line: string, href: Href): Array<string> {
     const { label = '' } = attributes(line);
     return [`${label}:`];
   }
-  if (/^<[A-Z]\w*\b.*\/>$/.test(line)) {
+  // By name: an unknown component stays, and the docs spec fails on it.
+  if (/^<\w*Demo\b.*\/>$/.test(line)) {
     return ['(A live demo, on the site.)'];
   }
   const slugs = pageSlugs();

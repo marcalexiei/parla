@@ -16,7 +16,7 @@ interface InitOptions {
   readonly locales?: string | undefined;
   /** The folder of the catalogs, relative to the config. */
   readonly catalogs?: string | undefined;
-  /** `false` leaves `AGENTS.md` and `CLAUDE.md` alone. */
+  /** `false` leaves `AGENTS.md` alone. */
   readonly agents?: boolean | undefined;
 }
 
@@ -100,7 +100,7 @@ function write(cwd: string, choices: Choices): Array<string> {
       lines.push(`  created  ${file}`);
     }
   }
-  return [...lines, ignore(cwd), ...(choices.agents ? writeAgentRules(cwd) : [])].filter(Boolean);
+  return [...lines, ignore(cwd), choices.agents ? writeAgentRules(cwd) : ''].filter(Boolean);
 }
 
 /** What is left to the user: installing, the Vite plugin, the first call. */
