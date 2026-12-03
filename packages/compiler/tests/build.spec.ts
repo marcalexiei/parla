@@ -1188,7 +1188,7 @@ describe('diagnostics', () => {
     );
   });
 
-  it('names the package of a format the config does not list', async () => {
+  it('names the formats the config lists, for one it does not', async () => {
     const unlisted = path.join(tmp, 'build-test', 'unlisted');
     rmSync(unlisted, { recursive: true, force: true });
     put(
@@ -1199,7 +1199,7 @@ describe('diagnostics', () => {
     put(unlisted, 'en.json', { hi: 'Hi' });
     const { diagnostics } = await build({ cwd: unlisted, write: false });
     expect(diagnostics.map((d) => d.message)).toStrictEqual([
-      'format "mf2" is not in formats: add `formats: { mf2 }`, imported from @parlajs/format-mf2',
+      'format "mf2" is not in formats (icu)',
     ]);
   });
 });

@@ -22,13 +22,6 @@ interface Read {
   readonly reported: Set<string>;
 }
 
-const PACKAGES: Record<string, string> = { icu: '@parlajs/format-icu', mf2: '@parlajs/format-mf2' };
-
-function hint(format: string): string {
-  const pkg = PACKAGES[format];
-  return pkg ? `: add \`formats: { ${format} }\`, imported from ${pkg}` : '';
-}
-
 function readCatalogs(
   ns: ResolvedNamespace,
   {
@@ -93,7 +86,7 @@ export function buildNamespace(
       level: 'error',
       code: 'unknown-format',
       namespace: ns.name,
-      message: `format "${ns.format}" is not in formats${hint(ns.format)}`,
+      message: `format "${ns.format}" is not in formats (${Object.keys(config.formats).join(', ') || 'empty'})`,
     });
     return;
   }
