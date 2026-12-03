@@ -6,6 +6,8 @@
 
 .home-logo {
   height: 4.5rem;
+  /* The dark one follows the hidden light one: no sibling margin */
+  margin-top: 0;
 }
 
 .home .level-h2 {
