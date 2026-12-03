@@ -1,6 +1,6 @@
-import type { KnipConfig } from 'knip';
+import { defineConfig } from 'knip/config';
 
-export default {
+export default defineConfig({
   // knip has no CSS compiler (https://github.com/webpro-nl/knip/issues/945);
   // Starlight's `customCss` imports fonts this way
   compilers: {
@@ -25,4 +25,4 @@ export default {
       ignoreDependencies: ['@types/moo'],
     },
   },
-} satisfies KnipConfig;
+});
