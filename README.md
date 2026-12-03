@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="./.github/assets/logo.svg" alt="Parla" width="320">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/logo-dark.svg">
+    <img src="./.github/assets/logo.svg" alt="Parla" width="320">
+  </picture>
 </p>
 
 <p align="center">Type-safe i18n: one API, per-locale lazy loading, ICU and MessageFormat 2.</p>
