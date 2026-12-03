@@ -20,7 +20,7 @@ export default defineConfig({
     starlight({
       title: 'Parla',
       description: 'Type-safe i18n: one API, per-locale lazy loading, ICU and MessageFormat 2.',
-      logo: { src: './public/logo.svg', replacesTitle: true },
+      logo: { light: './public/logo.svg', dark: './public/logo-dark.svg', replacesTitle: true },
       favicon: '/icon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: repo }],
       editLink: { baseUrl: `${repo}/edit/main/site/src/content/docs/` },

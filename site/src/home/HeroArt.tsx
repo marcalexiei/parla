@@ -39,13 +39,13 @@ function Speaks(): ReactNode {
     <svg
       className="home-speaks"
       style={{ '--cycle': `${cycle}s` } as CSSProperties}
-      viewBox="0 0 340 120"
+      viewBox="0 0 340 124"
       role="img"
       aria-label="Parla: it speaks many languages">
       <style>{sayKeyframes}</style>
       <path
         fill="#2563EB"
-        d="M34 7H306A28 28 0 0 1 334 35V75A28 28 0 0 1 306 103H30L12 117A4 4 0 0 1 6 114V35A28 28 0 0 1 34 7Z"
+        d="M38 7H302A32 32 0 0 1 334 39V71A32 32 0 0 1 302 103H38L12.5 122.2A4 4 0 0 1 6 119V39A32 32 0 0 1 38 7Z"
       />
       <g
         transform="translate(0 4)"
