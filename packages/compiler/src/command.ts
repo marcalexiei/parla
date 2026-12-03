@@ -18,7 +18,7 @@ Commands
   init     Write parla.config.ts, a catalog per locale and the .gitignore line
 
 Options
-  -c, --config <file>   Config file (default: parla.config.ts)
+  -c, --config <file>   Config file (default: parla.config.ts, then .mts)
   -w, --watch           Rebuild on change (build)
       --strict          Treat warnings as errors
       --json            Print diagnostics as JSON (check)

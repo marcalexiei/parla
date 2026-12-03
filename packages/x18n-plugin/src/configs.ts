@@ -18,7 +18,7 @@ export function configFinder(
     loaded ??= (async (): Promise<Array<ResolvedConfig>> => {
       const files =
         configs ??
-        (await host.glob(['**/parla.config.ts'], {
+        (await host.glob(['**/parla.config.{ts,mts}'], {
           ignore: ['**/node_modules/**'],
           gitignore: true,
         }));

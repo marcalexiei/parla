@@ -51,7 +51,11 @@ describe('parla init', () => {
   });
 
   it('writes the config, a catalog per locale and the ignore line, then says what is left', async () => {
-    put('package.json', { dependencies: { react: '19' }, devDependencies: { vite: '8' } });
+    put('package.json', {
+      type: 'module',
+      dependencies: { react: '19' },
+      devDependencies: { vite: '8' },
+    });
     put('pnpm-lock.yaml', '');
     const { code, out, err } = await parla('init', '--locales', 'en,it');
     expect(err).toStrictEqual([]);
@@ -92,9 +96,11 @@ export default defineConfig({
 
   it.each(['mf2', 'icu'])('sets up a project that builds clean in %s', async (format) => {
     put('package.json', { dependencies: { '@parlajs/react': '0', react: '19' } });
-    const { code } = await parla('init', '--format', format, '--locales', 'en,de');
+    const { code, out } = await parla('init', '--format', format, '--locales', 'en,de');
     expect(code).toBe(0);
-    put('parla.config.ts', bySource(read('parla.config.ts')));
+    // No `"type": "module"`: Node would read a `.ts` config as CommonJS.
+    expect(out).toContain('  created  parla.config.mts');
+    put('parla.config.mts', bySource(read('parla.config.mts')));
     const { diagnostics, config } = await build({ cwd: tmp, write: true });
     expect(diagnostics).toStrictEqual([]);
     expect(config.runtime).toBe('@parlajs/react');
@@ -138,24 +144,27 @@ export default defineConfig({
     expect(read('locales/en/common.json')).toBe('{ "mine": "Mine" }');
     expect(read('.gitignore')).toBe('node_modules\nsrc/parla/\n');
 
-    rmSync(path.join(tmp, 'parla.config.ts'));
+    rmSync(path.join(tmp, 'parla.config.mts'));
     put('.gitignore', '**/src/parla/\n');
     const second = await parla('init');
     expect(second.out.some((line) => line.includes('.gitignore'))).toBe(false);
     expect(read('.gitignore')).toBe('**/src/parla/\n');
   });
 
-  it('refuses an existing config, writing nothing', async () => {
-    put('package.json', {});
-    put('parla.config.ts', 'export default {};\n');
-    const { code, out, err } = await parla('init');
-    expect(code).toBe(1);
-    expect(out).toStrictEqual([]);
-    expect(err).toStrictEqual(['parla: parla.config.ts exists: edit it instead']);
-    expect(read('parla.config.ts')).toBe('export default {};\n');
-    expect(existsSync(path.join(tmp, 'locales'))).toBe(false);
-    expect(existsSync(path.join(tmp, '.gitignore'))).toBe(false);
-  });
+  it.each(['parla.config.ts', 'parla.config.mts'])(
+    'refuses an existing %s, writing nothing',
+    async (config) => {
+      put('package.json', {});
+      put(config, 'export default {};\n');
+      const { code, out, err } = await parla('init');
+      expect(code).toBe(1);
+      expect(out).toStrictEqual([]);
+      expect(err).toStrictEqual([`parla: ${config} exists: edit it instead`]);
+      expect(read(config)).toBe('export default {};\n');
+      expect(existsSync(path.join(tmp, 'locales'))).toBe(false);
+      expect(existsSync(path.join(tmp, '.gitignore'))).toBe(false);
+    },
+  );
 
   it.each([
     [['init', '--format', 'po'], '--format is mf2 or icu, not "po"'],
@@ -163,6 +172,10 @@ export default defineConfig({
     [['init', '--locales', 'en,en'], 'listed twice'],
     [['init', '--catalogs', '/etc'], '--catalogs takes a relative folder'],
     [['init', '--catalogs', "it's"], '--catalogs takes a relative folder'],
+    [['init', '--format', 'toString'], '--format is mf2 or icu, not "toString"'],
+    [['init', '--catalogs', '../outside'], '--catalogs takes a relative folder'],
+    [['init', '--catalogs', 'src/parla/locales'], '--catalogs cannot be in src/parla'],
+    [['init', '--catalogs', './src/parla'], '--catalogs cannot be in src/parla'],
     [['init', '--watch'], '--watch works only with build'],
     [['init', '--strict'], '--strict does not work with init'],
     [['build', '--locales', 'en'], '--locales works only with init'],
@@ -172,6 +185,7 @@ export default defineConfig({
     expect(code).toBe(1);
     expect(err.join('\n')).toContain(message);
     expect(existsSync(path.join(tmp, 'parla.config.ts'))).toBe(false);
+    expect(existsSync(path.join(tmp, 'parla.config.mts'))).toBe(false);
   });
 
   it('needs a package.json', async () => {

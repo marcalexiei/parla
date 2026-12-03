@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { checkLocales } from '../config/checks.ts';
 import { ConfigError } from '../config/config.ts';
+import { CONFIG_FILES } from '../config/load.ts';
 
 import { detectProject } from './detect.ts';
 import type { Project } from './detect.ts';
@@ -21,29 +22,37 @@ const FORMATS: Record<string, { readonly package: string; readonly hello: string
   icu: { package: '@parlajs/format-icu', hello: 'Hello, {name}!' },
 };
 
-const CONFIG = 'parla.config.ts';
 const OUT_DIR = 'src/parla';
 const IGNORED = /^(?:\*\*\/|\/)?src\/parla\/?$/;
 
 interface Choices {
+  /** The config's file name. */
+  readonly config: string;
   readonly format: string;
   readonly locales: ReadonlyArray<string>;
   readonly catalogs: string;
 }
 
 /** The options, checked before anything is written. */
-function choose({ format = 'mf2', locales = 'en', catalogs = 'locales' }: InitOptions): Choices {
-  if (!(format in FORMATS)) {
+function choose(
+  { format = 'mf2', locales = 'en', catalogs = 'locales' }: InitOptions,
+  config: string,
+): Choices {
+  if (!Object.hasOwn(FORMATS, format)) {
     throw new ConfigError(`--format is mf2 or icu, not "${format}"`);
   }
   const list = locales.split(',').map((l) => l.trim());
   checkLocales({ locales: list, sourceLocale: list[0] ?? '', fallbacks: {} });
   const dir = catalogs.replace(/\/+$/, '');
   // The path lands in a string literal of the config.
-  if (!/^[\w.-][\w./-]*$/.test(dir)) {
+  if (!/^[\w.-][\w./-]*$/.test(dir) || dir.split('/').includes('..')) {
     throw new ConfigError(`--catalogs takes a relative folder of letters, digits, ".", "_" or "-"`);
   }
-  return { format, locales: list, catalogs: dir };
+  const inside = path.posix.relative(OUT_DIR, path.posix.normalize(dir));
+  if (inside !== '..' && !inside.startsWith('../')) {
+    throw new ConfigError(`--catalogs cannot be in ${OUT_DIR}, which holds generated files only`);
+  }
+  return { config, format, locales: list, catalogs: dir };
 }
 
 const configModule = ({ format, locales, catalogs }: Choices): string =>
@@ -73,8 +82,8 @@ function ignore(cwd: string): string {
 
 /** Writes the config, a catalog per locale and the ignore line; never one that exists. */
 function write(cwd: string, choices: Choices): Array<string> {
-  writeFileSync(path.join(cwd, CONFIG), configModule(choices));
-  const lines = [`  created  ${CONFIG}`];
+  writeFileSync(path.join(cwd, choices.config), configModule(choices));
+  const lines = [`  created  ${choices.config}`];
   const hello = `${JSON.stringify({ hello: FORMATS[choices.format]?.hello }, null, 2)}\n`;
   for (const locale of choices.locales) {
     const file = `${choices.catalogs}/${locale}/common.json`;
@@ -133,9 +142,11 @@ export function init(cwd: string, options: InitOptions): Array<string> {
   if (!project) {
     throw new ConfigError(`No package.json in ${cwd}: run parla init in the app's folder`);
   }
-  const choices = choose(options);
-  if (existsSync(path.join(cwd, CONFIG))) {
-    throw new ConfigError(`${CONFIG} exists: edit it instead`);
+  // Node reads a `.ts` as CommonJS unless the package says `"type": "module"`.
+  const choices = choose(options, CONFIG_FILES[project.esm ? 0 : 1]);
+  const existing = CONFIG_FILES.find((name) => existsSync(path.join(cwd, name)));
+  if (existing) {
+    throw new ConfigError(`${existing} exists: edit it instead`);
   }
   const { framework, vite, manager } = project;
   const header = [framework.name, vite ? 'Vite' : 'no Vite', manager, choices.format];
