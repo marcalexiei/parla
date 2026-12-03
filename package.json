@@ -22,12 +22,13 @@
     "site:build": "pnpm run build:packages && pnpm --filter @parlajs/site run build",
     "validate": "node scripts/validate.ts",
     "pack:all": "pnpm run build:packages && rm -rf .packs && pnpm -r --filter \"./packages/*\" exec pnpm pack --pack-destination ../../.packs",
-    "release": "pnpm run build:packages && changeset publish"
+    "release": "pnpm run build:packages && changeset publish",
+    "release:tag": "node scripts/check-published.ts && changeset git-tag"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
     "@changesets/changelog-github": "1.0.1",
-    "@changesets/cli": "3.0.3",
+    "@changesets/cli": "3.1.0",
     "@marcalexiei/oxfmt-config": "2.0.1",
     "@marcalexiei/oxlint-config": "1.9.0",
     "@types/node": "26.6.6",
