@@ -1,5 +1,10 @@
 # @parlajs/compiler
 
+[![npm version][npmVersionBadge]][npmVersionURL]
+
+[npmVersionBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/compiler
+[npmVersionURL]: https://npmx.dev/package/@parlajs/compiler
+
 [Parla](https://github.com/parlajs/parla)'s CLI and Vite plugin: builds catalogs into typed
 namespaces, one chunk per locale × namespace.
 

@@ -10,6 +10,14 @@
   <a href="https://github.com/parlajs/parla-benchmark">Benchmarks</a>
 </p>
 
+<div align="center">
+
+[![CI][CIBadge]][CIURL]
+[![npm version][npmCoreBadge]][npmCoreURL]
+[![license][licenseBadge]][licenseURL]
+
+</div>
+
 _Parla_ (/ˈparla/, "PAR-lah") is Italian for "speaks", from the verb _parlare_, "to speak".
 
 > **Status:** experimental (`0.x`).
@@ -40,32 +48,32 @@ pnpm parla init   # config, catalogs, .gitignore; prints what is left
 
 ### Core
 
-| Package                                  |                                         |
-| ---------------------------------------- | --------------------------------------- |
-| [`@parlajs/core`](packages/core)         | Runtime: locale state, loading, `Intl`  |
-| [`@parlajs/compiler`](packages/compiler) | CLI and Vite plugin: catalogs → modules |
+| Package                                  | Version                                    |                                         |
+| ---------------------------------------- | ------------------------------------------ | --------------------------------------- |
+| [`@parlajs/core`](packages/core)         | [![npm][npmCoreBadge]][npmCoreURL]         | Runtime: locale state, loading, `Intl`  |
+| [`@parlajs/compiler`](packages/compiler) | [![npm][npmCompilerBadge]][npmCompilerURL] | CLI and Vite plugin: catalogs → modules |
 
 ### Format adapters
 
-| Package                                      |                                   |
-| -------------------------------------------- | --------------------------------- |
-| [`@parlajs/format-icu`](packages/format-icu) | ICU, for the compiler's `formats` |
-| [`@parlajs/format-mf2`](packages/format-mf2) | MessageFormat 2, likewise         |
+| Package                                      | Version                                      |                                   |
+| -------------------------------------------- | -------------------------------------------- | --------------------------------- |
+| [`@parlajs/format-icu`](packages/format-icu) | [![npm][npmFormatIcuBadge]][npmFormatIcuURL] | ICU, for the compiler's `formats` |
+| [`@parlajs/format-mf2`](packages/format-mf2) | [![npm][npmFormatMf2Badge]][npmFormatMf2URL] | MessageFormat 2, likewise         |
 
 ### Framework adapters
 
-| Package                              |                                   |
-| ------------------------------------ | --------------------------------- |
-| [`@parlajs/react`](packages/react)   | React 19: `useParla`, `useLocale` |
-| [`@parlajs/solid`](packages/solid)   | Solid 2, likewise                 |
-| [`@parlajs/svelte`](packages/svelte) | Svelte 5, likewise                |
-| [`@parlajs/vue`](packages/vue)       | Vue 3, likewise                   |
+| Package                              | Version                                |                                   |
+| ------------------------------------ | -------------------------------------- | --------------------------------- |
+| [`@parlajs/react`](packages/react)   | [![npm][npmReactBadge]][npmReactURL]   | React 19: `useParla`, `useLocale` |
+| [`@parlajs/solid`](packages/solid)   | [![npm][npmSolidBadge]][npmSolidURL]   | Solid 2, likewise                 |
+| [`@parlajs/svelte`](packages/svelte) | [![npm][npmSvelteBadge]][npmSvelteURL] | Svelte 5, likewise                |
+| [`@parlajs/vue`](packages/vue)       | [![npm][npmVueBadge]][npmVueURL]       | Vue 3, likewise                   |
 
 ### Tooling
 
-| Package                                        |                                 |
-| ---------------------------------------------- | ------------------------------- |
-| [`@parlajs/x18n-plugin`](packages/x18n-plugin) | [x18n](https://x18n.dev) plugin |
+| Package                                        | Version                                        |                                 |
+| ---------------------------------------------- | ---------------------------------------------- | ------------------------------- |
+| [`@parlajs/x18n-plugin`](packages/x18n-plugin) | [![npm][npmX18nPluginBadge]][npmX18nPluginURL] | [x18n](https://x18n.dev) plugin |
 
 ## Development
 
@@ -78,3 +86,26 @@ Parla is built with the help of AI coding tools.
 ## License
 
 [MIT](./LICENSE)
+
+[CIBadge]: https://img.shields.io/github/actions/workflow/status/parlajs/parla/ci.yml?branch=main&event=push&label=CI&labelColor=0a0a0a
+[CIURL]: https://github.com/parlajs/parla/actions/workflows/ci.yml
+[licenseBadge]: https://npmx.dev/api/registry/badge/license/@parlajs/core
+[licenseURL]: ./LICENSE
+[npmCoreBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/core
+[npmCoreURL]: https://npmx.dev/package/@parlajs/core
+[npmCompilerBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/compiler
+[npmCompilerURL]: https://npmx.dev/package/@parlajs/compiler
+[npmFormatIcuBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/format-icu
+[npmFormatIcuURL]: https://npmx.dev/package/@parlajs/format-icu
+[npmFormatMf2Badge]: https://npmx.dev/api/registry/badge/version/@parlajs/format-mf2
+[npmFormatMf2URL]: https://npmx.dev/package/@parlajs/format-mf2
+[npmReactBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/react
+[npmReactURL]: https://npmx.dev/package/@parlajs/react
+[npmSolidBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/solid
+[npmSolidURL]: https://npmx.dev/package/@parlajs/solid
+[npmSvelteBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/svelte
+[npmSvelteURL]: https://npmx.dev/package/@parlajs/svelte
+[npmVueBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/vue
+[npmVueURL]: https://npmx.dev/package/@parlajs/vue
+[npmX18nPluginBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/x18n-plugin
+[npmX18nPluginURL]: https://npmx.dev/package/@parlajs/x18n-plugin

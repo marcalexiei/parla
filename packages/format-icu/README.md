@@ -1,5 +1,10 @@
 # @parlajs/format-icu
 
+[![npm version][npmVersionBadge]][npmVersionURL]
+
+[npmVersionBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/format-icu
+[npmVersionURL]: https://npmx.dev/package/@parlajs/format-icu
+
 ICU MessageFormat → MF2 data model, for [Parla](https://github.com/parlajs/parla)'s
 compiler:
 

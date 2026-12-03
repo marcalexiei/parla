@@ -1,5 +1,10 @@
 # @parlajs/svelte
 
+[![npm version][npmVersionBadge]][npmVersionURL]
+
+[npmVersionBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/svelte
+[npmVersionURL]: https://npmx.dev/package/@parlajs/svelte
+
 Svelte bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 [`@parlajs/core`](../core), with rich text as data that `<Rich>` renders. Requires Svelte 5.36.
 
