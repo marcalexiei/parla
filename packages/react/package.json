@@ -1,6 +1,6 @@
 {
   "name": "@parlajs/react",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "React adapter for Parla.",
   "keywords": [
     "i18n",
