@@ -28,6 +28,7 @@
   },
   "files": [
     "build",
+    "docs",
     "src",
     "README.md"
   ],
@@ -42,7 +43,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/agent-docs.ts",
     "prepack": "pnpm run build",
     "lint:publish": "attw --pack . --profile esm-only && publint --strict",
     "test": "vitest",

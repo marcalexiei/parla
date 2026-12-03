@@ -5,6 +5,7 @@ import { checkLocales } from '../config/checks.ts';
 import { ConfigError } from '../config/config.ts';
 import { CONFIG_FILES } from '../config/load.ts';
 
+import { writeAgentRules } from './agents.ts';
 import { detectProject } from './detect.ts';
 import type { Project } from './detect.ts';
 
@@ -15,6 +16,8 @@ interface InitOptions {
   readonly locales?: string | undefined;
   /** The folder of the catalogs, relative to the config. */
   readonly catalogs?: string | undefined;
+  /** `false` leaves `AGENTS.md` alone. */
+  readonly agents?: boolean | undefined;
 }
 
 const FORMATS: Record<string, { readonly package: string; readonly hello: string }> = {
@@ -31,11 +34,12 @@ interface Choices {
   readonly format: string;
   readonly locales: ReadonlyArray<string>;
   readonly catalogs: string;
+  readonly agents: boolean;
 }
 
 /** The options, checked before anything is written. */
 function choose(
-  { format = 'mf2', locales = 'en', catalogs = 'locales' }: InitOptions,
+  { format = 'mf2', locales = 'en', catalogs = 'locales', agents = true }: InitOptions,
   config: string,
 ): Choices {
   if (!Object.hasOwn(FORMATS, format)) {
@@ -52,7 +56,7 @@ function choose(
   if (inside !== '..' && !inside.startsWith('../')) {
     throw new ConfigError(`--catalogs cannot be in ${OUT_DIR}, which holds generated files only`);
   }
-  return { config, format, locales: list, catalogs: dir };
+  return { config, format, locales: list, catalogs: dir, agents };
 }
 
 const configModule = ({ format, locales, catalogs }: Choices): string =>
@@ -80,7 +84,7 @@ function ignore(cwd: string): string {
   return `  ${text === undefined ? 'created' : 'updated'}  .gitignore: ${OUT_DIR}/`;
 }
 
-/** Writes the config, a catalog per locale and the ignore line; never one that exists. */
+/** Writes the config, a catalog per locale, the ignore line and the agent rules; never a catalog that exists. */
 function write(cwd: string, choices: Choices): Array<string> {
   writeFileSync(path.join(cwd, choices.config), configModule(choices));
   const lines = [`  created  ${choices.config}`];
@@ -96,7 +100,7 @@ function write(cwd: string, choices: Choices): Array<string> {
       lines.push(`  created  ${file}`);
     }
   }
-  return [...lines, ignore(cwd)].filter(Boolean);
+  return [...lines, ignore(cwd), choices.agents ? writeAgentRules(cwd) : ''].filter(Boolean);
 }
 
 /** What is left to the user: installing, the Vite plugin, the first call. */

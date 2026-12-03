@@ -11,8 +11,8 @@ In the app's folder:
 
 <PackageManagers dev="@parlajs/compiler" run="parla init --locales en,it" />
 
-It writes `parla.config.ts`, a `locales/{locale}/common.json` per locale and the `src/parla/` line of
-`.gitignore`, never over a file that exists. Then it prints the packages to install, for the framework in
+It writes `parla.config.ts`, a `locales/{locale}/common.json` per locale, the `src/parla/` line of
+`.gitignore` and the [rules for AI agents](/agents), never over a file that exists. Then it prints the packages to install, for the framework in
 `package.json`, and the Vite plugin to add. `--format icu` picks ICU over MF2; `--catalogs` another folder.
 
 The same steps by hand follow.
