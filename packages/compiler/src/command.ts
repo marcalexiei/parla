@@ -7,6 +7,7 @@ import { ConfigError } from './config/config.ts';
 import type { ResolvedConfig } from './config/config.ts';
 import { formatDiagnostics, unreported } from './diagnostics.ts';
 import type { Diagnostic } from './diagnostics.ts';
+import { init } from './init/init.ts';
 import { rebuildOnChange } from './watch.ts';
 
 const HELP = `Usage: parla <command> [options]
@@ -14,12 +15,16 @@ const HELP = `Usage: parla <command> [options]
 Commands
   build    Compile catalogs into per-locale chunks and typed namespace objects
   check    Validate catalogs without writing anything
+  init     Write parla.config.ts, a catalog per locale and the .gitignore line
 
 Options
   -c, --config <file>   Config file (default: parla.config.ts)
   -w, --watch           Rebuild on change (build)
       --strict          Treat warnings as errors
       --json            Print diagnostics as JSON (check)
+      --format <name>   mf2 or icu (init; default mf2)
+      --locales <list>  Comma-separated, source first (init; default en)
+      --catalogs <dir>  Catalog folder (init; default locales)
   -h, --help`;
 
 export interface CommandIO {
@@ -48,6 +53,9 @@ const ARGS = {
     watch: { type: 'boolean', short: 'w' },
     strict: { type: 'boolean' },
     json: { type: 'boolean' },
+    format: { type: 'string' },
+    locales: { type: 'string' },
+    catalogs: { type: 'string' },
     help: { type: 'boolean', short: 'h' },
   },
 } as const satisfies ParseArgsConfig;
@@ -63,18 +71,38 @@ function parse(args: ReadonlyArray<string>): Parsed | string {
   }
 }
 
+const INIT_ONLY = ['format', 'locales', 'catalogs'] as const;
+const NOT_INIT = ['config', 'strict', 'json'] as const;
+
 /** Why a known command cannot run as given, or nothing. */
 function misuse(
   command: string,
-  { extra, watch }: { extra?: string | undefined; watch?: boolean | undefined },
+  { extra, values }: { extra: string | undefined; values: Parsed['values'] },
 ): string {
   if (extra !== undefined) {
     return `unexpected argument "${extra}"`;
   }
-  if (watch && command === 'check') {
+  if (values.watch && command !== 'build') {
     return '--watch works only with build';
   }
-  return '';
+  if (command === 'init') {
+    const option = NOT_INIT.find((name) => values[name] !== undefined);
+    return option ? `--${option} does not work with init` : '';
+  }
+  const option = INIT_ONLY.find((name) => values[name] !== undefined);
+  return option ? `--${option} works only with init` : '';
+}
+
+function runInit({ cwd, log, error }: CommandIO, values: Parsed['values']): CommandRun {
+  try {
+    for (const line of init(cwd, values)) {
+      log(line);
+    }
+    return done(0);
+  } catch (error_) {
+    error(`parla: ${(error_ as Error).message}`);
+    return done(1);
+  }
 }
 
 function reportFailure(
@@ -108,14 +136,17 @@ export async function runCommand(
   }
   const { values, positionals } = parsed;
   const [command, extra] = positionals;
-  if (values.help || !command || !['build', 'check'].includes(command)) {
+  if (values.help || !command || !['build', 'check', 'init'].includes(command)) {
     log(HELP);
     return done(values.help ? 0 : 1);
   }
-  const problem = misuse(command, { extra, watch: values.watch });
+  const problem = misuse(command, { extra, values });
   if (problem) {
     error(`parla: ${problem}`);
     return done(1);
+  }
+  if (command === 'init') {
+    return runInit({ cwd, log, error }, values);
   }
 
   const write = command === 'build';

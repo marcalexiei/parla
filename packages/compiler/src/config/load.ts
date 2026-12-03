@@ -14,7 +14,7 @@ interface PackageJson {
 
 const CONFIG_FILE = 'parla.config.ts';
 
-function readPackageJson(dir: string): PackageJson | undefined {
+export function readPackageJson(dir: string): PackageJson | undefined {
   const file = path.join(dir, 'package.json');
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as PackageJson) : undefined;
 }

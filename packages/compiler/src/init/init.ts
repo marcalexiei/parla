@@ -1,0 +1,147 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { checkLocales } from '../config/checks.ts';
+import { ConfigError } from '../config/config.ts';
+
+import { detectProject } from './detect.ts';
+import type { Project } from './detect.ts';
+
+interface InitOptions {
+  /** `mf2` or `icu`. */
+  readonly format?: string | undefined;
+  /** Comma-separated, the source locale first. */
+  readonly locales?: string | undefined;
+  /** The folder of the catalogs, relative to the config. */
+  readonly catalogs?: string | undefined;
+}
+
+const FORMATS: Record<string, { readonly package: string; readonly hello: string }> = {
+  mf2: { package: '@parlajs/format-mf2', hello: 'Hello, {$name}!' },
+  icu: { package: '@parlajs/format-icu', hello: 'Hello, {name}!' },
+};
+
+const CONFIG = 'parla.config.ts';
+const OUT_DIR = 'src/parla';
+const IGNORED = /^(?:\*\*\/|\/)?src\/parla\/?$/;
+
+interface Choices {
+  readonly format: string;
+  readonly locales: ReadonlyArray<string>;
+  readonly catalogs: string;
+}
+
+/** The options, checked before anything is written. */
+function choose({ format = 'mf2', locales = 'en', catalogs = 'locales' }: InitOptions): Choices {
+  if (!(format in FORMATS)) {
+    throw new ConfigError(`--format is mf2 or icu, not "${format}"`);
+  }
+  const list = locales.split(',').map((l) => l.trim());
+  checkLocales({ locales: list, sourceLocale: list[0] ?? '', fallbacks: {} });
+  const dir = catalogs.replace(/\/+$/, '');
+  // The path lands in a string literal of the config.
+  if (!/^[\w.-][\w./-]*$/.test(dir)) {
+    throw new ConfigError(`--catalogs takes a relative folder of letters, digits, ".", "_" or "-"`);
+  }
+  return { format, locales: list, catalogs: dir };
+}
+
+const configModule = ({ format, locales, catalogs }: Choices): string =>
+  `import { defineConfig } from '@parlajs/compiler';
+import { ${format} } from '${FORMATS[format]?.package}';
+
+export default defineConfig({
+  locales: [${locales.map((l) => `'${l}'`).join(', ')}],
+  sourceLocale: '${locales[0]}',
+  outDir: '${OUT_DIR}',
+  formats: { ${format} },
+  namespaces: { common: { format: '${format}', path: '${catalogs}/{locale}/common.json' } },
+});
+`;
+
+/** Adds `src/parla/` to `.gitignore`, unless it is there. */
+function ignore(cwd: string): string {
+  const file = path.join(cwd, '.gitignore');
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : undefined;
+  if (text?.split(/\r?\n/).some((line) => IGNORED.test(line.trim()))) {
+    return '';
+  }
+  const before = text === undefined || text === '' || text.endsWith('\n') ? '' : '\n';
+  writeFileSync(file, `${text ?? ''}${before}${OUT_DIR}/\n`);
+  return `  ${text === undefined ? 'created' : 'updated'}  .gitignore: ${OUT_DIR}/`;
+}
+
+/** Writes the config, a catalog per locale and the ignore line; never one that exists. */
+function write(cwd: string, choices: Choices): Array<string> {
+  writeFileSync(path.join(cwd, CONFIG), configModule(choices));
+  const lines = [`  created  ${CONFIG}`];
+  const hello = `${JSON.stringify({ hello: FORMATS[choices.format]?.hello }, null, 2)}\n`;
+  for (const locale of choices.locales) {
+    const file = `${choices.catalogs}/${locale}/common.json`;
+    const target = path.join(cwd, file);
+    if (existsSync(target)) {
+      lines.push(`  kept     ${file}`);
+    } else {
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, hello);
+      lines.push(`  created  ${file}`);
+    }
+  }
+  return [...lines, ignore(cwd)].filter(Boolean);
+}
+
+/** What is left to the user: installing, the Vite plugin, the first call. */
+function next(project: Project, { format }: Choices): Array<string> {
+  const { framework, add, dependencies } = project;
+  const missing = (list: Array<string>): string =>
+    list.filter((name) => !dependencies.has(name)).join(' ');
+  const runtime = missing([...new Set([framework.adapter, '@parlajs/core'])]);
+  const dev = missing(['@parlajs/compiler', FORMATS[format]?.package ?? '']);
+  const plugins = framework.plugin ? `parla(), ${framework.plugin}` : 'parla()';
+  return [
+    '',
+    'Next',
+    ...(runtime ? [`  ${add.add} ${runtime}`] : []),
+    ...(dev ? [`  ${add.dev} ${dev}`] : []),
+    '',
+    ...(project.vite
+      ? [
+          '  vite.config.ts',
+          "    import { parla } from '@parlajs/compiler/vite';",
+          `    plugins: [${plugins}]`,
+        ]
+      : [
+          '  parla build            before the bundler',
+          '  parla build --watch    beside its dev server',
+        ]),
+    ...(framework.name === 'Svelte'
+      ? [
+          '  svelte.config.js, for useParla',
+          '    compilerOptions: { experimental: { async: true } }',
+        ]
+      : []),
+    '',
+    "  import { common } from './parla/namespaces/common.js';",
+    `  ${framework.load} → t.common.hello({ name: 'Ada' })`,
+    `  ${framework.docs}`,
+  ];
+}
+
+/** Runs `parla init` in `cwd`: what it wrote and what is left to do. */
+export function init(cwd: string, options: InitOptions): Array<string> {
+  const project = detectProject(cwd);
+  if (!project) {
+    throw new ConfigError(`No package.json in ${cwd}: run parla init in the app's folder`);
+  }
+  const choices = choose(options);
+  if (existsSync(path.join(cwd, CONFIG))) {
+    throw new ConfigError(`${CONFIG} exists: edit it instead`);
+  }
+  const { framework, vite, manager } = project;
+  const header = [framework.name, vite ? 'Vite' : 'no Vite', manager, choices.format];
+  return [
+    `parla init: ${[...header, choices.locales.join(', ')].join(' · ')}`,
+    ...write(cwd, choices),
+    ...next(project, choices),
+  ];
+}
