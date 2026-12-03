@@ -40,7 +40,7 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
     throw new ConfigError(`No ${CONFIG_FILE} in ${cwd}`);
   }
   const load = nextLoad(file);
-  const config = await importConfig(file, load?.version ?? 0);
+  const { config, imports } = await importConfig(file, load);
   const root = path.dirname(file);
   const sourceLocale = config.sourceLocale ?? 'en';
   const locales = config.locales ?? [sourceLocale];
@@ -67,6 +67,6 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
     markup: config.markup ?? [],
     formats: config.formats ?? {},
     namespaces,
-    ...watching(file, { load, catalogs }),
+    ...watching(file, { load, catalogs, imports }),
   };
 }

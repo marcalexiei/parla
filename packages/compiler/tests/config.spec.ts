@@ -1,12 +1,14 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
 import { ConfigError, defineConfig } from '../src/config/config.ts';
 import type { ResolvedConfig } from '../src/config/config.ts';
 import { fallbackChain } from '../src/config/fallbacks.ts';
+import { carrying, importConfig } from '../src/config/import.ts';
 import { loadConfig } from '../src/config/load.ts';
 
 import { typecheck } from './typecheck.ts';
@@ -138,6 +140,79 @@ describe(loadConfig, () => {
     );
     const config = await loadConfig(dir);
     expect(config.locales).toStrictEqual(['en', 'it']);
+  });
+
+  // In a process of its own: here Vite, not Node, resolves what the config imports.
+  it('reloads and watches a module the config imports, and what that one imports', async () => {
+    await configWith({});
+    const put = (file: string, code: string): void => {
+      writeFileSync(path.join(dir, file), code);
+    };
+    put('parla.config.ts', "import { locales } from './shared.ts';\nexport default { locales };\n");
+    put('shared.ts', "export { locales } from './deep.ts';\n");
+    put('deep.ts', "export const locales = ['en'];\n");
+    put(
+      'run.ts',
+      `import { writeFileSync } from 'node:fs';
+import { loadConfig } from ${JSON.stringify(new URL('../src/config/load.ts', import.meta.url).href)};
+const first = await loadConfig(import.meta.dirname);
+writeFileSync(import.meta.dirname + '/deep.ts', "export const locales = ['en', 'it'];\\n");
+const second = await loadConfig(import.meta.dirname);
+console.log(JSON.stringify([first.locales, second.locales, first.watchFiles]));
+`,
+    );
+    const out = execFileSync(process.execPath, [path.join(dir, 'run.ts')], { encoding: 'utf8' });
+    expect(JSON.parse(out)).toStrictEqual([
+      ['en'],
+      ['en', 'it'],
+      ['parla.config.ts', 'shared.ts', 'deep.ts'].map((file) => path.join(dir, file)),
+    ]);
+  });
+
+  it('carries the query only to files in the config’s folder, outside node_modules', () => {
+    const root = path.join(dir, 'app');
+    const imports = new Set<string>();
+    const resolve = carrying(new Map([['?t=1&v=0&c=0', { root, imports }]]));
+    const from = (parent: string, target: string): string =>
+      resolve(target, { parentURL: parent, conditions: [], importAttributes: {} }, (url) => ({
+        url,
+      })).url;
+    const url = (file: string): string => pathToFileURL(path.join(root, file)).href;
+    const config = `${url('parla.config.ts')}?t=1&v=0&c=0`;
+    expect(from(config, url('shared.ts'))).toBe(`${url('shared.ts')}?t=1&v=0&c=0`);
+    expect(from(config, url('node_modules/pkg/index.js'))).toBe(url('node_modules/pkg/index.js'));
+    expect(from(config, url('../other/shared.ts'))).toBe(url('../other/shared.ts'));
+    expect(from(config, 'node:fs')).toBe('node:fs');
+    expect(from(config, `${url('raw.ts')}?raw`)).toBe(`${url('raw.ts')}?raw`);
+    // Another module's import, and another config's.
+    expect(from(url('main.ts'), url('shared.ts'))).toBe(url('shared.ts'));
+    expect(from(`${url('main.ts')}?t=2&v=0&c=1`, url('shared.ts'))).toBe(url('shared.ts'));
+    expect(from(undefined as never, url('shared.ts'))).toBe(url('shared.ts'));
+    expect([...imports]).toStrictEqual([path.join(root, 'shared.ts')]);
+  });
+
+  it('loads the config anew when a module it imported has a newer mtime, even one now gone', async () => {
+    await configWith({ locales: ['en'] });
+    const file = path.join(dir, 'parla.config.ts');
+    const shared = path.join(dir, 'shared.ts');
+    writeFileSync(shared, '');
+    const load = { version: 0, names: new Map<string, string>(), list: (): string => '' };
+    const before = await importConfig(file, { ...load, imports: [] });
+    writeFileSync(file, "export default { locales: ['en', 'it'] };");
+    // The config's own mtime, pinned: only the import's can tell.
+    const { atime, mtime } = statSync(file);
+    utimesSync(file, atime, new Date(mtime.getTime() - 60_000));
+    utimesSync(shared, atime, new Date(mtime.getTime() - 60_000));
+    const pinned = { ...load, imports: [shared, path.join(dir, 'gone.ts')] };
+    const stale = await importConfig(file, pinned);
+    utimesSync(shared, atime, mtime);
+    const fresh = await importConfig(file, pinned);
+    expect([before, stale, fresh].map(({ config }) => config.locales)).toStrictEqual([
+      ['en'],
+      ['en', 'it'],
+      ['en', 'it'],
+    ]);
+    expect(fresh.config).not.toBe(stale.config);
   });
 
   it.each([
