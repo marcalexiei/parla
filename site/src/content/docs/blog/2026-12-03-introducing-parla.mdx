@@ -8,14 +8,15 @@ authors: [marco]
 
 import PackageManagers from '../../../components/PackageManagers.astro';
 
-Most i18n bugs aren't translation bugs: a missing key, a `{count}` nobody passed, a namespace read
-before it loaded. TypeScript could catch each. Today's libraries type keys, some type params too, and
-most leave "is it loaded?" to a `ready` flag.
+I contributed to [i18next](https://www.i18next.com) for a few years, and kept wanting two things in one
+library: messages compiled ahead of time, and namespaces loaded lazily, per locale.
+Both exist: i18next loads namespaces on demand, and [Lingui](https://lingui.dev) and [Paraglide](https://paraglidejs.com)
+compile messages.
+I couldn't find them together, so I wrote Parla from a blank page, where those two could be the starting point instead of an add-on.
 
-Parla is a type-safe, framework-agnostic i18n library for TypeScript, with [React](/adapters/react),
-[Solid](/adapters/solid), [Svelte](/adapters/svelte) and [Vue](/adapters/vue) bindings. A compiler turns
-ICU or MessageFormat 2 catalogs into typed functions and lazy chunks, one per locale and namespace. The
-name, pronounced /ˈparla/ ("PAR-lah"), is Italian for "speaks", from the verb _parlare_, "to speak".
+Parla compiles ICU or MessageFormat 2 catalogs into typed functions and lazy chunks, one per locale and
+namespace, for [React](/adapters/react), [Solid](/adapters/solid), [Svelte](/adapters/svelte) and
+[Vue](/adapters/vue).
 
 ```tsx
 import { checkout } from './parla/namespaces/checkout.js';
@@ -24,35 +25,26 @@ const { t } = useParla([checkout]);
 
 t.checkout.cart.items({ count: 3 }); // count: number, required
 t.checkout.terms({ link: (c) => <a href="/terms">{c}</a> });
+t.common.save(); // type error: common was not loaded
 ```
 
-- **Params come from the message**: a plural's number, a select's keys and their params, a renderer
-  per tag.
-- **`t` is proof of loading**: reading a namespace you didn't load is a type error.
-- **Namespaces are imports**: the bundler ships only what you import.
-- **No flash on switch**: `switchLocale` loads first, then switches.
-- **ICU and MF2**, per namespace.
-- **Missing and unused keys**, reported by [x18n](/tooling/x18n) through a plugin.
+The types follow what runs: params come from the message, and `t` has only the namespaces you loaded.
 
-How it compares with other libraries: [Why Parla](/why).
+The library is inspired by:
 
-No idea here is new. Parla combines:
+- [i18next](https://www.i18next.com) (namespaces loaded on demand, and fallbacks)
+- [FormatJS](https://formatjs.github.io) (ICU messages formatted through `Intl`)
+- [Lingui](https://lingui.dev) (catalogs compiled ahead of time)
+- [Paraglide](https://paraglidejs.com) (messages as tree-shakable functions)
+- [typesafe-i18n](https://github.com/codingcommons/typesafe-i18n) (params typed from the message)
+- [MessageFormat 2](https://messageformat.unicode.org) (the message syntax).
 
-- namespaces and fallbacks, from [i18next](https://www.i18next.com);
-- ICU messages formatted through `Intl`, from [FormatJS](https://formatjs.github.io);
-- catalogs compiled ahead of time, from [Lingui](https://lingui.dev);
-- messages as tree-shakable functions, from [Paraglide](https://paraglidejs.com);
-- params typed from the message, from [typesafe-i18n](https://github.com/codingcommons/typesafe-i18n);
-- [MessageFormat 2](https://messageformat.unicode.org), the Unicode standard for message syntax.
+Parla is experimental: so far I've used it in a production app with 46 namespaces.
+To try it, in an app's folder:
 
-Parla is experimental. To install it with React and ICU messages:
+<PackageManagers dev="@parlajs/compiler" run="parla init --locales en,it" />
 
-<PackageManagers add="@parlajs/react @parlajs/core" dev="@parlajs/compiler @parlajs/format-icu" />
-
-For Solid, Svelte or Vue, swap `react` for its name; for MessageFormat 2, `format-icu` for `format-mf2`.
-
-Start with [Getting started](/getting-started) or the
-[showcase](https://parlajs.github.io/parla-showcase/). Source:
-[GitHub](https://github.com/parlajs/parla).
+More in [Getting started](/getting-started), [Why Parla](/why) and the
+[showcase](https://parlajs.github.io/parla-showcase/). Source: [GitHub](https://github.com/parlajs/parla).
 
 Parla is built with the help of AI coding tools.
