@@ -24,9 +24,10 @@ describe('the docs @parlajs/core ships', () => {
   const result = spawnSync(process.execPath, [path.join(repo, 'scripts/agent-docs.ts'), out], {
     encoding: 'utf8',
   });
-  const files = readdirSync(out, { recursive: true, encoding: 'utf8' }).filter((file) =>
-    file.endsWith('.md'),
-  );
+  // Slashes on Windows too, as the slugs have
+  const files = readdirSync(out, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => file.replaceAll(path.sep, '/'));
 
   it('are every page of the sidebar', () => {
     expect(result.status).toBe(0);
