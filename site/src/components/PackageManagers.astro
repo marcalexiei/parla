@@ -24,8 +24,8 @@ interface Manager {
 
 // As `parla init` prints them, in packages/compiler/src/init/detect.ts
 const MANAGERS: ReadonlyArray<Manager> = [
-  { label: 'npm', icon: 'seti:npm', add: 'npm install', dev: 'npm install -D', run: 'npx' },
   { label: 'pnpm', icon: 'pnpm', add: 'pnpm add', dev: 'pnpm add -D', run: 'pnpm exec' },
+  { label: 'npm', icon: 'seti:npm', add: 'npm install', dev: 'npm install -D', run: 'npx' },
   { label: 'Yarn', icon: 'seti:yarn', add: 'yarn add', dev: 'yarn add -D', run: 'yarn' },
   { label: 'Bun', icon: 'bun', add: 'bun add', dev: 'bun add -d', run: 'bunx' },
 ];
