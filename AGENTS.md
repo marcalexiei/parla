@@ -94,7 +94,9 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
 - **The config is `parla.config.ts`, imported by Node itself** (type stripping, no loader); an
   integer `?t=` mtime busts the module cache for watchers, as does `&v=`, which counts the changes to the
   catalog folders' listings, for a config that lists them from disk: Node never frees a module, so an edited
-  catalog loads no new one.
+  catalog loads no new one. A resolve hook carries the query to what the config imports from its own
+  folder, whose newest mtime `?t=` is.
+- **A config's imports are tested in a process of their own**: under vitest, Vite resolves them, not Node.
 
 ## Commands
 
