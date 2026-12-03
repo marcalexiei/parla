@@ -60,8 +60,36 @@ function CartBadge() {
 }
 ```
 
-Any component can call the hooks or take `t` as a prop, and a namespace loads once per locale: see
-[Components and routes](/adapters/react-components).
+Any component can call the hooks or take `t` as a prop, typed
+[`Translations<typeof ns>`](/core/loading#translationstypeof-ns). A namespace loads once per locale,
+however many components ask for it.
+
+## Preload in route loaders
+
+A child that suspends after its parent starts downloading late: a waterfall. Load a route's namespaces
+before it renders, and the components' `useParla` calls resolve at once:
+
+```tsx
+// React Router, TanStack Router or any loader
+export async function loader() {
+  await parla.load([common, checkout]);
+  return null;
+}
+```
+
+Without a loader, the page's own `useParla` lists its children's namespaces:
+
+```tsx
+function Page() {
+  useParla([common, checkout]); // one parallel load, before the children render
+  return (
+    <>
+      <Header />
+      <Cart />
+    </>
+  );
+}
+```
 
 ## Switching locale
 

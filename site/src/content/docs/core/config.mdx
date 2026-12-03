@@ -21,17 +21,17 @@ export default defineConfig({
 });
 ```
 
-| Option         | Type                                            | Default                                             |
-| -------------- | ----------------------------------------------- | --------------------------------------------------- |
-| `locales`      | `string[]`: tags, `pt-BR` and not `pt_BR`       | `[sourceLocale]`                                    |
-| `sourceLocale` | `string`, one of `locales`                      | `'en'`                                              |
-| `fallbacks`    | `Record<locale, locale[]>`, for keys and `Intl` | `{}`, see [Fallbacks](/core/fallbacks)              |
-| `outDir`       | Relative to the config, with no catalog in it   | `'src/parla'`                                       |
-| `namespaces`   | `Record<name, { format, path }>`                | `{}`                                                |
-| `functions`    | `Record<name, 'string' \| 'number' \| 'date'>`  | `{}`                                                |
-| `markup`       | `string[]`: tags a call may leave out           | `[]`                                                |
-| `formats`      | `Record<name, FormatAdapter>`                   | `{}`                                                |
-| `runtime`      | Module the types import and augment             | The adapter in `package.json`, else `@parlajs/core` |
+| Option         | Type                                            | Default                                                             |
+| -------------- | ----------------------------------------------- | ------------------------------------------------------------------- |
+| `locales`      | `string[]`: tags, `pt-BR` and not `pt_BR`       | `[sourceLocale]`                                                    |
+| `sourceLocale` | `string`, one of `locales`                      | `'en'`                                                              |
+| `fallbacks`    | `Record<locale, locale[]>`, for keys and `Intl` | `{}`, see [Fallbacks](/core/fallbacks)                              |
+| `outDir`       | Relative to the config, with no catalog in it   | `'src/parla'`                                                       |
+| `namespaces`   | `Record<name, { format, path }>`                | `{}`                                                                |
+| `functions`    | `Record<name, 'string' \| 'number' \| 'date'>`  | `{}`, see [Your own functions](/core/formatting#your-own-functions) |
+| `markup`       | `string[]`: tags a call may leave out           | `[]`, see [Rich text](/core/rich-text)                              |
+| `formats`      | `Record<name, FormatAdapter>`                   | `{}`                                                                |
+| `runtime`      | Module the types import and augment             | The adapter in `package.json`, else `@parlajs/core`                 |
 
 ## `namespaces`
 
@@ -64,19 +64,9 @@ export default defineConfig({
 });
 ```
 
-## `functions`
-
-Each value types the param; `createParla({ functions })` implements each. See
-[Your own functions](/core/formatting#your-own-functions).
-
-## `markup`
-
-Tags `createParla({ markup })` renders. See [Rich text](/core/rich-text).
-
 ## `formats`
 
 The syntaxes the catalogs use, keyed by the name a namespace's `format` gives: `{ icu }` from
 `@parlajs/format-icu`, `{ mf2 }` from `@parlajs/format-mf2`, or [your own](/formats/writing-an-adapter).
 Install only the ones you use: a `format` missing from `formats` fails the types and the build. The
-CLI, the Vite plugin and
-[x18n](/tooling/x18n) read them here. See [Writing a format adapter](/formats/writing-an-adapter).
+CLI, the Vite plugin and [x18n](/tooling/x18n) read them here.

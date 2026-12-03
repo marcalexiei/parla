@@ -76,17 +76,6 @@ export default defineConfig({
               slug: 'core/runtimes',
             },
             { label: 'Server', slug: 'core/server' },
-            {
-              label: 'Reference',
-              items: [
-                { label: '@parlajs/core', slug: 'core/api' },
-                {
-                  label: 'CLI and Vite plugin',
-                  slug: 'core/cli',
-                },
-                { label: 'parla.config.ts', slug: 'core/config' },
-              ],
-            },
           ],
         },
         {
@@ -107,7 +96,6 @@ export default defineConfig({
               label: 'React',
               items: [
                 { label: 'Overview', slug: 'adapters/react' },
-                { label: 'Components and routes', slug: 'adapters/react-components' },
                 { label: 'Testing', slug: 'adapters/react-testing' },
               ],
             },
@@ -125,6 +113,14 @@ export default defineConfig({
           items: [
             { label: '@parlajs/x18n-plugin', slug: 'tooling/x18n' },
             { label: 'knip', slug: 'tooling/knip' },
+          ],
+        },
+        {
+          label: 'Reference',
+          items: [
+            { label: '@parlajs/core', slug: 'core/api' },
+            { label: 'CLI and Vite plugin', slug: 'core/cli' },
+            { label: 'parla.config.ts', slug: 'core/config' },
           ],
         },
         {

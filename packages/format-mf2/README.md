@@ -12,6 +12,8 @@ export default defineConfig({ formats: { mf2 }, namespaces: { app: { format: 'mf
 Supports `:number`, `:integer`, `:currency`, `:percent`, `:unit`, `:date`, `:time`, `:datetime`,
 `:string`, `.input`/`.local`, multi-selector `.match` and `{#tag}…{/tag}`.
 
+Docs: [`@parlajs/format-mf2`](https://parlajs.github.io/parla/formats/mf2/).
+
 ## License
 
 [MIT](./LICENSE)

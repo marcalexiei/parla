@@ -20,6 +20,8 @@ Svelte bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 
 Call `setParla(createParla({ catalog }))` in the root component.
 
+Docs: [`@parlajs/svelte`](https://parlajs.github.io/parla/adapters/svelte/).
+
 ## License
 
 [MIT](./LICENSE)

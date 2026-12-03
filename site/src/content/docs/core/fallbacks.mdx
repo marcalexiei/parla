@@ -26,25 +26,15 @@ same chain for numbers, dates and plurals: with `fur: ['it']`, Friulian formats 
 
 A step outside `locales` lends its formats, not its text: one that has catalogs fails the build.
 
-## What the build reports
+## Gaps
 
-| Case                             | Diagnostic                               | Level   |
-| -------------------------------- | ---------------------------------------- | ------- |
-| A message missing in a locale    | `missing-translation`: `using "de"`      | warning |
-| A catalog file missing           | `missing-file`; every message falls back | warning |
-| The source locale's file missing | `missing-file`                           | error   |
-| A key only in a translation      | `unknown-key`: dropped                   | warning |
-| A translation with other params  | `param-mismatch`                         | error   |
-| A param or markup left out       | `missing-param`                          | warning |
-| A plural form the language uses  | `missing-plural`: `few, many` in Polish  | warning |
+A missing message or file warns, as a [diagnostic](/core/cli#diagnostics), except:
 
-A locale that `fallbacks` lists, or whose parent is a locale, leaves gaps by design: no
-`missing-translation` or `missing-file`. For a partial locale, `fallbacks: { it: ['en'] }`.
+- in a locale that `fallbacks` lists, or whose parent is a locale: it has gaps by design. For a
+  partial locale, `fallbacks: { it: ['en'] }`;
+- for select branches: a translation may have fewer than its source, as languages without gender do.
 
 An empty translation, `""`, is a translation: it renders blank and does not fall back.
-
-A translation may have fewer select branches than its source, as languages without gender do.
-
 `parla check --strict` fails on warnings too, for CI once every locale is complete.
 
 A borrowed message keeps its own language's plural rules: English in a Japanese page says "1 item".

@@ -33,23 +33,46 @@ parla init              parla.config.ts, catalogs, .gitignore; prints what is le
 `init` never overwrites: it stops if `parla.config.ts` exists, and keeps a catalog that does. It installs
 nothing; see [Getting started](/getting-started#parla-init).
 
+## What `build` writes
+
+| `outDir/`                     |                                                        |
+| ----------------------------- | ------------------------------------------------------ |
+| `catalog.js`, `.d.ts`         | Locales and source locale; types the app's locales     |
+| `namespaces/{ns}.js`, `.d.ts` | The namespace object to import, and its message types  |
+| `messages/{locale}/{ns}.js`   | One chunk per locale × namespace, loaded by `import()` |
+
+## Without Vite
+
+Any bundler with `import()` works. Run the compiler beside it, and `parla check --strict` in CI:
+
+```json
+{
+  "scripts": {
+    "build": "parla build && tsc && your-bundler build",
+    "dev": "parla build --watch & your-bundler dev"
+  }
+}
+```
+
+## Diagnostics
+
 Each diagnostic has a `level`, a `code`, and `namespace`, `locale`, `key`, `file`. The text output, and
 its counts, have one line per problem, naming its first keys; `--json` lists them all.
 
-| Code                  | Level                                       |
-| --------------------- | ------------------------------------------- |
-| `invalid-config`      | error: only with `--json`, else on stderr   |
-| `invalid-syntax`      | error                                       |
-| `invalid-resource`    | error                                       |
-| `key-conflict`        | error: a key written twice, or also a group |
-| `param-mismatch`      | error                                       |
-| `unknown-format`      | error                                       |
-| `missing-file`        | error in the source locale, else warning    |
-| `missing-translation` | warning                                     |
-| `missing-param`       | warning: a param or markup left out         |
-| `missing-plural`      | warning: a plural form left out             |
-| `unknown-key`         | warning                                     |
-| `namespace-name`      | warning: the name is no identifier          |
+| Code                  | Level                                                         |
+| --------------------- | ------------------------------------------------------------- |
+| `invalid-config`      | error: only with `--json`, else on stderr                     |
+| `invalid-syntax`      | error                                                         |
+| `invalid-resource`    | error                                                         |
+| `key-conflict`        | error: a key written twice, or also a group                   |
+| `param-mismatch`      | error: a translation with other params than the source        |
+| `unknown-format`      | error                                                         |
+| `missing-file`        | error in the source locale, else warning: the file falls back |
+| `missing-translation` | warning: the message [falls back](/core/fallbacks)            |
+| `missing-param`       | warning: a param or markup left out                           |
+| `missing-plural`      | warning: a plural form the language uses, `few` in Polish     |
+| `unknown-key`         | warning: a key only in a translation, dropped                 |
+| `namespace-name`      | warning: the name is no identifier                            |
 
 ## `@parlajs/compiler/vite`
 
