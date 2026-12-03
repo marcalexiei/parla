@@ -33,10 +33,10 @@ export default defineConfig({
 
 ## `namespaces`
 
-| Field    |                                                              |
-| -------- | ------------------------------------------------------------ |
-| `format` | `'icu'`, `'mf2'` or a key of `formats`                       |
-| `path`   | Catalog path relative to the config, with a `{locale}` token |
+| Field    |                                                                  |
+| -------- | ---------------------------------------------------------------- |
+| `format` | `'icu'`, `'mf2'` or a key of `formats`; `defineConfig` checks it |
+| `path`   | Catalog path relative to the config, with a `{locale}` token     |
 
 A name is letters, digits, `_`, `-` or inner dots; prefer an identifier
 ([Names](/core/namespaces#names)). A catalog maps keys to messages or groups, in JSON or whatever the

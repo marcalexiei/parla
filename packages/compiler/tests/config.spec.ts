@@ -9,6 +9,8 @@ import type { ResolvedConfig } from '../src/config/config.ts';
 import { fallbackChain } from '../src/config/fallbacks.ts';
 import { loadConfig } from '../src/config/load.ts';
 
+import { typecheck } from './typecheck.ts';
+
 const dir = fileURLToPath(new URL('../../../.tmp/config-test', import.meta.url));
 
 async function configWith(config: object): Promise<ResolvedConfig> {
@@ -148,6 +150,28 @@ describe(loadConfig, () => {
   it('types a config without changing it', () => {
     const config = { locales: ['en'] };
     expect(defineConfig(config)).toBe(config);
+  });
+
+  it('types a format as icu, mf2 or a key of formats', () => {
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    const src = fileURLToPath(new URL('../src/config/config.ts', import.meta.url));
+    const config = path.relative(dir, src).replaceAll(path.sep, '/');
+    writeFileSync(
+      path.join(dir, 'configs.ts'),
+      `import { defaultFormats, defineConfig } from '${config}';
+const path = 'l/{locale}.json';
+const shout = { name: 'shout', parse: (s: string) => defaultFormats['mf2']!.parse(s) };
+defineConfig({ namespaces: { a: { format: 'icu', path }, b: { format: 'mf2', path } } });
+defineConfig({ formats: { shout }, namespaces: { a: { format: 'shout', path }, b: { format: 'icu', path } } });
+defineConfig({ formats: { icu: { ...defaultFormats['icu']!, parseFile: JSON.parse } }, namespaces: { a: { format: 'icu', path } } });
+// @ts-expect-error a typo
+defineConfig({ namespaces: { a: { format: 'icuu', path } } });
+// @ts-expect-error a format no key of formats names
+defineConfig({ formats: { shout }, namespaces: { a: { format: 'whisper', path } } });
+`,
+    );
+    expect(typecheck(dir, { include: ['configs.ts'] })).toBe('');
   });
 
   it('explains a folder without a config', async () => {

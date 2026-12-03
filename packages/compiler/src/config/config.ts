@@ -14,14 +14,15 @@ export interface FormatAdapter {
 
 export const defaultFormats: Readonly<Record<string, FormatAdapter>> = { icu, mf2 };
 
-export interface NamespaceConfig {
+export interface NamespaceConfig<Format extends string = string> {
   /** Message syntax: `icu`, `mf2` or a key of `formats`. */
-  format: string;
+  format: Format;
   /** Catalog path relative to the config, with a `{locale}` token. */
   path: string;
 }
 
-export interface ParlaConfig {
+/** `Formats` are the keys of `formats`, which a namespace's `format` may name. */
+export interface ParlaConfig<Formats extends string = string> {
   locales?: Array<string>;
   sourceLocale?: string;
   /** Extra fallback chain per locale; the source locale is always last. */
@@ -29,7 +30,8 @@ export interface ParlaConfig {
   /** Where generated files go, relative to the config. Default `src/parla`. */
   outDir?: string;
   /** Namespaces this package owns: other packages import their built objects. */
-  namespaces?: Record<string, NamespaceConfig>;
+  // NoInfer: a typo in `format` must not become a format of its own.
+  namespaces?: Record<string, NamespaceConfig<'icu' | 'mf2' | NoInfer<Formats>>>;
   /**
    * Message functions beyond the built-in ones, by what their value is. Each needs an
    * implementation in `createParla({ functions })`.
@@ -38,7 +40,7 @@ export interface ParlaConfig {
   /** Markup that calls may leave out: `createParla({ markup })` renders it. */
   markup?: Array<string>;
   /** Message syntaxes beyond `icu` and `mf2`, by the name a namespace's `format` gives. */
-  formats?: Record<string, FormatAdapter>;
+  formats?: Record<Formats, FormatAdapter>;
   /**
    * Module the generated types import and augment: the adapter this package depends on.
    * Default: the first of `@parlajs/react`, `solid`, `svelte`, `vue` and `core` in `package.json`.
@@ -79,6 +81,8 @@ export class ConfigError extends Error {
 }
 
 /** Types a `parla.config.ts`: `export default defineConfig({ … })`. */
-export function defineConfig(config: ParlaConfig): ParlaConfig {
+export function defineConfig<Formats extends string = never>(
+  config: ParlaConfig<Formats>,
+): ParlaConfig<Formats> {
   return config;
 }
