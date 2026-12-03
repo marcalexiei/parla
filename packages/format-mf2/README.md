@@ -1,7 +1,13 @@
 # @parlajs/format-mf2
 
 [MessageFormat 2](https://messageformat.unicode.org/) parsing and validation for
-[Parla](https://github.com/parlajs/parla)'s compiler (`"format": "mf2"`).
+[Parla](https://github.com/parlajs/parla)'s compiler:
+
+```ts
+import { mf2 } from '@parlajs/format-mf2';
+
+export default defineConfig({ formats: { mf2 }, namespaces: { app: { format: 'mf2', path } } });
+```
 
 Supports `:number`, `:integer`, `:currency`, `:percent`, `:unit`, `:date`, `:time`, `:datetime`,
 `:string`, `.input`/`.local`, multi-selector `.match` and `{#tag}…{/tag}`.

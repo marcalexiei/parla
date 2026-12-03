@@ -4,8 +4,8 @@ badge: Core
 description: The parla CLI and the Vite plugin, from @parlajs/compiler.
 ---
 
-`pnpm add -D @parlajs/compiler`. Builds catalogs into typed namespaces;
-[ICU](/formats/icu) and [MF2](/formats/mf2) are built in.
+`pnpm add -D @parlajs/compiler`, and the [formats](/core/config#formats) the catalogs use. Builds
+catalogs into typed namespaces.
 
 ## `parla`
 
@@ -54,13 +54,12 @@ export default defineConfig({ plugins: [parla(), react()] });
 | `config` | Config file, relative to `root`                                                                      |
 
 It builds on start and on every catalog or config change, so a Vite app needs no
-`parla build --watch`. Errors fail `vite build`, and show in the overlay in dev. Custom formats go in the config's
-[`formats`](/core/config#formats).
+`parla build --watch`. Errors fail `vite build`, and show in the overlay in dev.
 
 ## From code
 
-`@parlajs/compiler` exports `build`, `loadConfig`, `compileMessage`, `defineConfig`, `defaultFormats`
-and the `FormatAdapter` type:
+`@parlajs/compiler` exports `build`, `loadConfig`, `compileMessage`, `defineConfig` and the
+`FormatAdapter` type:
 
 ```ts
 import { build, formatDiagnostic } from '@parlajs/compiler';

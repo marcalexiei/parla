@@ -16,6 +16,7 @@ export interface ParlaOptions {
 export default function parla(options: ParlaOptions = {}): Plugin {
   const declared: Declared = {
     functions: {},
+    formats: new Map(),
     syntaxes: new Map(),
     markup: [],
     branchy: new Set(),

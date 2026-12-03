@@ -32,8 +32,6 @@ export default defineConfig({
 });
 ```
 
-`icu` and `mf2` are built in, as `defaultFormats`.
-
 ## Catalog files
 
 Without `parseFile`, catalogs are JSON. With it, they can be `.po`, `.ftl`, `.properties` or anything
@@ -62,13 +60,14 @@ const properties: FormatAdapter = {
 
 ### YAML
 
-Give the built-in formats a YAML parser, here the `yaml` package:
+Give [ICU](/formats/icu) or [MF2](/formats/mf2) a YAML parser, here the `yaml` package:
 
 ```ts
-import { defaultFormats, defineConfig } from '@parlajs/compiler';
+import { defineConfig } from '@parlajs/compiler';
+import { icu } from '@parlajs/format-icu';
+import { mf2 } from '@parlajs/format-mf2';
 import { parse } from 'yaml';
 
-const { icu, mf2 } = defaultFormats;
 const parseFile = (text: string): unknown => parse(text);
 
 export default defineConfig({

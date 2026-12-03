@@ -1,5 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const LOCALES = ['en', 'it', 'de'] as const;
 
@@ -49,8 +50,8 @@ function put(file: string, content: string): void {
   writeFileSync(file, content);
 }
 
-/** Writes the catalogs and `parla.config.ts` to `dir`, emptied first. */
-export function writeFixture(dir: string): void {
+/** Writes the catalogs and `parla.config.ts` to `dir`, emptied first, with `root`'s formats. */
+export function writeFixture(dir: string, root: string): void {
   rmSync(dir, { recursive: true, force: true });
   const namespaces: Record<string, { format: string; path: string }> = {
     bench: { format: 'mf2', path: 'locales/{locale}/bench.json' },
@@ -68,7 +69,7 @@ export function writeFixture(dir: string): void {
   }
   put(
     path.join(dir, 'parla.config.ts'),
-    `export default ${JSON.stringify({ locales: LOCALES, sourceLocale: 'en', namespaces, runtime: '@parlajs/core' })};\n`,
+    `${['icu', 'mf2'].map((f) => `import { ${f} } from '${pathToFileURL(path.join(root, `packages/format-${f}/src/index.ts`)).href}';\n`).join('')}export default { formats: { icu, mf2 }, ...${JSON.stringify({ locales: LOCALES, sourceLocale: 'en', namespaces, runtime: '@parlajs/core' })} };\n`,
   );
   put(path.join(dir, 'package.json'), '{ "type": "module" }\n');
 }

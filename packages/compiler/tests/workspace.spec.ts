@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { build } from '../src/build.ts';
 
+import { configModule } from './fixture-config.ts';
 import { typecheck } from './typecheck.ts';
 
 const root = fileURLToPath(new URL('../../../.tmp/workspace-test', import.meta.url));
@@ -42,7 +43,7 @@ async function owner(dir: string, version: string): Promise<void> {
   });
   put(
     `${dir}/parla.config.ts`,
-    `export default ${JSON.stringify({
+    configModule({
       locales: catalog.locales,
       runtime: '@parlajs/core',
       functions: { shout: 'string' },
@@ -50,7 +51,7 @@ async function owner(dir: string, version: string): Promise<void> {
       namespaces: Object.fromEntries(
         NAMESPACES.map((ns) => [ns, { format: 'icu', path: `locales/{locale}/${ns}.json` }]),
       ),
-    })};\n`,
+    }),
   );
   for (const ns of NAMESPACES) {
     put(`${dir}/locales/en/${ns}.json`, { title: `${ns}:en:${version}` });

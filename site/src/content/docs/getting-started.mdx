@@ -15,7 +15,7 @@ an adapter such as `@parlajs/react` brings core to a framework. Tooling, such as
 
 ```sh
 pnpm add @parlajs/react @parlajs/core
-pnpm add -D @parlajs/compiler
+pnpm add -D @parlajs/compiler @parlajs/format-mf2
 ```
 
 </TabItem>
@@ -24,7 +24,7 @@ pnpm add -D @parlajs/compiler
 
 ```sh
 npm install @parlajs/react @parlajs/core
-npm install -D @parlajs/compiler
+npm install -D @parlajs/compiler @parlajs/format-mf2
 ```
 
 </TabItem>
@@ -46,14 +46,19 @@ One catalog per locale and namespace, `locales/en/checkout.json`:
 
 ```ts
 import { defineConfig } from '@parlajs/compiler';
+import { mf2 } from '@parlajs/format-mf2';
 
 export default defineConfig({
   locales: ['en'], // add each language as its catalogs arrive
   sourceLocale: 'en',
   outDir: 'src/parla',
+  formats: { mf2 },
   namespaces: { checkout: { format: 'mf2', path: 'locales/{locale}/checkout.json' } },
 });
 ```
+
+`formats` lists the syntaxes the catalogs use: [MF2](/formats/mf2), [ICU](/formats/icu) from
+`@parlajs/format-icu`, or [your own](/formats/writing-an-adapter).
 
 `vite.config.ts`. The plugin rebuilds on every catalog change:
 

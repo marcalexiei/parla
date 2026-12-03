@@ -1,26 +1,30 @@
-import { compileMessage, defaultFormats } from '@parlajs/compiler';
+import { compileMessage } from '@parlajs/compiler';
 
 import type { Declared, Placeholder, PlaceholderSyntax } from './types.ts';
 
 // A namespace's format is in parla's config, which a placeholder syntax never sees: only MF2
-// writes `{$name}` or starts with a declaration, and ICU is tried first. A config's own formats are
-// known for the messages `declare` read.
+// writes `{$name}` or starts with a declaration, and ICU is tried first. Other formats are known for
+// the messages `declare` read.
 const MF2_ONLY = /\{\s*\$|^\s*\.(?:input|local|match)\b/;
 
 /** Params and markup a message reads, through parla's own parsers. Throws on invalid syntax. */
 function messageNames(value: string, declared: Declared): Array<string> {
   const own = declared.syntaxes.get(value);
   const builtIn = (MF2_ONLY.test(value) ? ['mf2'] : ['icu', 'mf2']).flatMap(
-    (id) => defaultFormats[id] ?? [],
+    (id) => declared.formats.get(id) ?? [],
   );
-  let firstError: unknown;
+  let firstError: Error | undefined;
   for (const format of own ? [own] : builtIn) {
     try {
       const { info } = compileMessage(format.parse(value), { custom: declared.functions });
       return [...new Set([...info.params.keys(), ...info.markup])];
     } catch (error) {
-      firstError ??= error;
+      firstError ??= error as Error;
     }
+  }
+  // No config reads ICU or MF2, so this message has no syntax to check.
+  if (firstError === undefined) {
+    return [];
   }
   throw firstError;
 }

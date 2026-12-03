@@ -11,7 +11,6 @@ export type {
 export { ModuleScope } from './compile/scope.ts';
 export {
   ConfigError,
-  defaultFormats,
   defineConfig,
   type FormatAdapter,
   type NamespaceConfig,

@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest';
 
 import { build } from '../src/build.ts';
 
+import { configModule } from './fixture-config.ts';
+
 const tmp = fileURLToPath(new URL('../../../.tmp', import.meta.url));
 
 function put(file: string, content: string): void {
@@ -27,7 +29,7 @@ async function built(
     locales: Object.keys(catalogs),
     namespaces: { app: { format: 'icu', path: '{locale}.json' } },
   };
-  put(path.join(dir, 'parla.config.ts'), `export default ${JSON.stringify(config)};\n`);
+  put(path.join(dir, 'parla.config.ts'), configModule(config));
   for (const [locale, messages] of Object.entries(catalogs)) {
     put(path.join(dir, `${locale}.json`), JSON.stringify(messages));
   }

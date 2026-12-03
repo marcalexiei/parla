@@ -255,12 +255,6 @@ importers:
 
   packages/compiler:
     dependencies:
-      '@parlajs/format-icu':
-        specifier: workspace:^
-        version: link:../format-icu
-      '@parlajs/format-mf2':
-        specifier: workspace:^
-        version: link:../format-mf2
       messageformat:
         specifier: ^4.1.0
         version: 4.1.0
@@ -268,6 +262,12 @@ importers:
       '@parlajs/core':
         specifier: workspace:^
         version: link:../core
+      '@parlajs/format-icu':
+        specifier: workspace:^
+        version: link:../format-icu
+      '@parlajs/format-mf2':
+        specifier: workspace:^
+        version: link:../format-mf2
       '@types/node':
         specifier: 26.6.6
         version: 26.6.6
@@ -439,6 +439,12 @@ importers:
       '@parlajs/compiler':
         specifier: workspace:^
         version: link:../packages/compiler
+      '@parlajs/format-icu':
+        specifier: workspace:^
+        version: link:../packages/format-icu
+      '@parlajs/format-mf2':
+        specifier: workspace:^
+        version: link:../packages/format-mf2
       '@parlajs/react':
         specifier: workspace:^
         version: link:../packages/react
