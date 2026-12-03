@@ -30,8 +30,8 @@ parla init              parla.config.ts, catalogs, .gitignore; prints what is le
 | `--locales <list>`    | `init`           | `en`; comma-separated, source first  |
 | `--catalogs <dir>`    | `init`           | `locales`                            |
 
-`init` never overwrites: it stops if `parla.config.ts` exists, and keeps a catalog that does. It installs
-nothing; see [Getting started](/getting-started#parla-init).
+`init` never overwrites: it stops if a config exists, and keeps a catalog that does. It writes
+`parla.config.mts` in a package without `"type": "module"`. It installs nothing; see [Getting started](/getting-started#parla-init).
 
 ## What `build` writes
 

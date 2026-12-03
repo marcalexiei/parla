@@ -59,6 +59,8 @@ export interface Project {
   readonly dependencies: ReadonlySet<string>;
   readonly framework: Framework;
   readonly vite: boolean;
+  /** Whether Node reads the package's `.ts` files as ES modules. */
+  readonly esm: boolean;
   readonly manager: Manager;
   readonly add: (typeof ADD)[Manager];
 }
@@ -94,6 +96,7 @@ export function detectProject(cwd: string): Project | undefined {
     dependencies,
     framework: FRAMEWORKS.find(([name]) => dependencies.has(name))?.[1] ?? CORE,
     vite: dependencies.has('vite'),
+    esm: pkg.type === 'module',
     manager,
     add: ADD[manager],
   };

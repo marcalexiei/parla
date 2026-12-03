@@ -8,7 +8,7 @@ import type { Declared } from './types.ts';
 export interface ParlaOptions {
   /** Hooks that take a list of namespaces and return `{ t }`. Default: both of Parla's. */
   readonly callees?: ReadonlyArray<string>;
-  /** Parla configs whose namespaces x18n reads, relative to the root. Default: every `parla.config.ts`. */
+  /** Parla configs whose namespaces x18n reads, relative to the root. Default: every `parla.config.ts` or `.mts`. */
   readonly configs?: ReadonlyArray<string>;
 }
 

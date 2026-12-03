@@ -91,11 +91,11 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
   fewer locales, not more, and one missing fails in types and at the first `load`. The runtime keys
   a namespace by its object, so two of one name (two owners, two copies) load apart; one `load` of
   both throws, as `t` holds one per name.
-- **The config is `parla.config.ts`, imported by Node itself** (type stripping, no loader); an
-  integer `?t=` mtime busts the module cache for watchers, as does `&v=`, which counts the changes to the
-  catalog folders' listings, for a config that lists them from disk: Node never frees a module, so an edited
-  catalog loads no new one. A resolve hook carries the query to what the config imports from its own
-  folder, whose newest mtime `?t=` is.
+- **The config is `parla.config.ts`, imported by Node itself** (type stripping, no loader), or `.mts`
+  where the package is not `"type": "module"`; an integer `?t=` mtime busts the module cache for
+  watchers, as does `&v=`, which counts the changes to the catalog folders' listings, for a config that
+  lists them from disk: Node never frees a module, so an edited catalog loads no new one. A resolve hook
+  carries the query to what the config imports from its own folder, whose newest mtime `?t=` is.
 - **A config's imports are tested in a process of their own**: under vitest, Vite resolves them, not Node.
 
 ## Commands

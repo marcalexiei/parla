@@ -7,12 +7,14 @@ import type { ResolvedConfig } from './config.ts';
 import { importConfig, nextLoad, watching } from './import.ts';
 
 interface PackageJson {
+  type?: string;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
 }
 
-const CONFIG_FILE = 'parla.config.ts';
+/** `.mts` for a package that is not `"type": "module"`, where Node reads a `.ts` as CommonJS. */
+export const CONFIG_FILES = ['parla.config.ts', 'parla.config.mts'] as const;
 
 export function readPackageJson(dir: string): PackageJson | undefined {
   const file = path.join(dir, 'package.json');
@@ -35,10 +37,11 @@ function detectRuntime(dir: string): string {
 }
 
 export async function loadConfig(cwd: string, configFile?: string): Promise<ResolvedConfig> {
-  const file = path.resolve(cwd, configFile ?? CONFIG_FILE);
-  if (!configFile && !existsSync(file)) {
-    throw new ConfigError(`No ${CONFIG_FILE} in ${cwd}`);
+  const found = CONFIG_FILES.find((name) => existsSync(path.join(cwd, name)));
+  if (!configFile && !found) {
+    throw new ConfigError(`No ${CONFIG_FILES[0]} in ${cwd}`);
   }
+  const file = path.resolve(cwd, configFile ?? found ?? CONFIG_FILES[0]);
   const load = nextLoad(file);
   const { config, imports } = await importConfig(file, load);
   const root = path.dirname(file);
