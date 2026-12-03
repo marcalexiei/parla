@@ -18,6 +18,8 @@ config later included, so a Vite app needs no `parla build --watch`.
 parla build [--watch]   catalog.js, namespaces/, messages/
 parla check [--json]    validate; exit 1 on errors
             [--strict]  warnings fail too
+parla init              parla.config.ts, catalogs, .gitignore; prints what is left
+           [--format mf2|icu] [--locales en,it] [--catalogs locales]
 ```
 
 `parla.config.ts`, loaded with Node's own TypeScript support:

@@ -29,6 +29,13 @@ Parla focuses on type-checking.
 [Showcase](https://github.com/parlajs/parla-showcase) ·
 [Benchmarks](https://github.com/parlajs/parla-benchmark)
 
+## Start
+
+```sh
+pnpm add -D @parlajs/compiler
+pnpm parla init   # config, catalogs, .gitignore; prints what is left
+```
+
 ## Packages
 
 |                   | Package                                        |                                         |

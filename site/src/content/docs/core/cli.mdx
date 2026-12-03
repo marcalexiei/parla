@@ -13,14 +13,21 @@ catalogs into typed namespaces.
 parla build [--watch]   catalog.js, namespaces/, messages/
 parla check [--json]    validate; exit 1 on errors
             [--strict]  warnings fail too
+parla init              parla.config.ts, catalogs, .gitignore; prints what is left
 ```
 
-| Option                | Commands | Default                              |
-| --------------------- | -------- | ------------------------------------ |
-| `-c, --config <file>` | both     | `parla.config.ts`                    |
-| `-w, --watch`         | `build`  | Rebuilds on catalog or config change |
-| `--strict`            | both     | Warnings exit 1                      |
-| `--json`              | `check`  | Diagnostics as JSON                  |
+| Option                | Commands         | Default                              |
+| --------------------- | ---------------- | ------------------------------------ |
+| `-c, --config <file>` | `build`, `check` | `parla.config.ts`                    |
+| `-w, --watch`         | `build`          | Rebuilds on catalog or config change |
+| `--strict`            | `build`, `check` | Warnings exit 1                      |
+| `--json`              | `check`          | Diagnostics as JSON                  |
+| `--format <name>`     | `init`           | `mf2`, or `icu`                      |
+| `--locales <list>`    | `init`           | `en`; comma-separated, source first  |
+| `--catalogs <dir>`    | `init`           | `locales`                            |
+
+`init` never overwrites: it stops if `parla.config.ts` exists, and keeps a catalog that does. It installs
+nothing; see [Getting started](/getting-started#parla-init).
 
 Each diagnostic has a `level`, a `code`, and `namespace`, `locale`, `key`, `file`. The text output, and
 its counts, have one line per problem, naming its first keys; `--json` lists them all.

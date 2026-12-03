@@ -8,6 +8,36 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 Three [layers](#layers): `@parlajs/compiler` builds the catalogs, `@parlajs/core` runs them, and
 an adapter such as `@parlajs/react` brings core to a framework. Tooling, such as [x18n](/tooling/x18n), is optional.
 
+## `parla init`
+
+In the app's folder:
+
+<Tabs syncKey="npm-pnpm">
+<TabItem label="pnpm">
+
+```sh
+pnpm add -D @parlajs/compiler
+pnpm parla init --locales en,it
+```
+
+</TabItem>
+
+<TabItem label="npm">
+
+```sh
+npm install -D @parlajs/compiler
+npx parla init --locales en,it
+```
+
+</TabItem>
+</Tabs>
+
+It writes `parla.config.ts`, a `locales/{locale}/common.json` per locale and the `src/parla/` line of
+`.gitignore`, never over a file that exists. Then it prints the packages to install, for the framework in
+`package.json`, and the Vite plugin to add. `--format icu` picks ICU over MF2; `--catalogs` another folder.
+
+The same steps by hand follow.
+
 ## React + Vite
 
 <Tabs syncKey="npm-pnpm">
