@@ -41,7 +41,7 @@ export function sharedBy(options: SharedOptions): Map<string, Shared> {
 
 /** A locale's runtime, built on its first load. */
 export function sharedIn(locale: string, options: SharedOptions): Shared {
-  const { fallbacks = {}, plainDigits = [] } = options.catalog;
+  const { fallbacks = {}, plainDigits = {} } = options.catalog;
   const escape = options.escape as ((text: string) => string) | undefined;
   const rt = createRuntime(locale, {
     wrapRich: options.wrapRich as WrapRich<unknown> | undefined,
@@ -49,7 +49,7 @@ export function sharedIn(locale: string, options: SharedOptions): Shared {
     markup: options.markup as Readonly<Record<string, (children: unknown) => unknown>> | undefined,
     fallbacks: fallbacks[locale],
     timeZone: options.timeZone as string | undefined,
-    plainDigits: plainDigits.includes(locale),
+    plainDigits: plainDigits[locale],
   });
   return {
     rt: escape ? escaping(rt, escape) : rt,

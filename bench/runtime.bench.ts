@@ -19,9 +19,10 @@ interface Messages {
 const when = new Date(Date.UTC(2026, 10, 26));
 const wrap: Markup = (children) => children;
 
-const CALLS: Record<keyof Messages, (m: Messages) => unknown> = {
+const CALLS: Record<string, (m: Messages) => unknown> = {
   plain: (m) => m.plain(),
   interpolated: (m) => m.interpolated({ name: 'Ada', count: 3 }),
+  'interpolated, thousands': (m) => m.interpolated({ name: 'Ada', count: 12_345 }),
   plural: (m) => m.plural({ count: 3 }),
   select: (m) => m.select({ gender: 'female' }),
   number: (m) => m.number({ amount: 1234.5 }),

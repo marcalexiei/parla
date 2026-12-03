@@ -24,6 +24,9 @@ export interface Catalog {
   readonly sourceLocale: Locale;
   /** Each locale's fallback chain, which `Intl` also follows where it lacks the locale's data. */
   readonly fallbacks?: Readonly<Partial<Record<string, ReadonlyArray<string>>>>;
-  /** The locales where `Intl` writes 0 to 999 as JavaScript does, so formatting those skips it. */
-  readonly plainDigits?: ReadonlyArray<string>;
+  /**
+   * The locales where `Intl` writes 0 to 999 as JavaScript does, so formatting those skips it: each
+   * with what it puts between an integer's groups of three, so those skip it too, or `true`.
+   */
+  readonly plainDigits?: Readonly<Partial<Record<string, string | true>>>;
 }

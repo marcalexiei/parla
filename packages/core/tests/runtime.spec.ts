@@ -120,6 +120,33 @@ describe(createRuntime, () => {
     expect([arabic.str(12), arabic.n(12)]).toStrictEqual(['١٢', '١٢']);
   });
 
+  it('groups integers without Intl where the separator of thousands is known', () => {
+    const numbers = vi.spyOn(Intl, 'NumberFormat');
+    onTestFinished(() => {
+      numbers.mockRestore();
+    });
+    const grouped = createRuntime('fr', { plainDigits: '\u202F' });
+    const written = [0, 999, 1000, 12_345, 123_456, 1_234_567, 9e15 - 1].map((n) => [
+      grouped.str(n),
+      grouped.n(n),
+    ]);
+    expect(numbers).not.toHaveBeenCalled();
+    numbers.mockRestore();
+    const expected = new Intl.NumberFormat('fr');
+    expect(written.map(([text]) => text)).toStrictEqual(
+      [0, 999, 1000, 12_345, 123_456, 1_234_567, 9e15 - 1].map((n) => expected.format(n)),
+    );
+    expect(written.every(([text, number]) => text === number)).toBe(true);
+    // Past 2 ** 53 `String` rounds, and a sign or a fraction is the locale's own.
+    for (const n of [9e15, 2 ** 60, 1e21, -0, -1234, 1234.5, Number.NaN, Infinity, 12_345n]) {
+      expect([grouped.str(n), grouped.n(n)]).toStrictEqual([
+        expected.format(n),
+        expected.format(n),
+      ]);
+    }
+    expect(grouped.n('12345')).toBe(expected.format(12_345));
+  });
+
   it('keeps the plural category of small integers, per type and offset', () => {
     const select = vi.spyOn(Intl.PluralRules.prototype, 'select');
     onTestFinished(() => {

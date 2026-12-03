@@ -53,8 +53,8 @@ export function cached<K extends IntlName, T extends Formatter>(
   return hit;
 }
 
-// The first `NumberFormat` of a page costs ~8 ms, and each call 10 times this.
-export const isSmall = (value: unknown): value is number =>
+// The first `NumberFormat` of a page costs ~8 ms, and each call 5 to 30 times this.
+const isSmall = (value: unknown): value is number =>
   // `1 / value` tells -0, which `Intl` writes as "-0".
   typeof value === 'number' && value < 1000 && value % 1 === 0 && 1 / value > 0;
 
