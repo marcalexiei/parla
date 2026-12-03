@@ -4,9 +4,20 @@
 
 <p align="center">Type-safe i18n: one API, per-locale lazy loading, ICU and MessageFormat 2.</p>
 
+<p align="center">
+  <a href="https://parlajs.github.io/parla/"><strong>Documentation</strong></a> ·
+  <a href="https://parlajs.github.io/parla-showcase/">Showcase</a> ·
+  <a href="https://github.com/parlajs/parla-benchmark">Benchmarks</a>
+</p>
+
 _Parla_ (/ˈparla/, "PAR-lah") is Italian for "speaks", from the verb _parlare_, "to speak".
 
 > **Status:** experimental (`0.0.0`), not on npm yet.
+
+- **Typed loading**: `t` has only the namespaces you loaded.
+- **Params from the message**: plurals, selects per branch, rich text.
+- **Lazy per locale**: one chunk per locale and namespace; `switchLocale` loads, then switches.
+- **ICU and MF2**, formatted with `Intl`: no locale data to ship.
 
 ```tsx
 import { checkout } from './parla/namespaces/checkout.js';
@@ -17,15 +28,6 @@ t.checkout.title(); // "Checkout"
 t.checkout.cart.items({ count: 3 }); // "3 items"; count: number, required
 t.checkout.terms({ link: (c) => <a href="/terms">{c}</a> });
 ```
-
-- **Typed loading**: `t` has only the namespaces you loaded.
-- **Params from the message**: plurals, selects per branch, rich text.
-- **Lazy per locale**: one chunk per locale and namespace; `switchLocale` loads, then switches.
-- **ICU and MF2**, formatted with `Intl`: no locale data to ship.
-
-**[Documentation](https://parlajs.github.io/parla/)** ·
-[Showcase](https://parlajs.github.io/parla-showcase/) ·
-[Benchmarks](https://github.com/parlajs/parla-benchmark)
 
 ## Start
 
