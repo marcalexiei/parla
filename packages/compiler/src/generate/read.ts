@@ -75,26 +75,44 @@ export interface Entry {
   model: Model.Message;
 }
 
+/** A catalog's text: none where there is no file, an error where it cannot be read. */
+export type CatalogText = string | Error | undefined;
+
+export function readText(file: string): CatalogText {
+  if (!existsSync(file)) {
+    return undefined;
+  }
+  try {
+    return readFileSync(file, 'utf8');
+  } catch (error) {
+    return error as Error;
+  }
+}
+
 export function readCatalog(
   ns: ResolvedNamespace,
   {
     locale,
     adapter,
+    text,
     report: diag,
   }: {
     locale: string;
     adapter: FormatAdapter;
+    text: CatalogText;
     report: (d: Unplaced) => void;
   },
 ): { file: string; entries: Map<string, Entry>; exists: boolean } {
   const file = ns.file(locale);
   const entries = new Map<string, Entry>();
-  if (!existsSync(file)) {
+  if (text === undefined) {
     return { file, entries, exists: false };
   }
   let tree: unknown;
   try {
-    const text = readFileSync(file, 'utf8');
+    if (text instanceof Error) {
+      throw text;
+    }
     tree = adapter.parseFile ? adapter.parseFile(text) : JSON.parse(text);
   } catch (error) {
     diag({ level: 'error', code: 'invalid-resource', message: (error as Error).message, file });

@@ -2,9 +2,8 @@ import type { ResolvedConfig } from './config/config.ts';
 import { loadConfig } from './config/load.ts';
 import type { Diagnostic } from './diagnostics.ts';
 import { writeOutput } from './generate/files.ts';
-import { buildNamespace } from './generate/namespace.ts';
 import type { Output } from './generate/namespace.ts';
-import { exportNames, interfaceNames } from './types/names.ts';
+import { buildNamespaces } from './generate/namespaces.ts';
 
 export interface BuildOptions {
   cwd?: string;
@@ -25,12 +24,7 @@ export interface BuildResult {
 export async function build(options: BuildOptions = {}): Promise<BuildResult> {
   const config = await loadConfig(options.cwd ?? process.cwd(), options.config);
   const out: Output = { diagnostics: [], files: new Map() };
-  const ifaces = interfaceNames(config.namespaces.map((ns) => ns.name));
-  const exports = exportNames(ifaces);
-  for (const ns of config.namespaces) {
-    const names = { iface: ifaces.get(ns.name) ?? '', exported: exports.get(ns.name) ?? '' };
-    buildNamespace(ns, { config, names, out });
-  }
+  buildNamespaces(config, out);
   const { written, removed } =
     (options.write ?? true) ? writeOutput(config, out.files) : { written: [], removed: [] };
   return { config, diagnostics: out.diagnostics, written, removed };
