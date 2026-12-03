@@ -51,6 +51,8 @@ function semanticFields(name: string, options: Options): Options {
   return out;
 }
 
+const STYLES = ['style', 'dateStyle', 'timeStyle'];
+
 const SEMANTIC = ['fields', 'dateFields', 'precision', 'timePrecision', 'timeZoneStyle'];
 
 export function dateOptions(name: string, options: Options): Options {
@@ -58,6 +60,10 @@ export function dateOptions(name: string, options: Options): Options {
     Object.entries(options).filter(([k]) => SETTINGS.includes(k) || FIELDS.includes(k)),
   );
   if (SEMANTIC.some((k) => options[k])) {
+    const style = STYLES.find((k) => options[k]);
+    if (style) {
+      throw new Error(`${style} cannot be combined with fields or a precision: use length`);
+    }
     return { ...out, ...semanticFields(name, options) };
   }
   const { style, length, dateLength, dateStyle, timeStyle } = options;

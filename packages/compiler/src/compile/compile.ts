@@ -62,9 +62,11 @@ class MessageCompiler {
     if (entries.length === 0) {
       return '';
     }
+    // A custom function's options are text: `zip=01234` is no number.
+    const literal = this.custom.has(fn.name) ? JSON.stringify : literalValue;
     const parts = entries.map(
       ([k, v]) =>
-        `${JSON.stringify(k)}: ${v.type === 'literal' ? literalValue(v.value) : this.variable(v)}`,
+        `${JSON.stringify(k)}: ${v.type === 'literal' ? literal(v.value) : this.variable(v)}`,
     );
     const code = `{ ${parts.join(', ')} }`;
     const constant = entries.every(([, v]) => v.type === 'literal');

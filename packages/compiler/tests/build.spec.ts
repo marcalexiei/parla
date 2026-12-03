@@ -1149,11 +1149,16 @@ describe('diagnostics', () => {
         namespaces: {
           json: { format: 'icu', path: 'locales/{locale}/json.json' },
           shape: { format: 'icu', path: 'locales/{locale}/shape.json' },
+          root: { format: 'icu', path: 'locales/{locale}/root.json' },
+          empty: { format: 'icu', path: 'locales/{locale}/empty.json' },
           weird: { format: 'yaml', path: 'locales/{locale}/weird.json' },
         },
       }),
     );
     put(dir, 'locales/en/json.json', '{ not json');
+    put(dir, 'locales/en/root.json', '"a message"');
+    // A group named "" is no second root: its `a` is `.a`.
+    put(dir, 'locales/en/empty.json', { '': { a: 'In the group' }, a: 'At the root' });
     put(dir, 'locales/en/shape.json', {
       list: ['a'],
       a: 'A',
@@ -1177,6 +1182,7 @@ describe('diagnostics', () => {
       'key-conflict:shape:a',
       'key-conflict:shape:save',
       'invalid-syntax:shape:bad',
+      'invalid-resource:root:',
       'unknown-format:weird:',
     ]);
     expect(diagnostics.map((d) => formatDiagnostic(d, config.root))).toContainEqual(
