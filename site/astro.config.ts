@@ -103,16 +103,13 @@ export default defineConfig({
         {
           label: 'Framework adapters',
           items: [
-            { label: 'React', slug: 'adapters/react', attrs: { 'data-framework': 'react' } },
             {
-              label: 'React: components and routes',
-              slug: 'adapters/react-components',
-              attrs: { 'data-framework': 'react' },
-            },
-            {
-              label: 'React: testing',
-              slug: 'adapters/react-testing',
-              attrs: { 'data-framework': 'react' },
+              label: 'React',
+              items: [
+                { label: 'Overview', slug: 'adapters/react' },
+                { label: 'Components and routes', slug: 'adapters/react-components' },
+                { label: 'Testing', slug: 'adapters/react-testing' },
+              ],
             },
             { label: 'Solid', slug: 'adapters/solid', attrs: { 'data-framework': 'solid' } },
             { label: 'Svelte', slug: 'adapters/svelte', attrs: { 'data-framework': 'svelte' } },

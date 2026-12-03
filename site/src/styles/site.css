@@ -62,7 +62,8 @@
 }
 
 /* A mask takes the text's colour, in light and dark. Icons: Simple Icons, CC0. */
-:is(h1, .sidebar-content a)[data-framework]::before {
+:is(h1, .sidebar-content a)[data-framework]::before,
+.sidebar-content summary:has(~ ul > li > a[href$='/adapters/react/']) .group-label::before {
   content: '';
   display: inline-block;
   flex-shrink: 0;
@@ -76,6 +77,11 @@
 
 .sidebar-content a[data-framework] {
   justify-content: flex-start;
+}
+
+/* A sidebar group takes no attrs, so React's is found by its own first link */
+.sidebar-content summary:has(~ ul > li > a[href$='/adapters/react/']) .group-label {
+  --framework-icon: url('../icons/react.svg');
 }
 
 [data-framework='react'] {
