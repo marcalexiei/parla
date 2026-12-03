@@ -4,7 +4,8 @@ Rules for agents in this repo. Pending work lives in `.claude/scratch/` (untrack
 
 ## Always
 
-- **A change to `packages/*` carries a changeset, unasked.**
+- **A change to `packages/*` carries a changeset, unasked**, but not before the first release:
+  `initial-release.md` is its whole changelog.
 - **Run `pnpm validate` before handing work over**: it is every CI check.
 - **Never hand-edit generated output** (`src/parla/`, `.tmp/`): change the compiler and rebuild.
 - **Keep these rules true**: fix one in the change that breaks it.
