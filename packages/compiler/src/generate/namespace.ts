@@ -8,7 +8,7 @@ import { inherits } from './checks.ts';
 import { compileLocale } from './locale.ts';
 import { namespaceDeclaration, namespaceModule } from './modules.ts';
 import { readCatalog } from './read.ts';
-import type { Entry } from './read.ts';
+import type { CatalogText, Entry } from './read.ts';
 
 /** What a build collects: its diagnostics, and the files to write by path under `outDir`. */
 export interface Output {
@@ -27,15 +27,21 @@ function readCatalogs(
   {
     config,
     adapter,
+    texts,
     diagnostics,
-  }: { config: ResolvedConfig; adapter: FormatAdapter } & Pick<Output, 'diagnostics'>,
+  }: {
+    config: ResolvedConfig;
+    adapter: FormatAdapter;
+    texts: ReadonlyArray<CatalogText>;
+  } & Pick<Output, 'diagnostics'>,
 ): Read {
   const catalogs = new Map<string, Map<string, Entry>>();
   const reported = new Set<string>();
-  for (const locale of config.locales) {
+  for (const [index, locale] of config.locales.entries()) {
     const read = readCatalog(ns, {
       locale,
       adapter,
+      text: texts[index],
       report: (d) => {
         reported.add(d.key ? `${locale}\0${d.key}` : locale);
         diagnostics.push({ ...d, namespace: ns.name, locale });
@@ -57,16 +63,18 @@ function readCatalogs(
   return { catalogs, reported };
 }
 
-/** A namespace's chunk per locale, its object and its types. */
+/** A namespace's chunk per locale, its object and its types, from its catalogs' `texts` per locale. */
 export function buildNamespace(
   ns: ResolvedNamespace,
   {
     config,
     names: { iface, exported },
+    texts,
     out,
   }: {
     config: ResolvedConfig;
     names: { readonly iface: string; readonly exported: string };
+    texts: ReadonlyArray<CatalogText>;
     out: Output;
   },
 ): void {
@@ -90,7 +98,7 @@ export function buildNamespace(
     });
     return;
   }
-  const read = readCatalogs(ns, { config, adapter, diagnostics });
+  const read = readCatalogs(ns, { config, adapter, texts, diagnostics });
   const sourceInfo = new Map<string, { info: MessageInfo; source: string }>();
   // The source locale first, so every translation has its source message to compare against.
   const locales = [config.sourceLocale, ...config.locales.filter((l) => l !== config.sourceLocale)];
