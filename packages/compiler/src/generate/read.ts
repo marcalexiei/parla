@@ -43,12 +43,31 @@ function flatten(
   }
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     for (const [k, v] of Object.entries(value)) {
-      flatten(v, { prefix: prefix ? `${prefix}.${k}` : k, out, report });
+      flatten(v, { prefix: `${prefix}.${k}`, out, report });
     }
     return;
   }
   const kind = Array.isArray(value) ? 'array' : typeof value;
   invalid(`expected a string or an object, got ${value === null ? 'null' : kind}`);
+}
+
+/** A catalog's messages by dotted key; nothing, reported, unless it is an object. */
+function flattenRoot(
+  tree: unknown,
+  report: (problem: Problem) => void,
+): Map<string, string> | undefined {
+  if (!tree || typeof tree !== 'object' || Array.isArray(tree)) {
+    const kind = Array.isArray(tree) ? 'array' : typeof tree;
+    const message = `expected an object of messages, got ${tree === null ? 'null' : kind}`;
+    report({ key: '', message, code: 'invalid-resource' });
+    return undefined;
+  }
+  const out = new Map<string, string>();
+  // From the root, as a group named "" would otherwise pass for it.
+  for (const [key, value] of Object.entries(tree)) {
+    flatten(value, { prefix: key, out, report });
+  }
+  return out;
 }
 
 export interface Entry {
@@ -81,14 +100,12 @@ export function readCatalog(
     diag({ level: 'error', code: 'invalid-resource', message: (error as Error).message, file });
     return { file, entries, exists: true };
   }
-  const flat = new Map<string, string>();
-  flatten(tree, {
-    prefix: '',
-    out: flat,
-    report: (problem) => {
-      diag({ level: 'error', ...problem, file });
-    },
+  const flat = flattenRoot(tree, (problem) => {
+    diag({ level: 'error', ...problem, file });
   });
+  if (!flat) {
+    return { file, entries, exists: true };
+  }
   // Every prefix, not a sorted neighbour: `-` and others sort between `a` and `a.b`.
   const groups = new Set<string>();
   for (const key of flat.keys()) {

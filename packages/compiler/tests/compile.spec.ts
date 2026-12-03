@@ -203,6 +203,19 @@ describe('ICU', () => {
     expect(compile('icu', '{d, ago}', custom).sig).toBe('(params: { d: Date | number }): string');
     expect(() => compile('icu', 'By {name, capitalize}')).toThrow(/unknown function :capitalize/);
   });
+
+  it('hands a custom function its options as written, and Intl its numbers', () => {
+    const seen: Array<unknown> = [];
+    const functions = {
+      mask: ({ options }: { options: unknown }): string => String(seen.push(options)),
+    };
+    const { fn } = compile('mf2', '{$x :mask zip=|01234| id=12345678901234567890 on=true}', {
+      mask: 'string',
+    });
+    fn({ x: 1 }, createRuntime('en', { functions }));
+    expect(seen).toStrictEqual([{ zip: '01234', id: '12345678901234567890', on: 'true' }]);
+    expect(run('mf2', '{$n :number minimumFractionDigits=02}', { n: 1 })).toBe('1.00');
+  });
 });
 
 describe(signature, () => {
