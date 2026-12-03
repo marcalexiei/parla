@@ -185,6 +185,29 @@ describe('@parlajs/vue', () => {
     });
   });
 
+  it('useParlaLoaded loads again at a switch, after a failed download', async () => {
+    const parla = createParla({ catalog });
+    const half: typeof shop = { name: 'shop', load: { en: offline, it: shop.load.it } };
+    const Half = defineComponent({
+      setup: () => useParlaLoaded([half]),
+      template: '<h1 v-if="t">{{ t.shop.title() }}</h1><i v-else>loading</i>',
+    });
+    const app = appOf(parla, Half);
+    const errors: Array<unknown> = [];
+    app.config.errorHandler = (error): void => {
+      errors.push(error);
+    };
+    app.mount(document.body);
+    await vi.waitFor(() => {
+      expect(errors).toHaveLength(1);
+    });
+    expect(text('i')).toBe('loading');
+    await parla.switchLocale('it');
+    await vi.waitFor(() => {
+      expect(text('h1')).toBe('Negozio');
+    });
+  });
+
   it('unsubscribes when unmounted', async () => {
     const core = createParla({ catalog });
     await core.load([shop]);

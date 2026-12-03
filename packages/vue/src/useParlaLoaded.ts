@@ -16,8 +16,9 @@ export function useParlaLoaded<const L extends ReadonlyArray<Namespace>>(
     return parla.value.loaded(namespaces);
   });
   watch(
-    t,
-    async (value) => {
+    // The locale too: after a failed download, a switch is the next chance to load.
+    [t, (): string => parla.value.locale],
+    async ([value]) => {
       if (!value) {
         await parla.value.load(namespaces);
         settled.value += 1;
