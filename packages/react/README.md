@@ -5,6 +5,8 @@
 [npmVersionBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/react
 [npmVersionURL]: https://npmx.dev/package/@parlajs/react
 
+See it run in the [showcase](https://parlajs.github.io/parla-showcase/react/).
+
 React bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 [`@parlajs/core`](../core), with rich text as React nodes. Requires React 19.
 
