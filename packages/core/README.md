@@ -1,5 +1,10 @@
 # @parlajs/core
 
+[![npm version][npmVersionBadge]][npmVersionURL]
+
+[npmVersionBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/core
+[npmVersionURL]: https://npmx.dev/package/@parlajs/core
+
 [Parla](https://github.com/parlajs/parla)'s framework-agnostic runtime. Apps usually use it
 through an adapter such as [`@parlajs/react`](../react), which re-exports it.
 

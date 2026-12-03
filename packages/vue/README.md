@@ -1,5 +1,10 @@
 # @parlajs/vue
 
+[![npm version][npmVersionBadge]][npmVersionURL]
+
+[npmVersionBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/vue
+[npmVersionURL]: https://npmx.dev/package/@parlajs/vue
+
 Vue bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 [`@parlajs/core`](../core), with rich text as Vue's `VNodeChild`. Requires Vue 3.5.
 

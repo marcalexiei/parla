@@ -1,5 +1,10 @@
 # @parlajs/format-mf2
 
+[![npm version][npmVersionBadge]][npmVersionURL]
+
+[npmVersionBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/format-mf2
+[npmVersionURL]: https://npmx.dev/package/@parlajs/format-mf2
+
 [MessageFormat 2](https://messageformat.unicode.org/) parsing and validation for
 [Parla](https://github.com/parlajs/parla)'s compiler:
 

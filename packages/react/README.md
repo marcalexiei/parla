@@ -1,5 +1,10 @@
 # @parlajs/react
 
+[![npm version][npmVersionBadge]][npmVersionURL]
+
+[npmVersionBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/react
+[npmVersionURL]: https://npmx.dev/package/@parlajs/react
+
 React bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 [`@parlajs/core`](../core), with rich text as React nodes. Requires React 19.
 
