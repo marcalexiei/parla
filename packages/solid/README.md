@@ -5,6 +5,8 @@
 [npmVersionBadge]: https://npmx.dev/api/registry/badge/version/@parlajs/solid
 [npmVersionURL]: https://npmx.dev/package/@parlajs/solid
 
+See it run in the [showcase](https://parlajs.github.io/parla-showcase/solid/).
+
 Solid bindings for [Parla](https://github.com/parlajs/parla). Re-exports
 [`@parlajs/core`](../core), with rich text as Solid's `Element`. Requires Solid 2.
 
