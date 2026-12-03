@@ -1,6 +1,6 @@
 {
   "name": "@parlajs/format-mf2",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "MessageFormat 2 adapter for the Parla compiler.",
   "keywords": [
     "i18n",
