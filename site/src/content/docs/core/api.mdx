@@ -4,8 +4,11 @@ badge: Core
 description: The framework-agnostic runtime.
 ---
 
-`pnpm add @parlajs/core`, or through a [framework adapter](/adapters/react),
-which re-exports it.
+import PackageManagers from '../../../components/PackageManagers.astro';
+
+<PackageManagers add="@parlajs/core" />
+
+Or a [framework adapter](/adapters/react), which re-exports it.
 
 ```ts
 import { createParla, matchLocale } from '@parlajs/core';

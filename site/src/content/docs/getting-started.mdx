@@ -3,7 +3,7 @@ title: 'Getting started'
 description: React and Vite, or the CLI with any bundler.
 ---
 
-import { TabItem, Tabs } from '@astrojs/starlight/components';
+import PackageManagers from '../../components/PackageManagers.astro';
 
 Three [layers](#layers): `@parlajs/compiler` builds the catalogs, `@parlajs/core` runs them, and
 an adapter such as `@parlajs/react` brings core to a framework. Tooling, such as [x18n](/tooling/x18n), is optional.
@@ -12,25 +12,7 @@ an adapter such as `@parlajs/react` brings core to a framework. Tooling, such as
 
 In the app's folder:
 
-<Tabs syncKey="npm-pnpm">
-<TabItem label="pnpm">
-
-```sh
-pnpm add -D @parlajs/compiler
-pnpm parla init --locales en,it
-```
-
-</TabItem>
-
-<TabItem label="npm">
-
-```sh
-npm install -D @parlajs/compiler
-npx parla init --locales en,it
-```
-
-</TabItem>
-</Tabs>
+<PackageManagers dev="@parlajs/compiler" run="parla init --locales en,it" />
 
 It writes `parla.config.ts`, a `locales/{locale}/common.json` per locale and the `src/parla/` line of
 `.gitignore`, never over a file that exists. Then it prints the packages to install, for the framework in
@@ -40,25 +22,7 @@ The same steps by hand follow.
 
 ## React + Vite
 
-<Tabs syncKey="npm-pnpm">
-<TabItem label="pnpm">
-
-```sh
-pnpm add @parlajs/react @parlajs/core
-pnpm add -D @parlajs/compiler @parlajs/format-mf2
-```
-
-</TabItem>
-
-<TabItem label="npm">
-
-```sh
-npm install @parlajs/react @parlajs/core
-npm install -D @parlajs/compiler @parlajs/format-mf2
-```
-
-</TabItem>
-</Tabs>
+<PackageManagers add="@parlajs/react @parlajs/core" dev="@parlajs/compiler @parlajs/format-mf2" />
 
 One catalog per locale and namespace, `locales/en/checkout.json`:
 
