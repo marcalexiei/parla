@@ -4,8 +4,16 @@ badge: Format adapter
 description: ICU MessageFormat, parsed into the MF2 data model.
 ---
 
-`@parlajs/format-icu`, built into `@parlajs/compiler`: a namespace
-sets `format: 'icu'`.
+`pnpm add -D @parlajs/format-icu`, then in `parla.config.ts`:
+
+```ts
+import { icu } from '@parlajs/format-icu';
+
+export default defineConfig({
+  formats: { icu },
+  namespaces: { cart: { format: 'icu', path: 'locales/{locale}/cart.json' } },
+});
+```
 
 ```json
 { "items": "{count, plural, =0 {Your cart is empty} one {# item} other {# items}}" }

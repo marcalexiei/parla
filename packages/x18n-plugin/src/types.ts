@@ -16,7 +16,9 @@ export type ReadFile = (path: string) => Promise<string | undefined>;
 /** What the configs declare, filled once `configFinder` has loaded them. */
 export interface Declared {
   readonly functions: Record<string, CustomFunctions[string]>;
-  /** Each message of a namespace in a config's own format, to its parser. */
+  /** The configs' `formats` by name, the first config's winning. */
+  readonly formats: Map<string, FormatAdapter>;
+  /** Each message of a namespace in a format other than `icu` and `mf2`, to its parser. */
   readonly syntaxes: Map<string, FormatAdapter>;
   /** The configs' `markup`, which a call may leave out. */
   readonly markup: Array<string>;

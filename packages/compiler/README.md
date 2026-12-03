@@ -24,12 +24,14 @@ parla check [--json]    validate; exit 1 on errors
 
 ```ts
 import { defineConfig } from '@parlajs/compiler';
+import { mf2 } from '@parlajs/format-mf2';
 
 export default defineConfig({
   locales: ['en', 'it', 'de'],
   sourceLocale: 'en',
   fallbacks: { de: ['en'] },
   outDir: 'src/parla',
+  formats: { mf2 },
   namespaces: { checkout: { format: 'mf2', path: 'locales/{locale}/checkout.json' } },
   functions: { capitalize: 'string' },
   markup: ['strong', 'br'],
@@ -42,8 +44,9 @@ export default defineConfig({
 - `functions`: message functions beyond the built-in ones, by their value's type (`string`,
   `number`, `date`); `createParla({ functions })` must implement each.
 - `markup`: tags a call may leave out; `createParla({ markup })` must render each.
-- `formats`: message syntaxes beyond `icu` and `mf2`, each a `FormatAdapter` parsing one message
-  into the MF2 data model; a namespace's `format` names one, which `defineConfig` checks. Its
+- `formats`: the message syntaxes the catalogs use, such as `icu` from `@parlajs/format-icu` and `mf2`
+  from `@parlajs/format-mf2`, each a `FormatAdapter` parsing one message into the MF2 data model; a
+  namespace's `format` names one, which `defineConfig` checks. Its
   `parseFile` reads catalogs that are not JSON, such as `.po` or `.ftl`, into `{ key: message | group }`.
 - `runtime`: the module the types import and augment; defaults to the adapter in `package.json`, else
   `@parlajs/core`.

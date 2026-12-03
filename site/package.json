@@ -15,6 +15,8 @@
     "@astrojs/starlight": "0.43.2",
     "@fontsource-variable/geist": "5.3.0",
     "@parlajs/compiler": "workspace:^",
+    "@parlajs/format-icu": "workspace:^",
+    "@parlajs/format-mf2": "workspace:^",
     "@parlajs/react": "workspace:^",
     "astro": "7.4.13",
     "react": "19.3.1",

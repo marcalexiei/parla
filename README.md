@@ -35,8 +35,8 @@ Parla focuses on type-checking.
 | ----------------- | ---------------------------------------------- | --------------------------------------- |
 | Core              | [`@parlajs/core`](packages/core)               | Runtime: locale state, loading, `Intl`  |
 |                   | [`@parlajs/compiler`](packages/compiler)       | CLI and Vite plugin: catalogs → modules |
-| Format adapter    | [`@parlajs/format-icu`](packages/format-icu)   | ICU                                     |
-|                   | [`@parlajs/format-mf2`](packages/format-mf2)   | MessageFormat 2                         |
+| Format adapter    | [`@parlajs/format-icu`](packages/format-icu)   | ICU, for the compiler's `formats`       |
+|                   | [`@parlajs/format-mf2`](packages/format-mf2)   | MessageFormat 2, likewise               |
 | Framework adapter | [`@parlajs/react`](packages/react)             | `useParla`, `useParlaLoaded`            |
 |                   | [`@parlajs/solid`](packages/solid)             | `useParla`, `useLocale`                 |
 |                   | [`@parlajs/svelte`](packages/svelte)           | `useParla`, `useParlaLoaded`            |

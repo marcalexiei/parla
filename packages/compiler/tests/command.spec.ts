@@ -9,6 +9,8 @@ import { runCommand } from '../src/command.ts';
 import type { CommandRun } from '../src/command.ts';
 import type { Diagnostic } from '../src/diagnostics.ts';
 
+import { configModule, FORMATS } from './fixture-config.ts';
+
 const tmp = fileURLToPath(new URL('../../../.tmp/command-test', import.meta.url));
 const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 
@@ -18,10 +20,10 @@ function put(file: string, content: unknown): void {
   writeFileSync(target, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
 }
 
-const CONFIG = `export default ${JSON.stringify({
+const CONFIG = configModule({
   locales: ['en', 'it'],
   namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
-})};\n`;
+});
 
 /** `app` in en and it: it leaves out `b` and `c`, and has `old`, which en does not. */
 function fixture(): void {
@@ -295,10 +297,11 @@ describe('parla build --watch', { timeout: 20_000 }, () => {
 
 /** A config that makes a namespace of each file in `locales/en`. */
 const FROM_DISK = `import { readdirSync } from 'node:fs';
-const files = readdirSync(new URL('locales/en', import.meta.url)).filter((f) => f.endsWith('.json'));
+${FORMATS}const files = readdirSync(new URL('locales/en', import.meta.url)).filter((f) => f.endsWith('.json'));
 if (files.includes('bad.json')) throw new Error('bad');
 export default {
   locales: ['en', 'it'],
+  formats: { icu },
   namespaces: Object.fromEntries(
     files.map((f) => [f.slice(0, -5), { format: 'icu', path: 'locales/{locale}/' + f }]),
   ),

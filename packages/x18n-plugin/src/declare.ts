@@ -1,4 +1,4 @@
-import { compileMessage, defaultFormats } from '@parlajs/compiler';
+import { compileMessage } from '@parlajs/compiler';
 import type { CustomFunctions, FormatAdapter, ResolvedConfig } from '@parlajs/compiler';
 
 import type { Declared, ReadFile } from './types.ts';
@@ -57,13 +57,18 @@ export async function declare(
 ): Promise<void> {
   for (const config of configs) {
     Object.assign(declared.functions, config.functions);
+    for (const [name, adapter] of Object.entries(config.formats)) {
+      if (!declared.formats.has(name)) {
+        declared.formats.set(name, adapter);
+      }
+    }
     declared.markup.push(...config.markup.filter((tag) => !declared.markup.includes(tag)));
   }
-  // Every locale of a namespace in its config's own format; the source locale of the rest.
+  // `placeholders` tells ICU from MF2 by name, so they read only the source locale.
   const sources = configs.flatMap((config) =>
     config.namespaces.flatMap((ns) => {
       const adapter = config.formats[ns.format];
-      const own = adapter !== defaultFormats[ns.format];
+      const own = ns.format !== 'icu' && ns.format !== 'mf2';
       const locales = own ? config.locales : [config.sourceLocale];
       return locales.map((locale) => ({ config, ns, adapter, own, locale }));
     }),

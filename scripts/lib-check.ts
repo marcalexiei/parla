@@ -145,12 +145,13 @@ function writeApp(app: string, name: string): void {
   });
   write(
     path.join(app, 'parla.config.ts'),
-    `export default ${JSON.stringify({
+    `import { icu } from '@parlajs/format-icu';
+export default { formats: { icu }, ...${JSON.stringify({
       locales: ['en', 'it'],
       functions: { capitalize: 'string' },
       markup: ['strong'],
       namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
-    })};\n`,
+    })} };\n`,
   );
   write(path.join(app, 'locales/en/app.json'), messages);
   write(path.join(app, 'locales/it/app.json'), messages);

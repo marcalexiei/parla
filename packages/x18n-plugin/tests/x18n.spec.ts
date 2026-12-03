@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import type {
   FinderContext,
@@ -25,8 +25,18 @@ function only<T>(items: ReadonlyArray<T> | undefined): T {
   return item;
 }
 
+// By path: a fixture under `.tmp/` resolves no workspace package by name.
+const format = (name: string): string =>
+  pathToFileURL(fileURLToPath(new URL(`../../format-${name}/src/index.ts`, import.meta.url))).href;
+
+/** A `parla.config.ts` exporting `config`, with the formats it names. */
+const configModule = (config: object, formats: ReadonlyArray<string>): string =>
+  `${formats.map((name) => `import { ${name} } from '${format(name)}';\n`).join('')}export default { formats: { ${formats.join(', ')} }, ...${JSON.stringify(config)} };\n`;
+
 const scanner = (options?: ParlaOptions): Scanner => only(parla(options).scanners);
-const { find: placeholders, validate }: PlaceholderSyntax = only(parla().placeholders);
+// Both formats, as an app with ICU and MF2 namespaces has.
+const both = parla({ configs: ['both/parla.config.ts'] });
+const { find: placeholders, validate }: PlaceholderSyntax = only(both.placeholders);
 const names = (value: string): Array<string> =>
   placeholders(value)
     .map((placeholder) => placeholder.name)
@@ -39,6 +49,18 @@ const finderContext = (globbed: Array<string>): FinderContext =>
   ({
     host: { root, glob: async () => Promise.resolve(globbed), readFile: read },
   }) as unknown as FinderContext;
+
+/** Writes `dir/parla.config.ts` and loads it into `plugin`. */
+async function loaded(
+  plugin: ReturnType<typeof parla>,
+  { dir, formats }: { dir: string; formats: ReadonlyArray<string> },
+): Promise<void> {
+  mkdirSync(path.join(root, dir), { recursive: true });
+  writeFileSync(path.join(root, dir, 'parla.config.ts'), configModule({}, formats));
+  await only(plugin.localeFinders).find(finderContext([]));
+}
+
+const loadBoth = async (): Promise<void> => loaded(both, { dir: 'both', formats: ['icu', 'mf2'] });
 
 // The scanner reads only the file; x18n's context carries config it does not need.
 const context = {} as ScanContext;
@@ -478,6 +500,11 @@ const ranges = (value: string): Array<string> =>
   placeholders(value).map(({ range }) => value.slice(range.start - 1, range.end));
 
 describe('placeholders', () => {
+  beforeAll(async () => {
+    rmSync(root, { recursive: true, force: true });
+    await loadBoth();
+  });
+
   it('names the params and tags of ICU and MF2 messages', () => {
     expect(names('{name} has {count, plural, one {# item} other {# items}}')).toStrictEqual([
       'count',
@@ -499,6 +526,15 @@ describe('placeholders', () => {
     expect(validate?.('.input {$n :number}\n.match $n\n* {{n}}')).toStrictEqual([]);
     expect(validate?.('{$name')).toHaveLength(1);
   });
+
+  it("reads a message only with the configs' formats", async () => {
+    const mf2Only = parla({ configs: ['mf2/parla.config.ts'] });
+    await loaded(mf2Only, { dir: 'mf2', formats: ['mf2'] });
+    // MF2 reads `{name}` as a literal, where ICU reads a param.
+    expect(only(mf2Only.placeholders).find('Hi {name}')).toStrictEqual([]);
+    const none = only(parla({ configs: [] }).placeholders);
+    expect(none.validate?.('{$name')).toStrictEqual([]);
+  });
 });
 
 describe('catalogs', () => {
@@ -516,7 +552,7 @@ describe('catalogs', () => {
     const file = path.join(root, 'app/parla.config.ts');
     mkdirSync(path.join(root, 'app/locales/en'), { recursive: true });
     mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, `export default ${JSON.stringify(config)};\n`);
+    writeFileSync(file, configModule(config, ['icu', 'mf2']));
     const ref = '{kind, select, part {Part {part}} other {{title}}}';
     writeFileSync(
       path.join(root, 'app/locales/en/common.json'),
@@ -557,7 +593,8 @@ describe('catalogs', () => {
   it('takes functions, markup and branchy selects from the configs', async () => {
     const plugin = parla({ configs: ['app/parla.config.ts'] });
     const syntax = only(plugin.placeholders);
-    expect(syntax.validate?.('{$when :relative}')).toHaveLength(1);
+    await loadBoth();
+    expect(validate?.('{$when :relative}')).toHaveLength(1);
     await only(plugin.localeFinders).find(finderContext([]));
     expect(syntax.implicit).toStrictEqual(['code']);
     expect(syntax.validate?.('{$when :relative}')).toStrictEqual([]);
@@ -598,7 +635,7 @@ export default {
     );
     const plugin = parla({ configs: ['pct/parla.config.ts'] });
     const { find } = only(plugin.placeholders);
-    expect(find('Hi %name%')).toStrictEqual([]);
+    expect(names('Hi %name%')).toStrictEqual([]);
     await only(plugin.localeFinders).find(finderContext([]));
     expect(find('Hi %name%').map((p) => p.name)).toStrictEqual(['name']);
     expect(find('Ciao %nome%').map((p) => p.name)).toStrictEqual(['nome']);

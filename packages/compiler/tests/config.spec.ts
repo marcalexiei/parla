@@ -152,23 +152,28 @@ describe(loadConfig, () => {
     expect(defineConfig(config)).toBe(config);
   });
 
-  it('types a format as icu, mf2 or a key of formats', () => {
+  it('types a format as a key of formats', () => {
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
-    const src = fileURLToPath(new URL('../src/config/config.ts', import.meta.url));
-    const config = path.relative(dir, src).replaceAll(path.sep, '/');
+    const from = (file: string): string =>
+      path.relative(dir, fileURLToPath(new URL(file, import.meta.url))).replaceAll(path.sep, '/');
     writeFileSync(
       path.join(dir, 'configs.ts'),
-      `import { defaultFormats, defineConfig } from '${config}';
+      `import { defineConfig } from '${from('../src/config/config.ts')}';
+import { icu } from '${from('../../format-icu/src/index.ts')}';
+import { mf2 } from '${from('../../format-mf2/src/index.ts')}';
 const path = 'l/{locale}.json';
-const shout = { name: 'shout', parse: (s: string) => defaultFormats['mf2']!.parse(s) };
-defineConfig({ namespaces: { a: { format: 'icu', path }, b: { format: 'mf2', path } } });
-defineConfig({ formats: { shout }, namespaces: { a: { format: 'shout', path }, b: { format: 'icu', path } } });
-defineConfig({ formats: { icu: { ...defaultFormats['icu']!, parseFile: JSON.parse } }, namespaces: { a: { format: 'icu', path } } });
+const shout = { name: 'shout', parse: mf2.parse };
+defineConfig({ locales: ['en'] });
+defineConfig({ formats: { icu, mf2 }, namespaces: { a: { format: 'icu', path }, b: { format: 'mf2', path } } });
+defineConfig({ formats: { icu, shout }, namespaces: { a: { format: 'shout', path }, b: { format: 'icu', path } } });
+defineConfig({ formats: { icu: { ...icu, parseFile: JSON.parse } }, namespaces: { a: { format: 'icu', path } } });
 // @ts-expect-error a typo
-defineConfig({ namespaces: { a: { format: 'icuu', path } } });
-// @ts-expect-error a format no key of formats names
-defineConfig({ formats: { shout }, namespaces: { a: { format: 'whisper', path } } });
+defineConfig({ formats: { icu }, namespaces: { a: { format: 'icuu', path } } });
+// @ts-expect-error a format the config does not list
+defineConfig({ formats: { icu }, namespaces: { a: { format: 'mf2', path } } });
+// @ts-expect-error no formats
+defineConfig({ namespaces: { a: { format: 'icu', path } } });
 `,
     );
     expect(typecheck(dir, { include: ['configs.ts'] })).toBe('');

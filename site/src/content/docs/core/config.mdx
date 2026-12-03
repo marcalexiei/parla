@@ -7,12 +7,14 @@ Node imports it directly, with type stripping: no loader.
 
 ```ts
 import { defineConfig } from '@parlajs/compiler';
+import { mf2 } from '@parlajs/format-mf2';
 
 export default defineConfig({
   locales: ['en', 'it', 'de'],
   sourceLocale: 'en',
   fallbacks: { de: ['en'] },
   outDir: 'src/parla',
+  formats: { mf2 },
   namespaces: { checkout: { format: 'mf2', path: 'locales/{locale}/checkout.json' } },
   functions: { capitalize: 'string' },
   markup: ['strong', 'br'],
@@ -28,15 +30,15 @@ export default defineConfig({
 | `namespaces`   | `Record<name, { format, path }>`                | `{}`                                                |
 | `functions`    | `Record<name, 'string' \| 'number' \| 'date'>`  | `{}`                                                |
 | `markup`       | `string[]`: tags a call may leave out           | `[]`                                                |
-| `formats`      | `Record<name, FormatAdapter>`                   | `{}`; `icu` and `mf2` are built in                  |
+| `formats`      | `Record<name, FormatAdapter>`                   | `{}`                                                |
 | `runtime`      | Module the types import and augment             | The adapter in `package.json`, else `@parlajs/core` |
 
 ## `namespaces`
 
-| Field    |                                                                  |
-| -------- | ---------------------------------------------------------------- |
-| `format` | `'icu'`, `'mf2'` or a key of `formats`; `defineConfig` checks it |
-| `path`   | Catalog path relative to the config, with a `{locale}` token     |
+| Field    |                                                              |
+| -------- | ------------------------------------------------------------ |
+| `format` | A key of `formats`; `defineConfig` checks it                 |
+| `path`   | Catalog path relative to the config, with a `{locale}` token |
 
 A name is letters, digits, `_`, `-` or inner dots; prefer an identifier
 ([Names](/core/namespaces#names)). A catalog maps keys to messages or groups, in JSON or whatever the
@@ -48,11 +50,14 @@ or removed from, a folder that already holds one:
 ```ts
 import { readdirSync } from 'node:fs';
 
+import { icu } from '@parlajs/format-icu';
+
 const files = readdirSync(new URL('locales/en', import.meta.url)).filter((f) =>
   f.endsWith('.json'),
 );
 
 export default defineConfig({
+  formats: { icu },
   namespaces: Object.fromEntries(
     files.map((f) => [f.slice(0, -5), { format: 'icu', path: `locales/{locale}/${f}` }]),
   ),
@@ -70,5 +75,8 @@ Tags `createParla({ markup })` renders. See [Rich text](/core/rich-text).
 
 ## `formats`
 
-Extra syntaxes, keyed by the name a namespace's `format` gives. The CLI, the Vite plugin and
+The syntaxes the catalogs use, keyed by the name a namespace's `format` gives: `{ icu }` from
+`@parlajs/format-icu`, `{ mf2 }` from `@parlajs/format-mf2`, or [your own](/formats/writing-an-adapter).
+Install only the ones you use: a `format` missing from `formats` fails the types and the build. The
+CLI, the Vite plugin and
 [x18n](/tooling/x18n) read them here. See [Writing a format adapter](/formats/writing-an-adapter).

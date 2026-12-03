@@ -60,7 +60,7 @@ async function prepare(name: Side['name'], root: string): Promise<Side> {
   const compiler = await importFrom<Compiler>(path.join(root, 'packages/compiler/src/index.ts'));
 
   const dir = path.join(repo, '.tmp/bench', name);
-  writeFixture(dir);
+  writeFixture(dir, root);
   const { diagnostics } = await compiler.build({ cwd: dir });
   if (diagnostics.length > 0) {
     throw new Error(diagnostics.map((d) => compiler.formatDiagnostic(d)).join('\n'));

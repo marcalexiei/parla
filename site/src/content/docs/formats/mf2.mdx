@@ -4,8 +4,16 @@ badge: Format adapter
 description: MessageFormat 2, the Unicode standard, parsed and validated.
 ---
 
-`@parlajs/format-mf2`, built into `@parlajs/compiler`: a namespace
-sets `format: 'mf2'`.
+`pnpm add -D @parlajs/format-mf2`, then in `parla.config.ts`:
+
+```ts
+import { mf2 } from '@parlajs/format-mf2';
+
+export default defineConfig({
+  formats: { mf2 },
+  namespaces: { cart: { format: 'mf2', path: 'locales/{locale}/cart.json' } },
+});
+```
 
 ```json
 {

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { checkFallbacks, checkFunctions, checkLocales, resolveNamespaces } from './checks.ts';
-import { ConfigError, defaultFormats } from './config.ts';
+import { ConfigError } from './config.ts';
 import type { ResolvedConfig } from './config.ts';
 import { importConfig, nextLoad, watching } from './import.ts';
 
@@ -65,7 +65,7 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
     runtime: config.runtime ?? detectRuntime(root),
     functions: checkFunctions(config.functions ?? {}),
     markup: config.markup ?? [],
-    formats: { ...defaultFormats, ...config.formats },
+    formats: config.formats ?? {},
     namespaces,
     ...watching(file, { load, catalogs }),
   };

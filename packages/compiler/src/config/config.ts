@@ -1,5 +1,3 @@
-import { icu } from '@parlajs/format-icu';
-import { mf2 } from '@parlajs/format-mf2';
 import type { Model } from 'messageformat';
 
 import type { FunctionKind } from '../compile/info.ts';
@@ -12,10 +10,8 @@ export interface FormatAdapter {
   readonly parseFile?: ((text: string) => unknown) | undefined;
 }
 
-export const defaultFormats: Readonly<Record<string, FormatAdapter>> = { icu, mf2 };
-
 export interface NamespaceConfig<Format extends string = string> {
-  /** Message syntax: `icu`, `mf2` or a key of `formats`. */
+  /** Message syntax: a key of `formats`. */
   format: Format;
   /** Catalog path relative to the config, with a `{locale}` token. */
   path: string;
@@ -31,7 +27,7 @@ export interface ParlaConfig<Formats extends string = string> {
   outDir?: string;
   /** Namespaces this package owns: other packages import their built objects. */
   // NoInfer: a typo in `format` must not become a format of its own.
-  namespaces?: Record<string, NamespaceConfig<'icu' | 'mf2' | NoInfer<Formats>>>;
+  namespaces?: Record<string, NamespaceConfig<NoInfer<Formats>>>;
   /**
    * Message functions beyond the built-in ones, by what their value is. Each needs an
    * implementation in `createParla({ functions })`.
@@ -39,7 +35,7 @@ export interface ParlaConfig<Formats extends string = string> {
   functions?: Record<string, FunctionKind>;
   /** Markup that calls may leave out: `createParla({ markup })` renders it. */
   markup?: Array<string>;
-  /** Message syntaxes beyond `icu` and `mf2`, by the name a namespace's `format` gives. */
+  /** Message syntaxes by the name a namespace's `format` gives: `{ icu }` from `@parlajs/format-icu`. */
   formats?: Record<Formats, FormatAdapter>;
   /**
    * Module the generated types import and augment: the adapter this package depends on.
@@ -66,7 +62,6 @@ export interface ResolvedConfig {
   runtime: string;
   functions: Record<string, FunctionKind>;
   markup: Array<string>;
-  /** `icu`, `mf2` and the config's own `formats`. */
   formats: Record<string, FormatAdapter>;
   /** Every file whose change should trigger a rebuild. */
   watchFiles: Array<string>;

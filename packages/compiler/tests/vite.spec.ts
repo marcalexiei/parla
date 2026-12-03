@@ -9,9 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { parla } from '../src/vite.ts';
 
-/** A `parla.config.ts` exporting `config`. */
-const configModule = (config: object): string =>
-  `export default ${JSON.stringify(config, null, 2)};\n`;
+import { configModule, FORMATS } from './fixture-config.ts';
 
 const tmp = fileURLToPath(new URL('../../../.tmp/vite-test', import.meta.url));
 const app = path.join(tmp, 'app');
@@ -98,8 +96,9 @@ async function editAndAdd(dir: string): Promise<void> {
 
 /** A config that makes a namespace of each file in `locales/en`. */
 const FROM_DISK = `import { readdirSync } from 'node:fs';
-export default {
+${FORMATS}export default {
   locales: ['en'],
+  formats: { icu },
   namespaces: Object.fromEntries(
     readdirSync(new URL('locales/en', import.meta.url)).map((f) => [
       f.slice(0, -5),

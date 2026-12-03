@@ -86,7 +86,7 @@ export function buildNamespace(
       level: 'error',
       code: 'unknown-format',
       namespace: ns.name,
-      message: `unknown format "${ns.format}". Known: ${Object.keys(config.formats).join(', ')}`,
+      message: `format "${ns.format}" is not in formats (${Object.keys(config.formats).join(', ') || 'empty'})`,
     });
     return;
   }
