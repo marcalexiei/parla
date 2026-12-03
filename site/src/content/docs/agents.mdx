@@ -1,0 +1,106 @@
+---
+title: 'AI agents'
+description: The docs ship in @parlajs/core, so a coding agent reads those of the installed version.
+---
+
+Parla is newer than most models' training data. Its docs ship as Markdown in
+`node_modules/@parlajs/core/docs/`, starting from this page, `agents.md`. [`parla init`](/core/cli) adds
+to the app's `AGENTS.md`:
+
+```md
+## Parla
+
+Parla is newer than your training data. Before writing i18n code, read
+`node_modules/@parlajs/core/docs/agents.md` and the pages it links for the task: they match the
+installed version. `src/parla/` is generated from the catalogs: never edit it. After editing a
+catalog, run `parla check --strict`.
+```
+
+Codex, Cursor and Copilot read `AGENTS.md`, and Claude Code where there is no `CLAUDE.md`: `init` adds
+`@AGENTS.md` to one. `--no-agents` skips both; without `init`, paste the block. Online, the pages are
+listed in [llms.txt](https://parlajs.github.io/parla/llms.txt), each at its URL with `.md`.
+
+## Essentials
+
+| Framework | Install                         | In a component                                         |
+| --------- | ------------------------------- | ------------------------------------------------------ |
+| React     | `@parlajs/react @parlajs/core`  | `const { t } = useParla([ns])`, under `<Suspense>`     |
+| Solid     | `@parlajs/solid @parlajs/core`  | `const { t } = useParla([ns])`, read as `t()`          |
+| Svelte    | `@parlajs/svelte @parlajs/core` | `const m = useParla([ns])`, then `$derived(await m.t)` |
+| Vue       | `@parlajs/vue @parlajs/core`    | `const { t } = await useParla([ns])`, a ref            |
+| None      | `@parlajs/core`                 | `const t = await parla.load([ns])`                     |
+
+As dev dependencies, `@parlajs/compiler` and the formats the catalogs use: `@parlajs/format-mf2`,
+`@parlajs/format-icu`. The config lists them:
+
+```ts title="parla.config.ts"
+import { defineConfig } from '@parlajs/compiler';
+import { mf2 } from '@parlajs/format-mf2';
+
+export default defineConfig({
+  locales: ['en', 'it'],
+  sourceLocale: 'en',
+  outDir: 'src/parla',
+  formats: { mf2 },
+  namespaces: {
+    checkout: { format: 'mf2', path: 'locales/{locale}/checkout.json' },
+    common: { format: 'mf2', path: 'locales/{locale}/common.json' },
+  },
+});
+```
+
+One catalog per locale and namespace:
+
+```json title="locales/en/checkout.json"
+{
+  "title": "Checkout",
+  "cart": {
+    "items": ".input {$count :number}\n.match $count\none {{{$count} item}}\n* {{{$count} items}}"
+  },
+  "terms": "Accept the {#link}terms{/link}"
+}
+```
+
+```json title="locales/en/common.json"
+{ "save": "Save" }
+```
+
+The Vite plugin, or `parla build`, compiles them into `src/parla/`. The app, with what the types
+reject:
+
+```ts title="src/app.ts"
+import { createParla, matchLocale, type Translations } from '@parlajs/core';
+
+import { catalog } from './parla/catalog.js';
+import { checkout } from './parla/namespaces/checkout.js'; // each from its own module
+import { common } from './parla/namespaces/common.js';
+
+const parla = createParla({
+  catalog,
+  locale: matchLocale(navigator.languages, catalog.locales, catalog.sourceLocale),
+});
+
+const t = await parla.load([checkout]); // a list, even of one; t has only what it loaded
+t.checkout.cart.items({ count: 3 }); // every message is a function
+t.checkout.terms({ link: (children) => `<a href="/terms">${children}</a>` }); // a tag is a callback
+
+// A child asks for what it uses, and a wider t fits.
+const title = (t: Translations<typeof checkout>): string => t.checkout.title();
+title(await parla.load([checkout, common]));
+
+await parla.switchLocale('it'); // loads, then switches; may reject
+
+// @ts-expect-error a list, even of one
+await parla.load(checkout);
+// @ts-expect-error a namespace is an import, not a name
+await parla.load(['checkout']);
+// @ts-expect-error common was not loaded into this t
+t.common.save();
+// @ts-expect-error count is a number
+t.checkout.cart.items({ count: '3' });
+// @ts-expect-error not a locale of the catalog
+await parla.switchLocale('de');
+```
+
+In an adapter, a tag's callback returns its nodes: `(c) => <a href="/terms">{c}</a>` in React. There
+is no `setLocale`, no `t('key')`, no `ready` flag and no barrel of namespaces.

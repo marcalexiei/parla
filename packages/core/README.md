@@ -26,7 +26,8 @@ await parla.switchLocale('it'); // loads what's loaded so far, then switches
 ```
 
 Docs: [`@parlajs/core`](https://parlajs.github.io/parla/core/api/),
-[Server](https://parlajs.github.io/parla/core/server/).
+[Server](https://parlajs.github.io/parla/core/server/). They also ship in `docs/`, for coding agents:
+see [AI agents](https://parlajs.github.io/parla/agents/).
 
 ## License
 

@@ -10,4 +10,4 @@
 '@parlajs/x18n-plugin': patch
 ---
 
-docs: npm version badge in the README
+feat: `@parlajs/core` ships the docs in `docs/` for coding agents, and `parla init` points `AGENTS.md` at them

@@ -9,6 +9,7 @@ build
 *.tsbuildinfo
 .tmp
 .packs
+packages/core/docs
 
 # IDE
 .idea/

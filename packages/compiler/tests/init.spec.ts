@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { build } from '../src/build.ts';
 import { runCommand } from '../src/command.ts';
+import { AGENT_RULES } from '../src/init/agents.ts';
 import { detectManager } from '../src/init/detect.ts';
 
 const tmp = fileURLToPath(new URL('../../../.tmp/init-test', import.meta.url));
@@ -66,6 +67,7 @@ describe('parla init', () => {
       '  created  locales/en/common.json',
       '  created  locales/it/common.json',
       '  created  .gitignore: src/parla/',
+      '  created  AGENTS.md',
       '',
       'Next',
       '  pnpm add @parlajs/react @parlajs/core',
@@ -92,6 +94,7 @@ export default defineConfig({
 `);
     expect(JSON.parse(read('locales/it/common.json'))).toStrictEqual({ hello: 'Hello, {$name}!' });
     expect(read('.gitignore')).toBe('src/parla/\n');
+    expect(read('AGENTS.md')).toBe(`${AGENT_RULES}\n`);
   });
 
   it.each(['mf2', 'icu'])('sets up a project that builds clean in %s', async (format) => {
@@ -179,6 +182,7 @@ export default defineConfig({
     [['init', '--watch'], '--watch works only with build'],
     [['init', '--strict'], '--strict does not work with init'],
     [['build', '--locales', 'en'], '--locales works only with init'],
+    [['build', '--no-agents'], '--agents works only with init'],
   ])('rejects %j', async (args, message) => {
     put('package.json', {});
     const { code, err } = await parla(...args);
@@ -186,6 +190,30 @@ export default defineConfig({
     expect(err.join('\n')).toContain(message);
     expect(existsSync(path.join(tmp, 'parla.config.ts'))).toBe(false);
     expect(existsSync(path.join(tmp, 'parla.config.mts'))).toBe(false);
+  });
+
+  it('appends its rules to AGENTS.md and the import to CLAUDE.md, once', async () => {
+    put('package.json', { type: 'module' });
+    put('AGENTS.md', '# App');
+    put('CLAUDE.md', '# Claude\n');
+    const { out } = await parla('init');
+    expect(out).toContain('  updated  AGENTS.md');
+    expect(out).toContain('  updated  CLAUDE.md');
+    expect(read('AGENTS.md')).toBe(`# App\n\n${AGENT_RULES}\n`);
+    expect(read('CLAUDE.md')).toBe('# Claude\n\n@AGENTS.md\n');
+
+    rmSync(path.join(tmp, 'parla.config.ts'));
+    const again = await parla('init');
+    expect(again.out.filter((line) => line.includes('.md'))).toStrictEqual([]);
+  });
+
+  it('leaves AGENTS.md and CLAUDE.md alone with --no-agents', async () => {
+    put('package.json', {});
+    put('CLAUDE.md', '# Claude\n');
+    const { out } = await parla('init', '--no-agents');
+    expect(out.filter((line) => line.includes('.md'))).toStrictEqual([]);
+    expect(existsSync(path.join(tmp, 'AGENTS.md'))).toBe(false);
+    expect(read('CLAUDE.md')).toBe('# Claude\n');
   });
 
   it('needs a package.json', async () => {

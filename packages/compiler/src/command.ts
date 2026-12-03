@@ -25,6 +25,7 @@ Options
       --format <name>   mf2 or icu (init; default mf2)
       --locales <list>  Comma-separated, source first (init; default en)
       --catalogs <dir>  Catalog folder (init; default locales)
+      --no-agents       Leave AGENTS.md and CLAUDE.md alone (init)
   -h, --help`;
 
 export interface CommandIO {
@@ -48,6 +49,7 @@ const done = (code: number): CommandRun => ({
 
 const ARGS = {
   allowPositionals: true,
+  allowNegative: true,
   options: {
     config: { type: 'string', short: 'c' },
     watch: { type: 'boolean', short: 'w' },
@@ -56,6 +58,7 @@ const ARGS = {
     format: { type: 'string' },
     locales: { type: 'string' },
     catalogs: { type: 'string' },
+    agents: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
   },
 } as const satisfies ParseArgsConfig;
@@ -71,7 +74,7 @@ function parse(args: ReadonlyArray<string>): Parsed | string {
   }
 }
 
-const INIT_ONLY = ['format', 'locales', 'catalogs'] as const;
+const INIT_ONLY = ['format', 'locales', 'catalogs', 'agents'] as const;
 const NOT_INIT = ['config', 'strict', 'json'] as const;
 
 /** Why a known command cannot run as given, or nothing. */

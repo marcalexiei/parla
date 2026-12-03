@@ -17,18 +17,19 @@ Builds catalogs into typed namespaces. Install it, then the
 parla build [--watch]   catalog.js, namespaces/, messages/
 parla check [--json]    validate; exit 1 on errors
             [--strict]  warnings fail too
-parla init              parla.config.ts, catalogs, .gitignore; prints what is left
+parla init              parla.config.ts, catalogs, .gitignore, AGENTS.md; prints what is left
 ```
 
-| Option                | Commands         | Default                              |
-| --------------------- | ---------------- | ------------------------------------ |
-| `-c, --config <file>` | `build`, `check` | `parla.config.ts`                    |
-| `-w, --watch`         | `build`          | Rebuilds on catalog or config change |
-| `--strict`            | `build`, `check` | Warnings exit 1                      |
-| `--json`              | `check`          | Diagnostics as JSON                  |
-| `--format <name>`     | `init`           | `mf2`, or `icu`                      |
-| `--locales <list>`    | `init`           | `en`; comma-separated, source first  |
-| `--catalogs <dir>`    | `init`           | `locales`                            |
+| Option                | Commands         | Default                                |
+| --------------------- | ---------------- | -------------------------------------- |
+| `-c, --config <file>` | `build`, `check` | `parla.config.ts`                      |
+| `-w, --watch`         | `build`          | Rebuilds on catalog or config change   |
+| `--strict`            | `build`, `check` | Warnings exit 1                        |
+| `--json`              | `check`          | Diagnostics as JSON                    |
+| `--format <name>`     | `init`           | `mf2`, or `icu`                        |
+| `--locales <list>`    | `init`           | `en`; comma-separated, source first    |
+| `--catalogs <dir>`    | `init`           | `locales`                              |
+| `--no-agents`         | `init`           | Off: writes the [agent rules](/agents) |
 
 `init` never overwrites: it stops if a config exists, and keeps a catalog that does. It writes
 `parla.config.mts` in a package without `"type": "module"`. It installs nothing; see [Getting started](/getting-started#parla-init).
