@@ -1,0 +1,39 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+
+import { showcase } from '../site.ts';
+
+// oxlint-disable-next-line no-undef -- Astro's own global
+const { entry } = Astro.locals.starlightRoute;
+// Not on subpages, such as React's testing
+const framework = /^adapters\/(?<name>react|solid|svelte|vue)$/.exec(entry.id)?.groups?.['name'];
+---
+
+{
+  framework && (
+    <a class="live-demo not-content" href={`${showcase}${framework}/`} data-framework={framework}>
+      Live demo<span class="sr-only">: the showcase on {entry.data.title}</span>
+      <Icon name="right-arrow" size="1rem" />
+    </a>
+  )
+}
+
+<style>
+  .live-demo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: 999px;
+    background: var(--framework-colour);
+    color: var(--framework-ink);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition: filter 0.15s;
+  }
+
+  .live-demo:hover {
+    filter: brightness(1.1);
+  }
+</style>
