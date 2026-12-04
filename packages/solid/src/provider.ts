@@ -1,4 +1,4 @@
-import { parlaMessage } from '@parlajs/core';
+import { checkInstance, parlaMessage } from '@parlajs/core';
 import type { Locale } from '@parlajs/core';
 import {
   createComponent,
@@ -25,6 +25,7 @@ export function ParlaProvider(props: {
 }): Element {
   const source = createMemo(() => {
     const { parla } = props;
+    checkInstance(parla);
     // A signal, as Solid holds a switch back while data loads: `parla.locale` is ahead of the screen.
     const [locale, setLocale] = createSignal<Locale>(parla.locale);
     onCleanup(

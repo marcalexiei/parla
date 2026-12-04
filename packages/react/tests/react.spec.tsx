@@ -171,6 +171,16 @@ describe('@parlajs/react', () => {
     vi.restoreAllMocks();
   });
 
+  it('warns when handed an instance another copy of core made', () => {
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    render(<ParlaProvider parla={createParla({ catalog })} />);
+    expect(warn).not.toHaveBeenCalled();
+    render(<ParlaProvider parla={{ ...createParla({ catalog }) }} />);
+    expect(warn.mock.calls).toStrictEqual([
+      ['[parla] this instance comes from another copy of @parlajs/core: dedupe it'],
+    ]);
+  });
+
   it('suspends until the namespace loads, renders rich text and switches locale without suspending', async () => {
     const consoleError = vi.spyOn(console, 'error');
     const parla = createParla({ catalog });

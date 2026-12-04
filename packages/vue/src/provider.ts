@@ -1,4 +1,4 @@
-import { parlaMessage } from '@parlajs/core';
+import { checkInstance, parlaMessage } from '@parlajs/core';
 import {
   defineComponent,
   inject,
@@ -6,6 +6,7 @@ import {
   onScopeDispose,
   provide,
   shallowRef,
+  toRaw,
   triggerRef,
 } from 'vue';
 import type { InjectionKey, PropType, ShallowRef, VNodeChild } from 'vue';
@@ -19,6 +20,8 @@ export const ParlaProvider = defineComponent({
   name: 'ParlaProvider',
   props: { parla: { type: Object as PropType<Parla>, required: true } },
   setup(props, { slots }) {
+    // A reactive proxy is not the instance core made.
+    checkInstance(toRaw(props.parla));
     // One instance for life: another may not have loaded what `t` already promised.
     const instance = shallowRef(props.parla);
     // A server, where nothing unsubscribes, never mounts. `onMounted` would wait for a `<Suspense>` above.

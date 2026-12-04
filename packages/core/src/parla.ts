@@ -12,6 +12,20 @@ const FORMAT = 1;
 
 type Resolved = ReadonlyArray<[name: string, id: number]>;
 
+const made = new WeakSet<object>();
+
+/**
+ * Warns, once, when `parla` was made by another copy of this package: an adapter calls it with the
+ * instance it is handed. Next.js loads two copies on purpose, each making its own instances.
+ */
+export function checkInstance(parla: object): void {
+  if (!made.has(parla)) {
+    made.add(parla);
+    // oxlint-disable-next-line no-console -- the app works, with two copies to bundle and keep in step
+    console.warn(parlaMessage('this instance comes from another copy of @parlajs/core: dedupe it'));
+  }
+}
+
 /** Rich text is a `string` unless `wrapRich` says otherwise: every part is then text. */
 export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<Node> {
   const { locales, sourceLocale, format } = options.catalog;
@@ -159,5 +173,6 @@ export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<N
       };
     },
   };
+  made.add(parla);
   return parla;
 }

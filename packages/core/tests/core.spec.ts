@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import {
+  checkInstance,
   createParla,
   direction,
   escapeHtml,
@@ -68,6 +69,22 @@ function makeNamespaces(): {
   };
   return { common, checkout, calls };
 }
+
+describe(checkInstance, () => {
+  it('warns once for an instance another copy made, never for its own', () => {
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    onTestFinished(() => {
+      warn.mockRestore();
+    });
+    const foreign = { ...createParla({ catalog }) };
+    checkInstance(createParla({ catalog }));
+    checkInstance(foreign);
+    checkInstance(foreign);
+    expect(warn.mock.calls).toStrictEqual([
+      ['[parla] this instance comes from another copy of @parlajs/core: dedupe it'],
+    ]);
+  });
+});
 
 describe(createParla, () => {
   it('names the package to update when catalog.js is another format', () => {

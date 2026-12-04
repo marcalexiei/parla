@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApp, defineComponent, h, nextTick, Suspense } from 'vue';
+import { createApp, defineComponent, h, nextTick, reactive, Suspense } from 'vue';
 import type { App, Component, PropType, VNode } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 
@@ -96,6 +96,19 @@ describe('@parlajs/vue', () => {
     }
     document.body.replaceChildren();
     vi.restoreAllMocks();
+  });
+
+  it('warns when handed an instance another copy of core made', () => {
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    const Empty = defineComponent({ setup: () => (): null => null });
+    appOf(createParla({ catalog }), Empty).mount(document.createElement('div'));
+    // As `data()` or `reactive({ parla })` hands it on.
+    appOf(reactive(createParla({ catalog })), Empty).mount(document.createElement('div'));
+    expect(warn).not.toHaveBeenCalled();
+    appOf({ ...createParla({ catalog }) }, Empty).mount(document.createElement('div'));
+    expect(warn.mock.calls).toStrictEqual([
+      ['[parla] this instance comes from another copy of @parlajs/core: dedupe it'],
+    ]);
   });
 
   it('suspends until the namespace loads, renders rich text, then switches locale in place', async () => {

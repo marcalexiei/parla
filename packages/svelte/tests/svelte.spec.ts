@@ -32,6 +32,16 @@ describe('@parlajs/svelte', () => {
     vi.restoreAllMocks();
   });
 
+  it('warns when handed an instance another copy of core made', () => {
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    show({ parla: createParla({ catalog }), child: Shop });
+    expect(warn).not.toHaveBeenCalled();
+    show({ parla: { ...createParla({ catalog }) }, child: Shop });
+    expect(warn.mock.calls).toStrictEqual([
+      ['[parla] this instance comes from another copy of @parlajs/core: dedupe it'],
+    ]);
+  });
+
   it('waits until the namespace loads, renders rich text, then switches locale in place', async () => {
     const parla = createParla({ catalog });
     show({ parla, child: Shop });

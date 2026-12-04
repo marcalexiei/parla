@@ -12,7 +12,7 @@ Built on [`@parlajs/core`](/core/api), as [`@parlajs/react`](/adapters/react) is
 | Suspense                   | `load(list)`: the same list returns the same promise, with `status` and `value` once settled |
 | No Suspense                | `loaded(list)`: `t`, or `undefined` until loaded                                             |
 | Its own node for rich text | `wrapRich(parts)`, typing `Parla<Node>` and `Translations<NS, Node>`                         |
-| One shared locale state    | `@parlajs/core` as a peer dependency, re-exported: a second copy warns                       |
+| One shared locale state    | `@parlajs/core` as a peer dependency; `checkInstance(parla)` warns if another copy made it   |
 
 ```ts
 import { createParla as createCore } from '@parlajs/core';
