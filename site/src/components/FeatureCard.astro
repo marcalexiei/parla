@@ -13,7 +13,9 @@ const { icon, title, href } = Astro.props;
 ---
 
 <a class="feature-card" href={href}>
-  <Icon name={icon} size="1rem" />
-  <strong>{title}</strong>
-  <span><slot /></span>
+  <span class="feature-card-head">
+    <Icon name={icon} size="1.125rem" />
+    <strong>{title}</strong>
+  </span>
+  <span class="feature-card-body"><slot /></span>
 </a>

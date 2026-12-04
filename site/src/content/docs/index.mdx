@@ -60,16 +60,16 @@ One API, per-locale lazy loading, ICU and MessageFormat 2.
     Each message is a function, with params from the message.
   </FeatureCard>
   <FeatureCard icon="approve-check-circle" title="Typed loading" href="/core/loading">
-    `t` has only the namespaces that loaded.
+    `t` has only the namespaces that loaded: no ready flags.
   </FeatureCard>
   <FeatureCard icon="cloud-download" title="Lazy per locale" href="/core/namespaces">
-    One chunk per locale and namespace; the bundler ships only what the app imports.
+    One chunk per locale and namespace; an app ships what it imports.
   </FeatureCard>
   <FeatureCard icon="translate" title="No flash on switch" href="/core/switching-locale">
-    `switchLocale` loads first.
+    `switchLocale` loads first; the old text stays until then.
   </FeatureCard>
   <FeatureCard icon="document" title="ICU and MF2" href="/formats/icu">
-    Pick the syntax per namespace.
+    Pick the syntax per namespace; both compile to the same functions.
   </FeatureCard>
   <FeatureCard icon="list-format" title="Monorepos" href="/core/monorepos">
     One package owns each namespace; the others import it.
