@@ -29,8 +29,8 @@ Import each from its own module, not a barrel, so the bundler splits exactly tho
 
 ## Who may import it
 
-A namespace is an import, so `no-restricted-imports`, in oxlint and ESLint, decides which files use
-it. Keep admin text out of public pages:
+`no-restricted-imports`, in oxlint and ESLint, decides which files import a namespace. Keep admin text
+out of public pages:
 
 ```json title=".oxlintrc.json"
 {
