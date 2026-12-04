@@ -2,7 +2,19 @@
   "$schema": "https://unpkg.com/@changesets/config@4/schema.json",
   "changelog": ["@changesets/changelog-github", { "repo": "parlajs/parla", "disableThanks": true }],
   "commit": false,
-  "fixed": [],
+  "fixed": [
+    [
+      "@parlajs/compiler",
+      "@parlajs/core",
+      "@parlajs/format-icu",
+      "@parlajs/format-mf2",
+      "@parlajs/react",
+      "@parlajs/solid",
+      "@parlajs/svelte",
+      "@parlajs/vue",
+      "@parlajs/x18n-plugin"
+    ]
+  ],
   "linked": [],
   "access": "public",
   "baseBranch": "main",
