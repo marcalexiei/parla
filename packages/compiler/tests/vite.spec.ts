@@ -345,6 +345,7 @@ function partly(missing: Array<string>, title = 'Uno'): void {
 
 describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
   let server: ViteDevServer | undefined;
+
   afterEach(async () => {
     await server?.close();
     server = undefined;

@@ -27,7 +27,10 @@ interface Messages {
 
 const accessorOf = (messages: Messages): object =>
   Object.fromEntries(
-    Object.entries(messages).map(([k, v]) => [k, typeof v === 'string' ? () => v : accessorOf(v)]),
+    Object.entries(messages).map(([k, v]) => [
+      k,
+      typeof v === 'string' ? (): string => v : accessorOf(v),
+    ]),
   );
 
 // What `parla build` emits: one factory per chunk, returning the accessor tree.

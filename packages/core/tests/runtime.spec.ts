@@ -24,7 +24,7 @@ function stubIntl(members: Record<string, unknown>): void {
 /** Hermes' `NumberFormat`, which formats numbers only. Called with `new`. */
 function HermesNumberFormat(): { format: (value: unknown) => string } {
   return {
-    format: (value) => {
+    format: (value): string => {
       if (typeof value === 'bigint') {
         throw new TypeError('Cannot convert BigInt to number');
       }

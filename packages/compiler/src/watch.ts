@@ -39,7 +39,7 @@ function watchFolders(changes: EventTarget): Folders {
       }
     });
   return {
-    follow(config) {
+    follow(config): void {
       // a build may end after `close`
       if (closed) {
         return;
@@ -58,7 +58,7 @@ function watchFolders(changes: EventTarget): Folders {
         }
       }
     },
-    close() {
+    close(): void {
       closed = true;
       for (const watcher of watchers.values()) {
         watcher.close();
@@ -107,7 +107,7 @@ export function rebuildOnChange(
   folders.follow(first);
   return {
     folders: folders.size(),
-    close: () => {
+    close: (): void => {
       clearTimeout(timer);
       folders.close();
     },

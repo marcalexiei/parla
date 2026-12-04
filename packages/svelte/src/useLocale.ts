@@ -10,10 +10,10 @@ export function useLocale(): {
 } {
   const source = useSource();
   return {
-    get locale() {
+    get locale(): Locale {
       return source.locale;
     },
-    get locales() {
+    get locales(): ReadonlyArray<Locale> {
       return source.parla.locales;
     },
     switchLocale: async (locale) => source.parla.switchLocale(locale),

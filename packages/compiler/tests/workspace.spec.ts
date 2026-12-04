@@ -109,12 +109,14 @@ async function bundle(entry: string, out: string): Promise<Bundle> {
   }
   return {
     chunks,
-    run: async (parla) => {
+    run: async (parla): ReturnType<Bundle['run']> => {
       const mod = (await import(pathToFileURL(path.join(root, out, 'main.js')).href)) as Record<
         string,
         (p: Parla) => Promise<Array<string>>
       >;
-      return Object.fromEntries(Object.entries(mod).map(([k, fn]) => [k, async () => fn(parla)]));
+      return Object.fromEntries(
+        Object.entries(mod).map(([k, fn]) => [k, async (): Promise<Array<string>> => fn(parla)]),
+      );
     },
   };
 }

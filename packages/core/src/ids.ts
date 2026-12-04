@@ -65,7 +65,7 @@ export function namespaceIds(locales: ReadonlyArray<Locale>): NamespaceIds {
   };
 
   return {
-    resolve(namespaces) {
+    resolve(namespaces): Array<[name: string, id: number]> {
       const byName = new Map<string, number>();
       for (const ns of namespaces) {
         const id = adopt(ns);
