@@ -130,6 +130,16 @@ export default defineConfig({
     expect(JSON.parse(read('i18n/en/common.json'))).toStrictEqual({ hello: 'Hello, {name}!' });
   });
 
+  it('puts parla build before a build script that type-checks', async () => {
+    put('package.json', {
+      scripts: { build: 'tsc -b && vite build' },
+      devDependencies: { vite: '8' },
+    });
+    const { out } = await parla('init');
+    expect(out).toContain('  package.json, as tsc reads src/parla/ before Vite writes it');
+    expect(out).toContain('    "build": "parla build && tsc -b && vite build"');
+  });
+
   it('notes Svelte’s async option', async () => {
     put('package.json', { devDependencies: { svelte: '5', vite: '8' } });
     const { out } = await parla('init');
