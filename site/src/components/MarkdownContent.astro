@@ -1,0 +1,11 @@
+---
+// Starlight takes one override, and starlight-blog's renders its posts
+import Blog from 'starlight-blog/overrides/MarkdownContent.astro';
+
+import LiveDemo from './LiveDemo.astro';
+---
+
+<Blog>
+  <LiveDemo />
+  <slot />
+</Blog>

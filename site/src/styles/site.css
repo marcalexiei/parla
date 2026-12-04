@@ -88,18 +88,26 @@
 
 [data-framework='react'] {
   --framework-icon: url('../icons/react.svg');
+  --framework-colour: #61dafb;
+  --framework-ink: #000;
 }
 
 [data-framework='solid'] {
   --framework-icon: url('../icons/solid.svg');
+  --framework-colour: #446b9e;
+  --framework-ink: #fff;
 }
 
 [data-framework='svelte'] {
   --framework-icon: url('../icons/svelte.svg');
+  --framework-colour: #ff3e00;
+  --framework-ink: #000;
 }
 
 [data-framework='vue'] {
   --framework-icon: url('../icons/vue.svg');
+  --framework-colour: #42b883;
+  --framework-ink: #000;
 }
 
 /* Links that leave the site: Starlight's own `external` icon. */
