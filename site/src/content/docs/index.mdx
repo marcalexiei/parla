@@ -13,6 +13,7 @@ import { Aside } from '@astrojs/starlight/components';
 import FeatureCard from '../../components/FeatureCard.astro';
 import { HomeDemo } from '../../examples/HomeDemo.tsx';
 import { HeroArt } from '../../home/HeroArt.tsx';
+import { showcase } from '../../site.ts';
 
 <div className="home">
 
@@ -41,7 +42,7 @@ One API, per-locale lazy loading, ICU and MessageFormat 2.
 
 <div className="home-buttons">
 
-[Getting started](/getting-started) [Why Parla](/why) [Showcase](https://parlajs.github.io/parla-showcase/)
+[Getting started](/getting-started) [Why Parla](/why) <a href={showcase}>Showcase</a>
 
 </div>
 
@@ -97,10 +98,10 @@ t.home.terms({ link: (c) => <a href="/terms">{c}</a> });
 ## Your framework
 
 <ul className="home-frameworks">
-  <li className="home-react">[React](/adapters/react)</li>
-  <li className="home-solid">[Solid](/adapters/solid)</li>
-  <li className="home-svelte">[Svelte](/adapters/svelte)</li>
-  <li className="home-vue">[Vue](/adapters/vue)</li>
+  <li data-framework="react">[React](/adapters/react)</li>
+  <li data-framework="solid">[Solid](/adapters/solid)</li>
+  <li data-framework="svelte">[Svelte](/adapters/svelte)</li>
+  <li data-framework="vue">[Vue](/adapters/vue)</li>
 </ul>
 
 </div>

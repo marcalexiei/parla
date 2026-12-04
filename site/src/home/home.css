@@ -126,7 +126,7 @@
   height: 2.25rem;
   margin-bottom: 0.25rem;
   background: var(--icon-color);
-  mask: var(--icon) center / contain no-repeat;
+  mask: var(--framework-icon) center / contain no-repeat;
 }
 
 .home-frameworks p {
@@ -148,23 +148,19 @@
   inset: 0;
 }
 
-.home-react {
-  --icon: url('../icons/react.svg');
+.home-frameworks [data-framework='react'] {
   --icon-color: #149eca;
 }
 
-.home-solid {
-  --icon: url('../icons/solid.svg');
+.home-frameworks [data-framework='solid'] {
   --icon-color: #4f88c6;
 }
 
-.home-svelte {
-  --icon: url('../icons/svelte.svg');
+.home-frameworks [data-framework='svelte'] {
   --icon-color: #ff3e00;
 }
 
-.home-vue {
-  --icon: url('../icons/vue.svg');
+.home-frameworks [data-framework='vue'] {
   --icon-color: #34a36f;
 }
 
