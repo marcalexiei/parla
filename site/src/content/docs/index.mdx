@@ -56,8 +56,8 @@ One API, per-locale lazy loading, ICU and MessageFormat 2.
 </Aside>
 
 <div className="home-cards">
-  <FeatureCard icon="comment-alt" title="Typed messages" href="/core/plurals-and-selects">
-    Each message is a function, with params from the message.
+  <FeatureCard icon="pencil" title="Typed rich text" href="/core/rich-text">
+    Each tag is a typed param; in React, the message returns a `ReactNode`.
   </FeatureCard>
   <FeatureCard icon="approve-check-circle" title="Typed loading" href="/core/loading">
     `t` has only the namespaces that loaded: no ready flags.
@@ -65,10 +65,10 @@ One API, per-locale lazy loading, ICU and MessageFormat 2.
   <FeatureCard icon="cloud-download" title="Lazy per locale" href="/core/namespaces">
     One chunk per locale and namespace; an app ships what it imports.
   </FeatureCard>
-  <FeatureCard icon="translate" title="No flash on switch" href="/core/switching-locale">
+  <FeatureCard icon="random" title="No flash on switch" href="/core/switching-locale">
     `switchLocale` loads first; the old text stays until then.
   </FeatureCard>
-  <FeatureCard icon="document" title="ICU and MF2" href="/formats/icu">
+  <FeatureCard icon="document" title="ICU and MF2" href="/core/plurals-and-selects">
     Pick the syntax per namespace; both compile to the same functions.
   </FeatureCard>
   <FeatureCard icon="list-format" title="Monorepos" href="/core/monorepos">
