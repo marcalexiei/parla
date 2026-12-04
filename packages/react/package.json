@@ -68,8 +68,5 @@
   "peerDependencies": {
     "@parlajs/core": "workspace:^",
     "react": "^19.0.0"
-  },
-  "engines": {
-    "node": "^22.18 || ^24 || >=26"
   }
 }
