@@ -60,7 +60,7 @@
   },
   "peerDependencies": {
     "@parlajs/core": "workspace:^",
-    "svelte": "^5.36.0"
+    "svelte": "^5.55.1"
   },
   "engines": {
     "node": "^22.18 || ^24 || >=26"

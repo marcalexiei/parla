@@ -108,6 +108,27 @@ jobs:
       - name: Build site
         run: pnpm --filter @parlajs/site run build
 
+  # The adapters' tests and lib-check with each peer at the lowest version its range allows.
+  peer-floors:
+    name: Peer floors
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Dependencies
+        uses: marcalexiei/github-actions/setup-node-and-pnpm@e6b11d1c3887def7eb406f71776487cca96c3a7d # v4.2.0
+
+      - name: Test at the peers' floors
+        run: pnpm run test:floors
+
   # Against the base on the same runner, so the runner's speed cancels out. Not needed by CI OK:
   # a regression flags the PR, and a deliberate trade-off can still merge.
   bench:
@@ -190,6 +211,7 @@ jobs:
     needs:
       - build-and-test
       - code-checks
+      - peer-floors
       - github-actions-audit
     permissions:
       actions: read # required to list the run's jobs

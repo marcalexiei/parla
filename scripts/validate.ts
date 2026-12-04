@@ -20,6 +20,7 @@ const CHECKS: Record<string, Array<string>> = {
   'lib-check': ['run', 'lint:lib-check'],
   tests: ['run', 'test:coverage'],
   site: ['run', 'site:build'],
+  floors: ['run', 'test:floors'],
 };
 
 /** Runs the rest after a failure, for when the whole list is more useful than the first one. */

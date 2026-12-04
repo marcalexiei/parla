@@ -33,6 +33,9 @@
       minimumReleaseAge: null,
     },
 
+    // The oldest TypeScript an app may use, which lib-check runs: raised by hand, with the docs.
+    { matchDepNames: ['typescript-5.4'], enabled: false },
+
     // Groups.
     { matchPackageNames: ['vitest', '@vitest/*'], groupName: 'vitest' },
     { matchPackageNames: ['typescript', '@types/*'], groupName: 'typescript' },
