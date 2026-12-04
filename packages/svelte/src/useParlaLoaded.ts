@@ -21,7 +21,7 @@ export function useParlaLoaded<const L extends ReadonlyArray<Namespace>>(
     })();
   });
   return {
-    get t() {
+    get t(): Loaded<L> | undefined {
       const t = source.parla.loaded(namespaces, source.locale);
       if (!t) {
         settle();

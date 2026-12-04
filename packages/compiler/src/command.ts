@@ -42,7 +42,7 @@ export interface CommandRun {
 
 const done = (code: number): CommandRun => ({
   code,
-  close: () => {
+  close: (): void => {
     // nothing to stop
   },
 });

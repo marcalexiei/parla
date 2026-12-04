@@ -34,7 +34,7 @@ export function configFinder(
   let resolved: Array<ResolvedConfig> = [];
   return {
     id: 'parla:configs',
-    async find({ host }) {
+    async find({ host }): ReturnType<LocaleFinder['find']> {
       resolved = await load(host);
       return resolved.flatMap((config) =>
         config.namespaces.flatMap((ns) =>

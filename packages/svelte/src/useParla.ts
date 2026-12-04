@@ -12,7 +12,7 @@ export function useParla<const L extends ReadonlyArray<Namespace>>(
 ): { readonly t: Promise<Loaded<L>> } {
   const source = useSource();
   return {
-    get t() {
+    get t(): Promise<Loaded<L>> {
       return source.parla.load(namespaces, source.locale);
     },
   };

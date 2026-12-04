@@ -12,6 +12,7 @@ export function useParlaLoaded<const L extends ReadonlyArray<Namespace>>(
   const parla = useInstance();
   const settled = shallowRef(0);
   const t = computed(() => {
+    // oxlint-disable-next-line typescript/no-meaningless-void-operator -- reading the ref subscribes the computed to it
     void settled.value;
     return parla.value.loaded(namespaces);
   });

@@ -1,4 +1,5 @@
 import { baseConfig } from '@marcalexiei/oxlint-config/base';
+import { domConfig } from '@marcalexiei/oxlint-config/dom';
 import { nodeConfig } from '@marcalexiei/oxlint-config/node';
 import { reactConfig } from '@marcalexiei/oxlint-config/react';
 import { typescriptConfig } from '@marcalexiei/oxlint-config/typescript';
@@ -186,6 +187,11 @@ export default defineConfig({
         'no-console': 'off',
         'unicorn/no-process-exit': 'off',
       },
+    },
+    {
+      // The adapter specs render into happy-dom.
+      files: ['packages/*/tests/**'],
+      ...domConfig,
     },
     {
       // An ambient declaration file states a module's shape; it imports nothing itself.

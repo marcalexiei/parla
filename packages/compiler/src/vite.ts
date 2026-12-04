@@ -61,12 +61,12 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
   return {
     name: 'parla',
     enforce: 'pre',
-    configResolved(vite) {
+    configResolved(vite): void {
       root = options.root ? path.resolve(vite.root, options.root) : vite.root;
       isBuild = vite.command === 'build';
       ({ logger } = vite);
     },
-    async buildStart() {
+    async buildStart(): Promise<void> {
       const result = await run();
       for (const f of watched()) {
         this.addWatchFile(f);
@@ -78,11 +78,11 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
     resolveId: {
       filter: { id: /\b(?:namespaces\/|catalog\b)/ },
       // On a branch switch, a page may import a namespace the build is about to generate.
-      async handler() {
+      async handler(): Promise<void> {
         await pending?.promise;
       },
     },
-    configureServer(server: ViteDevServer) {
+    configureServer(server: ViteDevServer): void {
       // a save that leaves the config as broken as before repeats nothing
       let failure: string | undefined;
       const rebuild = async (): Promise<void> => {

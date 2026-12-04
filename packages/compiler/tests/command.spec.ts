@@ -216,6 +216,7 @@ async function edit(
 
 describe('parla build --watch', { timeout: 20_000 }, () => {
   let watching: CommandRun | undefined;
+
   afterEach(() => {
     watching?.close();
     watching = undefined;
@@ -313,6 +314,7 @@ const loads = (): number => (globalThis as unknown as { parlaLoads: number }).pa
 
 describe('a config that lists its catalogs from disk', { timeout: 20_000 }, () => {
   let watching: CommandRun | undefined;
+
   afterEach(() => {
     watching?.close();
     watching = undefined;
