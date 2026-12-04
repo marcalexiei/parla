@@ -1,4 +1,6 @@
-import type { Loader, Namespace, NamespaceKind } from '../src/index.ts';
+import type { Namespace, NamespaceKind } from '../src/index.ts';
+
+type Loader = Namespace['load'][string];
 
 interface ShopMessages<Node> {
   title: () => string;

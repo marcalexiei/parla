@@ -58,7 +58,7 @@ suspending.
 | `Translations<typeof ns>`                              | The type of `t` for `ns`, or a union of them; `Node` is `string`                       |
 | `Loaded<L>`                                            | The `t` that `load` returns for a list of namespaces                                   |
 | `Namespace<Name, Kind, L>`                             | A namespace object: `{ name, load }`                                                   |
-| `Catalog`                                              | `{ locales, sourceLocale, fallbacks? }`; `Intl` follows `fallbacks`                    |
+| `Catalog`                                              | `{ format, locales, sourceLocale, fallbacks? }`; `Intl` follows `fallbacks`            |
 | `Locale`                                               | The app's locales, once a catalog is built                                             |
 | `Text`                                                 | A message without params or markup: `() => string`                                     |
 | `WrapRich<Node>`                                       | Joins rich parts into one node; see [Writing an adapter](/adapters/writing-an-adapter) |
@@ -66,3 +66,6 @@ suspending.
 | `LocaleRegistry`, `FunctionRegistry`, `MarkupRegistry` | Augmented by generated code; never by hand                                             |
 
 Load one copy of `@parlajs/core`: a library makes it a `peerDependency`. A second copy warns.
+
+`createParla` throws when `catalog.js` comes from a compiler of another version, naming the package
+to update.

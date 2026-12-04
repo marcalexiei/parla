@@ -12,7 +12,7 @@ import Root from './Root.svelte';
 import Shop from './Shop.svelte';
 import { broken, shop } from './shop.ts';
 
-const catalog: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+const catalog: Catalog = { locales: ['en', 'it'], sourceLocale: 'en', format: 1 };
 
 const mounted: Array<Record<string, unknown>> = [];
 const text = (selector: string): string | null | undefined =>

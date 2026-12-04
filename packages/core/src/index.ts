@@ -15,26 +15,9 @@ export { escapeHtml } from './escape.ts';
 export type { Parla, ParlaOptions } from './instance.ts';
 export { matchLocale } from './match.ts';
 export { parlaMessage } from './message.ts';
-export type {
-  Loaded,
-  Loader,
-  MessageFactory,
-  MessageModule,
-  Namespace,
-  NamespaceKind,
-  Text,
-  Translations,
-} from './namespace.ts';
+export type { Loaded, Namespace, NamespaceKind, Text, Translations } from './namespace.ts';
 export { createParla } from './parla.ts';
-export {
-  createRuntime,
-  type MessageFunction,
-  type MessageFunctionInput,
-  type MessageRuntime,
-  type RuntimeOptions,
-  type SelectorValue,
-  type WrapRich,
-} from './runtime.ts';
+export type { MessageFunction, MessageFunctionInput, WrapRich } from './runtime.ts';
 
 const INSTANCE = Symbol.for('parlajs.core');
 const marker = {};

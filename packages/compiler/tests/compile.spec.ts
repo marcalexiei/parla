@@ -1,9 +1,9 @@
-import { createRuntime } from '@parlajs/core';
 import { icu } from '@parlajs/format-icu';
 import { mf2 } from '@parlajs/format-mf2';
 import type { Model } from 'messageformat';
 import { describe, expect, it } from 'vitest';
 
+import { createRuntime } from '../../core/src/runtime.ts';
 import { compileMessage } from '../src/compile/compile.ts';
 import type { CustomFunctions, MessageInfo } from '../src/compile/info.ts';
 import { ModuleScope } from '../src/compile/scope.ts';

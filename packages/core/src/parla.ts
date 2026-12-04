@@ -7,12 +7,19 @@ import type { Reads, Settled } from './reads.ts';
 import { accessorIn, sharedBy, sharedIn } from './shared.ts';
 
 const RETRY_AFTER_MS = 1000;
+// Raised with every change to what generated code calls; `catalogModule` in the compiler writes it.
+const FORMAT = 1;
 
 type Resolved = ReadonlyArray<[name: string, id: number]>;
 
 /** Rich text is a `string` unless `wrapRich` says otherwise: every part is then text. */
 export function createParla<Node = string>(options: ParlaOptions<Node>): Parla<Node> {
-  const { locales, sourceLocale } = options.catalog;
+  const { locales, sourceLocale, format } = options.catalog;
+  if (format !== FORMAT) {
+    throw new Error(
+      parlaMessage(`catalog.js needs another @parlajs/${format > FORMAT ? 'core' : 'compiler'}`),
+    );
+  }
   const { resolve, loaderOf } = namespaceIds(locales);
   let current: Locale = options.locale ?? sourceLocale;
   const listeners = new Set<() => void>();

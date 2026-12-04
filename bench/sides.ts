@@ -7,13 +7,8 @@ import { expect } from 'vitest';
 import type { Bench, BenchFn, BenchRunOptions } from 'vitest';
 
 import type { build, formatDiagnostic } from '../packages/compiler/src/index.ts';
-import type {
-  Catalog,
-  createParla,
-  Loader,
-  MessageModule,
-  Namespace,
-} from '../packages/core/src/index.ts';
+import type { Catalog, createParla, Namespace } from '../packages/core/src/index.ts';
+import type { Loader, MessageModule } from '../packages/core/src/namespace.ts';
 
 import { writeFixture } from './fixture.ts';
 import { runtimeSizes } from './size.ts';

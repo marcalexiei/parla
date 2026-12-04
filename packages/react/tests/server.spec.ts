@@ -16,7 +16,7 @@ const notes = {
     }),
   },
 };
-const parla = entry.createParla({ catalog: { locales: ['en'], sourceLocale: 'en' } });
+const parla = entry.createParla({ catalog: { locales: ['en'], sourceLocale: 'en', format: 1 } });
 const { notes: t } = await parla.load([notes]);
 const node = t.hi({ b: (children) => createElement('b', null, children) });
 console.log(JSON.stringify({
@@ -42,7 +42,7 @@ describe('the react-server condition', () => {
     );
     expect(run.stderr).toBe('');
     expect(JSON.parse(run.stdout)).toStrictEqual({
-      exports: ['createParla', 'createRuntime', 'direction', 'matchLocale', 'parseAcceptLanguage'],
+      exports: ['createParla', 'direction', 'matchLocale', 'parseAcceptLanguage'],
       rich: true,
       bold: 'b',
       plain: 'Plain',
