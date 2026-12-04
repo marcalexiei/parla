@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import type { ParseArgsConfig } from 'node:util';
 
@@ -26,7 +27,11 @@ Options
       --locales <list>  Comma-separated, source first (init; default en)
       --catalogs <dir>  Catalog folder (init; default locales)
       --no-agents       Leave AGENTS.md alone (init)
+  -v, --version
   -h, --help`;
+
+/** `n word`, with an `s` unless n is 1. */
+const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export interface CommandIO {
   readonly cwd: string;
@@ -60,6 +65,7 @@ const ARGS = {
     catalogs: { type: 'string' },
     agents: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
+    version: { type: 'boolean', short: 'v' },
   },
 } as const satisfies ParseArgsConfig;
 
@@ -127,7 +133,29 @@ function reportFailure(
 
 function filesOf({ written, removed }: BuildResult): string {
   const gone = removed.length > 0 ? ` · ${removed.length} removed` : '';
-  return ` · ${written.length} files written${gone}`;
+  return ` · ${count(written.length, 'file')} written${gone}`;
+}
+
+const COMMANDS = new Set(['build', 'check', 'init']);
+
+/** `--version`, `--help`, or the help after naming a command that is not one. */
+function runInfo(
+  command: string | undefined,
+  { values, log, error }: { values: Parsed['values'] } & Omit<CommandIO, 'cwd'>,
+): CommandRun {
+  if (values.version) {
+    // `../` from `src/` and from `build/` alike
+    const { version } = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    ) as { version: string };
+    log(version);
+    return done(0);
+  }
+  if (command && !values.help) {
+    error(`parla: unknown command "${command}"`);
+  }
+  log(HELP);
+  return done(values.help ? 0 : 1);
 }
 
 /** Runs `parla <args>`: the exit code, and in watch mode the watchers that keep it running. */
@@ -142,9 +170,8 @@ export async function runCommand(
   }
   const { values, positionals } = parsed;
   const [command, extra] = positionals;
-  if (values.help || !command || !['build', 'check', 'init'].includes(command)) {
-    log(HELP);
-    return done(values.help ? 0 : 1);
+  if (values.version || values.help || !command || !COMMANDS.has(command)) {
+    return runInfo(command, { values, log, error });
   }
   const problem = misuse(command, { extra, values });
   if (problem) {
@@ -174,7 +201,7 @@ export async function runCommand(
       const ms = Math.round(performance.now() - started);
       const files = write ? filesOf(result) : '';
       log(
-        `parla ${command}: ${config.namespaces.length} namespaces × ${config.locales.length} locales · ${errors} errors · ${warnings} warnings · ${ms}ms${files}`,
+        `parla ${command}: ${count(config.namespaces.length, 'namespace')} × ${count(config.locales.length, 'locale')} · ${count(errors, 'error')} · ${count(warnings, 'warning')} · ${ms}ms${files}`,
       );
     }
     return {
