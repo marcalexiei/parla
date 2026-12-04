@@ -1,0 +1,116 @@
+---
+title: 'Next.js'
+description: The App Router, with the request's locale on the server and in the browser.
+---
+
+import PackageManagers from '../../../components/PackageManagers.astro';
+
+<PackageManagers
+  add="@parlajs/react @parlajs/core"
+  dev="@parlajs/compiler @parlajs/format-mf2 concurrently"
+/>
+
+[`parla init`](/getting-started#parla-init) sees `next` and prints these steps. Next.js has no Vite,
+so the CLI builds the catalogs, before Next does, and `concurrently` runs the watcher beside it on any
+system:
+
+```json
+{
+  "scripts": {
+    "dev": "parla build && concurrently -k \"parla build --watch\" \"next dev\"",
+    "build": "parla build && next build"
+  }
+}
+```
+
+A package without `"type": "module"`, as `create-next-app` makes, names the config
+`parla.config.mts`. Add `src/parla/` to `.gitignore`.
+
+## The request's locale
+
+An instance cannot pass from server to client, so each side makes its own for the request's locale:
+
+```ts
+// app/locale.ts
+import { matchLocale, parseAcceptLanguage } from '@parlajs/react';
+import { headers } from 'next/headers';
+
+import { catalog } from '../src/parla/catalog.js';
+
+export async function requestLocale() {
+  const requested = parseAcceptLanguage((await headers()).get('accept-language'));
+  return matchLocale(requested, catalog.locales, catalog.sourceLocale);
+}
+```
+
+## Client components
+
+A `'use client'` provider makes the browser's instance, once:
+
+```tsx
+// app/providers.tsx
+'use client';
+import { createParla, ParlaProvider } from '@parlajs/react';
+import type { Locale } from '@parlajs/react';
+import { Suspense, useState } from 'react';
+import type { ReactNode } from 'react';
+
+import { catalog } from '../src/parla/catalog.js';
+
+export function Providers({ locale, children }: { locale: Locale; children: ReactNode }) {
+  const [parla] = useState(() => createParla({ catalog, locale }));
+  return (
+    <ParlaProvider parla={parla}>
+      <Suspense fallback={null}>{children}</Suspense>
+    </ParlaProvider>
+  );
+}
+```
+
+```tsx
+// app/layout.tsx
+import { direction } from '@parlajs/react';
+import type { ReactNode } from 'react';
+
+import { requestLocale } from './locale';
+import { Providers } from './providers';
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = await requestLocale();
+  return (
+    <html lang={locale} dir={direction(locale)}>
+      <body>
+        <Providers locale={locale}>{children}</Providers>
+      </body>
+    </html>
+  );
+}
+```
+
+Client components then call [`useParla` and `useLocale`](/adapters/react) as anywhere.
+
+## Server Components
+
+They have no provider: each makes an instance, which shares what it loads with the other instances
+of the request's locale.
+
+```tsx
+// app/page.tsx
+import { createParla } from '@parlajs/react';
+
+import { catalog } from '../src/parla/catalog.js';
+import { checkout } from '../src/parla/namespaces/checkout.js';
+import { requestLocale } from './locale';
+
+export default async function Page() {
+  const parla = createParla({ catalog, locale: await requestLocale() });
+  const t = await parla.load([checkout]);
+  return <h1>{t.checkout.title()}</h1>;
+}
+```
+
+`switchLocale` switches the browser only. To switch Server Components too, store the choice in a
+cookie that `requestLocale` reads before the header, then call `router.refresh()`.
+
+Next.js loads `@parlajs/core` once for Server Components and once for server rendering. Each makes
+its own instances, so nothing warns.

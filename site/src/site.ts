@@ -61,6 +61,7 @@ export const sidebar = [
         items: [
           { label: 'Overview', slug: 'adapters/react' },
           { label: 'Testing', slug: 'adapters/react-testing' },
+          { label: 'Next.js', slug: 'adapters/nextjs' },
         ],
       },
       { label: 'Solid', slug: 'adapters/solid', attrs: { 'data-framework': 'solid' } },
