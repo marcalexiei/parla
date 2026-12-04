@@ -18,7 +18,12 @@ export default defineConfig({
     },
     'packages/*': {},
     site: {
-      entry: ['parla.config.ts', 'src/content/docs/**/*.mdx'],
+      // the blog's overrides are set by a plugin, where knip does not look
+      entry: [
+        'parla.config.ts',
+        'src/content/docs/**/*.mdx',
+        'src/components/{MarkdownContent,ThemeSelect}.astro',
+      ],
     },
     'packages/format-icu': {
       // the types of `@messageformat/parser` import `moo`; `skipLibCheck: false` needs them
