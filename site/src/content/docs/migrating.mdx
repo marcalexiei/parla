@@ -39,12 +39,13 @@ The plural suffixes become one message:
 
 Calls name the namespace and key instead of a string, so a missing key fails `tsc`:
 
-| i18next                                               | Parla                                                      |
-| ----------------------------------------------------- | ---------------------------------------------------------- |
-| `t('checkout:cart.items', { count })`                 | `t.checkout.cart.items({ count })`                         |
-| `useTranslation('checkout')`                          | `useParla([checkout])`                                     |
-| `i18n.changeLanguage('it')`                           | `switchLocale('it')`, from `useLocale()`                   |
-| `<Trans i18nKey="terms" components={{ 1: <a /> }} />` | `t.legal.terms({ link: (children) => <a>{children}</a> })` |
+| i18next                                               | Parla                                                            |
+| ----------------------------------------------------- | ---------------------------------------------------------------- |
+| `t('checkout:cart.items', { count })`                 | `t.checkout.cart.items({ count })`                               |
+| `useTranslation('checkout')`                          | `useParla([checkout])`                                           |
+| `i18n.changeLanguage('it')`                           | `switchLocale('it')`, from `useLocale()`                         |
+| `t('help.steps', { returnObjects: true })`, an array  | [`Object.values(t.help.steps)`](/core/namespaces#keys-from-data) |
+| `<Trans i18nKey="terms" components={{ 1: <a /> }} />` | `t.legal.terms({ link: (children) => <a>{children}</a> })`       |
 
 ## From react-intl
 

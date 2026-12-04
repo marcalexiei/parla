@@ -75,6 +75,17 @@ const label = hasKey(status, code) ? status[code]() : code;
 
 Keys are strings: pass a number as `String(n)`.
 
+A catalog has no arrays: a list is a group keyed `0`, `1`, …, which `Object.values` reads in numeric
+order, as JavaScript orders integer keys. An item added later then shows without a code change:
+
+```json
+{ "steps": { "0": "Pick a size", "1": "Add to cart", "2": "Check out" } }
+```
+
+```ts
+const steps = Object.values(t.help.steps).map((step) => step());
+```
+
 The call needs the params of every message in the group. For a path, `cart.items`, narrow level by level:
 TypeScript cannot check the params of a message it does not know. [x18n](/tooling/x18n) counts the whole group
 as used.
