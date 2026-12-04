@@ -37,6 +37,8 @@ export default defineConfig({
       description,
       logo: { light: './public/logo.svg', dark: './public/logo-dark.svg', replacesTitle: true },
       favicon: '/icon.svg',
+      // `docs/404.md` renders it, through the docs route
+      disable404Route: true,
       social: [{ icon: 'github', label: 'GitHub', href: repo }],
       editLink: { baseUrl: `${repo}/edit/main/site/src/content/docs/` },
       // Code on the page's own background
