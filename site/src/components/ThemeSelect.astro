@@ -1,0 +1,27 @@
+---
+import Default from '@astrojs/starlight/components/ThemeSelect.astro';
+import BlogLinks from 'starlight-blog/components/ThemeSelect.astro';
+
+import { showcase } from '../site.ts';
+---
+
+<a class="showcase-link" href={showcase}>Showcase</a>
+<BlogLinks />
+<Default><slot /></Default>
+
+<style>
+  /* As starlight-blog's Blog link beside it; the sidebar has it on narrow screens. */
+  .showcase-link {
+    display: none;
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 50rem) {
+    .showcase-link {
+      display: block;
+    }
+  }
+</style>

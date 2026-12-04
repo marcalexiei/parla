@@ -4,6 +4,7 @@ export const base = '/parla';
 export const description =
   'Type-safe i18n: one API, per-locale lazy loading, ICU and MessageFormat 2.';
 export const repo = 'https://github.com/parlajs/parla';
+export const showcase = 'https://parlajs.github.io/parla-showcase/';
 
 // `slug` fails the build for a page that does not exist
 export const sidebar = [
@@ -91,7 +92,7 @@ export const sidebar = [
     label: 'Links',
     items: [
       { label: 'GitHub', link: repo },
-      { label: 'Showcase', link: 'https://parlajs.github.io/parla-showcase/' },
+      { label: 'Showcase', link: showcase },
       {
         label: 'Benchmarks',
         link: 'https://github.com/parlajs/parla-benchmark',
