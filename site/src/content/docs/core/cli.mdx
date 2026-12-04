@@ -58,7 +58,8 @@ Any bundler with `import()` works. Run the compiler beside it, with `concurrentl
 
 ## Diagnostics
 
-Each diagnostic has a `level`, a `code`, and `namespace`, `locale`, `key`, `file`. The text output, and
+Each diagnostic has a `level`, a `code`, and `namespace`, `locale`, `key`, `file`, and the key's
+`line` and `column` where the file has it, printed as `file:line:column`. The text output, and
 its counts, have one line per problem, naming its first keys; `--json` lists them all.
 
 | Code                  | Level                                                         |

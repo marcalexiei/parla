@@ -15,6 +15,7 @@ export {
   type FormatAdapter,
   type NamespaceConfig,
   type ParlaConfig,
+  type Position,
   type ResolvedConfig,
   type ResolvedNamespace,
 } from './config/config.ts';

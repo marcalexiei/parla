@@ -6,6 +6,9 @@ interface Located {
   locale?: string;
   key?: string;
   file?: string;
+  /** Where `key` is written in `file`, when its format can tell. */
+  line?: number;
+  column?: number;
 }
 
 /** Fails the build. A missing file is one only in the source locale. */
@@ -50,7 +53,9 @@ const printable = (text: string): string =>
 export function formatDiagnostic(d: Diagnostic, root?: string): string {
   const where = [d.namespace, d.locale, d.key].filter(Boolean).join(' › ');
   // `/` on Windows too, where its terminals open both.
-  const file = d.file && root ? ` (${path.relative(root, d.file).replaceAll(path.sep, '/')})` : '';
+  const at = d.line === undefined ? '' : `:${d.line}:${d.column}`;
+  const file =
+    d.file && root ? ` (${path.relative(root, d.file).replaceAll(path.sep, '/')}${at})` : '';
   return printable(
     `${d.level === 'error' ? 'error  ' : 'warning'} [${d.code}] ${where}: ${d.message}${file}`,
   );
@@ -90,7 +95,10 @@ export function formatDiagnostics(
 export function unreported(): (diagnostics: ReadonlyArray<Diagnostic>) => Array<Diagnostic> {
   let last = new Set<string>();
   return (diagnostics) => {
-    const ids = diagnostics.map((d) => JSON.stringify(d));
+    // A key that only moved is the same problem.
+    const ids = diagnostics.map((d) =>
+      JSON.stringify(d, (k, v: unknown) => (k === 'line' || k === 'column' ? undefined : v)),
+    );
     const fresh = diagnostics.filter((_, i) => !last.has(ids[i] ?? ''));
     last = new Set(ids);
     return fresh;

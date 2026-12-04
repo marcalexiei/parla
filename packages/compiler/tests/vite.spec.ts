@@ -452,13 +452,18 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
     await server.listen();
     const address = server.httpServer?.address() as AddressInfo | undefined;
     const sockets: Array<WebSocket> = [];
+    const links: Array<unknown> = [];
     /** A page: what the dev server sends it. */
     const open = (): Array<string> => {
       const received: Array<string> = [];
       const socket = new WebSocket(`ws://localhost:${address?.port}`, 'vite-hmr');
       socket.addEventListener('message', ({ data }) => {
-        const payload = JSON.parse(String(data)) as { type: string; err?: { message: string } };
+        const payload = JSON.parse(String(data)) as {
+          type: string;
+          err?: { message: string; loc?: unknown };
+        };
         received.push(payload.err?.message ?? payload.type);
+        links.push(payload.err?.loc);
       });
       sockets.push(socket);
       return received;
@@ -468,7 +473,7 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
       expect(page).toStrictEqual(['connected']);
     });
     const broken = expect.stringMatching(
-      /^error {3}\[invalid-syntax\] app › it › title: .* \(locales\/it\/app\.json\)$/,
+      /^error {3}\[invalid-syntax\] app › it › title: .* \(locales\/it\/app\.json:2:3\)$/,
     ) as unknown;
     await writeUntil(
       path.join(app, 'locales/it/app.json'),
@@ -477,6 +482,11 @@ describe('the Vite plugin warns once', { timeout: 20_000 }, () => {
         expect(page).toContainEqual(broken);
       },
     );
+    expect(links).toContainEqual({
+      file: path.join(app, 'locales/it/app.json'),
+      line: 2,
+      column: 3,
+    });
     // The watcher's last events: what comes after is sent because the page connects.
     await new Promise((resolve) => {
       setTimeout(resolve, 300);

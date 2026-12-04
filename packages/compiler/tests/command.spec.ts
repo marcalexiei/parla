@@ -36,7 +36,7 @@ function fixture(): void {
 const MISSING =
   'warning [missing-translation] app › it › b, c: untranslated, using "en" (locales/it/app.json)';
 const UNKNOWN =
-  'warning [unknown-key] app › it › old: not in "en", so dropped: add it there or remove it (locales/it/app.json)';
+  'warning [unknown-key] app › it › old: not in "en", so dropped: add it there or remove it (locales/it/app.json:3:3)';
 
 /** Runs `parla <args>` in the fixture, keeping what it prints. */
 async function parla(
