@@ -17,14 +17,41 @@ t.common.save();
 
 It is `{ name, load }`, one chunk loader per locale; its `.d.ts` types every message.
 
-| Because a namespace is an import  |                                                                       |
-| --------------------------------- | --------------------------------------------------------------------- |
-| The bundler ships what you import | Nothing lists every namespace, so none ships by accident              |
-| The types follow                  | `tsc` reads only the `.d.ts` of imported namespaces                   |
-| Tooling follows                   | Tools such as [x18n](/tooling/x18n) read which namespaces a file uses |
-| A name does not type-check        | `parla.load(['checkout'])` is an error                                |
+| Because a namespace is an import  |                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| The bundler ships what you import | Nothing lists every namespace, so none ships by accident                |
+| The types follow                  | `tsc` reads only the `.d.ts` of imported namespaces                     |
+| Tooling follows                   | Tools such as [x18n](/tooling/x18n) read which namespaces a file uses   |
+| Lint follows                      | [`no-restricted-imports`](#who-may-import-it) keeps one out of a folder |
+| A name does not type-check        | `parla.load(['checkout'])` is an error                                  |
 
 Import each from its own module, not a barrel, so the bundler splits exactly those chunks.
+
+## Who may import it
+
+A namespace is an import, so `no-restricted-imports`, in oxlint and ESLint, decides which files use
+it. Keep admin text out of public pages:
+
+```json title=".oxlintrc.json"
+{
+  "overrides": [
+    {
+      "files": ["src/pages/public/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": ["**/namespaces/admin*"]
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+ESLint takes the same options in a `files` block. To keep a feature folder to its own namespaces,
+restrict `**/namespaces/*` and allow `!**/namespaces/cart.js`.
 
 ## Names
 
