@@ -15,6 +15,7 @@ nested or dotted. List each file in [`namespaces`](/core/config), then rewrite i
 | ------------------------------------- | ----------------------------------------- | ----------------------------- |
 | `Hello {{name}}`                      | `Hello {$name}`                           | `Hello {name}`                |
 | `{{price, number}}`                   | `{$price :number}`                        | `{price, number}`             |
+| `{{n}}`, 1.33125: printed whole       | 1.331: `maximumFractionDigits=6` for more | 1.331: `::.######` for more   |
 | `key_one`, `key_other`: two keys      | one key, `.match` on `$count`             | one key, `{count, plural, …}` |
 | `key_zero`                            | a `0 {{…}}` variant                       | an `=0 {…}` case              |
 | `key_male`, `key_female`: a `context` | `.match` on a `:string` param             | `{gender, select, …}`         |

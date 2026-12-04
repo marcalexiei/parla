@@ -39,5 +39,8 @@ export default defineConfig({
 
 `:number`, `:integer` and `:percent` select by the number they write: `1.0` is plural in English.
 
+`{$n}` and `:number` round as `Intl.NumberFormat` does, to three decimals: 1.33125 is 1.331.
+`maximumFractionDigits=6` keeps six, or pass a string.
+
 The spec: [messageformat.unicode.org](https://messageformat.unicode.org). The same messages in ICU:
 [Plurals and selects](/core/plurals-and-selects).
