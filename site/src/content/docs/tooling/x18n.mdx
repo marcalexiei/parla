@@ -42,6 +42,8 @@ A key chosen at run time, `t.ns.group[key]()`, or a group or namespace passed on
 counts every key under it as used. x18n reads no types, so annotate a callback's `t`:
 `(t: Translations<typeof ns>) => t.ns.key()`.
 
+`parla check` reads usages with the same scanner, for [unused messages](/core/cli#unused-messages).
+
 For templates, add their extensions to `usage.include`. A namespace counts only when imported from
 its `namespaces/{ns}.js`. A catalog read through [`parseFile`](/formats/writing-an-adapter#catalog-files)
 needs an x18n format for its extension too, since x18n also writes it.

@@ -12,7 +12,7 @@ import path from 'node:path';
 
 import type { ResolvedConfig } from '../config/config.ts';
 
-import { catalogDeclaration, catalogModule, MARK } from './modules.ts';
+import { catalogDeclaration, catalogModule, HEADER, MARK, PRUNED } from './modules.ts';
 
 /**
  * Writes through a dotted temp file and a rename: builds run at once (one per app of a monorepo, the
@@ -38,6 +38,18 @@ function isGenerated(file: string): boolean {
     return readFileSync(file, 'utf8').startsWith(MARK);
   } catch {
     // a parallel build removed it first
+    return false;
+  }
+}
+
+/** A chunk in `outDir` that a pruned build wrote, which a build without pruning must replace. */
+export function isPruned(file: string, outDir: string): boolean {
+  if (!file.startsWith(path.join(outDir, 'messages') + path.sep)) {
+    return false;
+  }
+  try {
+    return readFileSync(file, 'utf8').startsWith(`${HEADER}${PRUNED}`);
+  } catch {
     return false;
   }
 }

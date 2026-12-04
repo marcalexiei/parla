@@ -18,6 +18,7 @@ export {
   type Position,
   type ResolvedConfig,
   type ResolvedNamespace,
+  type UsageConfig,
 } from './config/config.ts';
 export { loadConfig } from './config/load.ts';
 export {

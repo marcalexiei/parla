@@ -4,6 +4,7 @@ import type { ParlaConfig } from './config.ts';
 type Check = (value: unknown) => boolean;
 
 const isString: Check = (value) => typeof value === 'string';
+const isBoolean: Check = (value) => typeof value === 'boolean';
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const arrayOf =
@@ -31,6 +32,14 @@ const CONFIG: Record<string, readonly [Check, string]> = {
   markup: [arrayOf(isString), 'an array of tag names'],
   formats: [recordOf((f) => isObject(f) && typeof f['parse'] === 'function'), 'imported formats'],
   runtime: [isString, 'a package name'],
+  usage: [isObject, 'an object of { include, exclude, callees, prune }'],
+};
+
+const USAGE: Record<string, readonly [Check, string]> = {
+  include: [arrayOf(isString), 'an array of globs'],
+  exclude: [arrayOf(isString), 'an array of globs'],
+  callees: [arrayOf(isString), 'an array of hook names'],
+  prune: [isBoolean, 'a boolean'],
 };
 
 const NAMESPACE: Record<string, readonly [Check, string]> = {
@@ -81,6 +90,13 @@ function checkKeys(
 /** Node strips a config's types unchecked: a misspelled key would fall back to its default. */
 export function checkShape(config: Record<string, unknown>): ParlaConfig {
   checkKeys(config, { shape: CONFIG, where: '' });
+  const { usage } = config;
+  if (isObject(usage)) {
+    checkKeys(usage, { shape: USAGE, where: 'usage: ' });
+    if (usage['include'] === undefined) {
+      throw new ConfigError('usage: "include" is missing');
+    }
+  }
   for (const [name, ns] of Object.entries((config['namespaces'] as object | undefined) ?? {})) {
     const where = `Namespace "${name}": `;
     if (!isObject(ns)) {

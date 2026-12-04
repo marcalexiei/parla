@@ -187,7 +187,7 @@ export async function runCommand(
 
   const run = async (): Promise<{ failed: boolean; config: ResolvedConfig }> => {
     const started = performance.now();
-    const result = await build({ cwd, config: values.config, write });
+    const result = await build({ cwd, config: values.config, write, usage: !values.watch });
     const { diagnostics, config } = result;
     const reports = formatDiagnostics(diagnostics);
     const errors = reports.filter((r) => r.level === 'error').length;

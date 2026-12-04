@@ -9,7 +9,7 @@ import { missingPlurals, samePlurals } from '../plurals.ts';
 
 import { inherits, mismatches, omissions } from './checks.ts';
 import { emitFactory, treeOf } from './chunk.ts';
-import { HEADER } from './modules.ts';
+import { HEADER, PRUNED } from './modules.ts';
 import type { Entry } from './read.ts';
 
 type Messages = Map<string, { info: MessageInfo; source: string }>;
@@ -22,6 +22,8 @@ export interface LocaleInput {
   /** The source locale's messages, filled by its own call, which comes first. */
   readonly sourceInfo: Messages;
   readonly diagnostics: Array<Diagnostic>;
+  /** Whether the chunk has a key: all are compiled, for their diagnostics. */
+  readonly keep: (key: string) => boolean;
 }
 
 interface Context extends LocaleInput {
@@ -78,9 +80,30 @@ function compare(
   }
 }
 
+/** A translation's keys the source lacks. */
+function reportUnknown(
+  source: ReadonlyMap<string, Entry>,
+  { config, own, reported, at }: Context,
+): void {
+  // A source that failed to parse may have the key.
+  if (reported.has(config.sourceLocale)) {
+    return;
+  }
+  for (const key of own.keys()) {
+    if (!source.has(key) && !reported.has(`${config.sourceLocale}\0${key}`)) {
+      at({
+        level: 'warning',
+        code: 'unknown-key',
+        key,
+        message: `not in "${config.sourceLocale}", so dropped: add it there or remove it`,
+      });
+    }
+  }
+}
+
 /** One locale's chunk of a namespace: every source key, translated or borrowed. */
 export function compileLocale(locale: string, input: LocaleInput): string {
-  const { config, ns, catalogs, reported, sourceInfo, diagnostics } = input;
+  const { config, ns, catalogs, sourceInfo, diagnostics, keep } = input;
   const source = catalogs.get(config.sourceLocale) ?? new Map<string, Entry>();
   const own = catalogs.get(locale) ?? new Map<string, Entry>();
   const at = (d: Unplaced): void => {
@@ -95,29 +118,19 @@ export function compileLocale(locale: string, input: LocaleInput): string {
     at,
   };
 
-  // A source that failed to parse may have the key.
-  if (!reported.has(config.sourceLocale)) {
-    for (const key of own.keys()) {
-      if (source.has(key) || reported.has(`${config.sourceLocale}\0${key}`)) {
-        continue;
-      }
-      at({
-        level: 'warning',
-        code: 'unknown-key',
-        key,
-        message: `not in "${config.sourceLocale}", so dropped: add it there or remove it`,
-      });
-    }
-  }
+  reportUnknown(source, ctx);
 
   const scope = new ModuleScope();
   const messages: Array<[key: string, fn: string]> = [];
+  let pruned = false;
   for (const [key, srcEntry] of source) {
     const { entry = srcEntry, from } = entryFor(key, ctx);
+    const kept = keep(key);
     let compiled;
     try {
       compiled = compileMessage(entry.model, {
-        scope,
+        // A message left out leaves its constants out too.
+        scope: kept ? scope : new ModuleScope(),
         custom: config.functions,
         pluralsOf: from === locale || samePlurals(from, locale) ? undefined : from,
       });
@@ -135,11 +148,15 @@ export function compileLocale(locale: string, input: LocaleInput): string {
       sourceInfo.set(key, { info: compiled.info, source: srcEntry.source });
     }
     compare(key, { compiled, ctx });
+    if (!kept) {
+      pruned = true;
+      continue;
+    }
     // A message that never reads `p` takes no default, so a call without params allocates nothing.
     const param = /\bp\b/.test(compiled.body) ? 'p = {}' : 'p';
     messages.push([key, `(${param}) => ${compiled.body}`]);
   }
 
   const consts = scope.consts.length > 0 ? `${scope.consts.join('\n')}\n` : '';
-  return `${HEADER}${consts}export default ${emitFactory(treeOf(messages))};\n`;
+  return `${HEADER}${pruned ? PRUNED : ''}${consts}export default ${emitFactory(treeOf(messages))};\n`;
 }

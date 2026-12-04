@@ -261,6 +261,9 @@ importers:
       messageformat:
         specifier: ^4.1.0
         version: 4.1.0
+      oxc-parser:
+        specifier: ^0.160.0
+        version: 0.160.0
     devDependencies:
       '@parlajs/core':
         specifier: workspace:^
@@ -411,9 +414,6 @@ importers:
       '@parlajs/compiler':
         specifier: workspace:^
         version: link:../compiler
-      oxc-parser:
-        specifier: ^0.160.0
-        version: 0.160.0
     devDependencies:
       '@types/node':
         specifier: 26.6.6

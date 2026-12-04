@@ -5,14 +5,23 @@ import type { Node } from './ast.ts';
 // A bundler needs no extension.
 const NAMESPACE_MODULE = /\/namespaces\/(?<name>[^/]+?)(?:\.js)?$/;
 
+/** The namespace a module specifier names, as `…/namespaces/checkout.js`. */
+export const namespaceOf = (source: unknown): string | undefined =>
+  stringValue(source)?.match(NAMESPACE_MODULE)?.groups?.['name'];
+
+// A module path in any text, `.mdx` say: `…/namespaces/checkout.js'`.
+const MENTION = /(?<=\/namespaces\/)[\w.-]+?(?=(?:\.js)?["'])/g;
+
+/** The namespaces whose modules a text names. */
+export const mentionedNamespaces = (text: string): Array<string> =>
+  [...text.matchAll(MENTION)].map(([name]) => name);
+
 /** Local names of the namespace objects a file imports, to their namespace. */
 export function namespaceImports(program: Node): Map<string, string> {
   const out = new Map<string, string>();
   for (const statement of program['body'] as Array<Node>) {
     const name =
-      statement.type === 'ImportDeclaration'
-        ? stringValue(statement['source'])?.match(NAMESPACE_MODULE)?.groups?.['name']
-        : undefined;
+      statement.type === 'ImportDeclaration' ? namespaceOf(statement['source']) : undefined;
     for (const specifier of name ? (statement['specifiers'] as Array<Node>) : []) {
       const { local } = specifier;
       if (specifier.type === 'ImportSpecifier' && isNode(local)) {
