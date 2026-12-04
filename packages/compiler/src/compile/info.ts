@@ -1,7 +1,7 @@
 import type { Model } from 'messageformat';
 
 /** What a custom function's value is: it types the param. */
-export type FunctionKind = 'string' | 'number' | 'date';
+export type FunctionKind = 'string' | 'number' | 'date' | 'list';
 
 /** Message functions beyond the built-in ones, by what their value is. */
 export type CustomFunctions = Readonly<Record<string, FunctionKind>>;
@@ -21,6 +21,7 @@ export type ParamKind =
   | { kind: 'number' }
   | { kind: 'date' }
   | { kind: 'string' }
+  | { kind: 'list' }
   | { kind: 'any' }
   | { kind: 'select'; keys: Array<string>; open: boolean };
 

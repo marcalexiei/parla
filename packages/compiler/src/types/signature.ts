@@ -4,6 +4,9 @@ import { prop } from './names.ts';
 
 /** Collapses every use of one parameter into a single TS type. */
 export function paramType(kinds: ReadonlyArray<ParamKind>): string {
+  if (kinds.some((k) => k.kind === 'list')) {
+    return 'ReadonlyArray<string>';
+  }
   if (kinds.some((k) => k.kind === 'number')) {
     return 'number';
   }
@@ -32,7 +35,7 @@ function listedKeys(kinds: ReadonlyArray<ParamKind>): string | undefined {
   const selects = kinds.filter((k) => k.kind === 'select');
   if (
     selects.every((s) => !s.open) ||
-    kinds.some((k) => k.kind === 'number' || k.kind === 'date')
+    kinds.some((k) => k.kind === 'number' || k.kind === 'date' || k.kind === 'list')
   ) {
     return undefined;
   }

@@ -260,7 +260,10 @@ defineConfig({ namespaces: { a: { format: 'icu', path } } });
     [{ fallback: {} }, '"fallback" is no option: did you mean "fallbacks"?'],
     [{ translations: {} }, '"translations" is no option: known: locales, sourceLocale,'],
     [{ locales: 'en' }, '"locales" must be an array of locale tags'],
-    [{ functions: { up: 'text' } }, `"functions" must be an object of 'string', 'number', 'date'`],
+    [
+      { functions: { up: 'text' } },
+      `"functions" must be an object of 'string', 'number', 'date', 'list'`,
+    ],
     [
       { namespaces: { app: { format: 'icu', paths: 'l/{locale}.json' } } },
       'Namespace "app": "paths" is no option: did you mean "path"?',
