@@ -32,7 +32,10 @@ export default defineConfig({
           frames: { shadowColor: 'transparent', editorTabBarBackground: 'var(--sl-color-gray-7)' },
         },
       },
-      components: { PageTitle: './src/components/PageTitle.astro' },
+      components: {
+        PageTitle: './src/components/PageTitle.astro',
+        ThemeSelect: './src/components/ThemeSelect.astro',
+      },
       customCss: ['./src/styles/theme.css', './src/styles/site.css'],
       plugins: [
         starlightLinksValidator({ components: [['FeatureCard', 'href']] }),
