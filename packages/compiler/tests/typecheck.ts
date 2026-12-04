@@ -5,18 +5,30 @@ import { fileURLToPath } from 'node:url';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
 
-/** Type-checks `include` in `dir` as an app would: tsc's errors, or '' when there are none. */
+/**
+ * Type-checks `include` in `dir` as an app would, or emits its declarations to `declarationsTo`, at
+ * their paths from the repo: tsc's errors, or '' when there are none.
+ */
 export function typecheck(
   dir: string,
   {
     include = ['src'],
     skipLibCheck = false,
-  }: { include?: Array<string>; skipLibCheck?: boolean } = {},
+    declarationsTo,
+  }: { include?: Array<string>; skipLibCheck?: boolean; declarationsTo?: string } = {},
 ): string {
   const tsconfig = {
     compilerOptions: {
       strict: true,
-      noEmit: true,
+      ...(declarationsTo === undefined
+        ? { noEmit: true }
+        : {
+            declaration: true,
+            emitDeclarationOnly: true,
+            outDir: declarationsTo,
+            // `paths` reaches into the repo's sources
+            rootDir: repo,
+          }),
       module: 'preserve',
       moduleResolution: 'bundler',
       skipLibCheck,

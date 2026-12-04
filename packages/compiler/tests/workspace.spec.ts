@@ -12,7 +12,8 @@ import { build } from '../src/build.ts';
 import { configModule } from './fixture-config.ts';
 import { typecheck } from './typecheck.ts';
 
-const root = fileURLToPath(new URL('../../../.tmp/workspace-test', import.meta.url));
+const repo = fileURLToPath(new URL('../../..', import.meta.url));
+const root = path.join(repo, '.tmp/workspace-test');
 
 function put(file: string, content: unknown): void {
   const target = path.join(root, file);
@@ -176,6 +177,49 @@ void parla.switchLocale('fr');
 `,
     );
     expect(typecheck(root)).toBe('');
+  });
+
+  it('types an app through a wrapper’s emitted declarations', () => {
+    const wrapper = 'packages/wrapper';
+    put(`${wrapper}/package.json`, {
+      name: '@utils/wrapper',
+      type: 'module',
+      exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+    });
+    put(
+      `${wrapper}/src/index.ts`,
+      `import { createParla } from '@parlajs/core';
+import { catalog } from '@utils/i18n/catalog.js';
+
+export const parla = createParla({
+  catalog,
+  functions: { shout: ({ value }) => String(value).toUpperCase() },
+  markup: { strong: (children) => children },
+});
+`,
+    );
+    const dir = path.join(root, wrapper);
+    expect(typecheck(dir, { declarationsTo: 'emitted' })).toBe('');
+    const emitted = readFileSync(
+      path.join(dir, 'emitted', path.relative(repo, dir), 'src/index.d.ts'),
+      'utf8',
+    );
+    // As tsc writes it: \`parla\` without the catalog's import.
+    expect(emitted).not.toContain('catalog');
+    put(`${wrapper}/dist/index.d.ts`, emitted);
+    link('node_modules', '@utils/wrapper', wrapper);
+    put(
+      'consumer/app.ts',
+      `import { checkout } from '@utils/i18n/namespaces/checkout.js';
+import { parla } from '@utils/wrapper';
+
+const t = await parla.load([checkout]);
+export const title: string = t.checkout.title();
+// @ts-expect-error the owner was built for en and it only
+void parla.switchLocale('fr');
+`,
+    );
+    expect(typecheck(root, { include: ['consumer'] })).toBe('');
   });
 
   it('bundles a second copy of the owner twice, and each feature reads its own', async () => {

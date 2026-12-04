@@ -38,6 +38,13 @@ const parla = createParla({ catalog });
 const t = await parla.load([checkout]);
 ```
 
+A package that exports such a `parla` re-exports `Locale` too, which keeps the catalog's types in
+its emitted declarations for an app that imports no namespace:
+
+```ts
+export type { Locale } from '@acme/i18n/catalog.js';
+```
+
 ## Building the owner
 
 | Setup       | How                                                                      |
