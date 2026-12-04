@@ -16,7 +16,7 @@ const HELP = `Usage: parla <command> [options]
 Commands
   build    Compile catalogs into per-locale chunks and typed namespace objects
   check    Validate catalogs without writing anything
-  init     Write parla.config.ts, a catalog per locale and the .gitignore line
+  init     Write parla.config.ts, a catalog per locale, the .gitignore line and AGENTS.md
 
 Options
   -c, --config <file>   Config file (default: parla.config.ts, then .mts)

@@ -14,7 +14,7 @@
     "vue",
     "vue-i18n"
   ],
-  "homepage": "https://github.com/parlajs/parla",
+  "homepage": "https://parlajs.github.io/parla/adapters/vue/",
   "bugs": {
     "url": "https://github.com/parlajs/parla/issues"
   },

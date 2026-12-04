@@ -95,8 +95,9 @@ Comparisons with other libraries live in `parla-benchmark`, keeping their depend
 - **The config is `parla.config.ts`, imported by Node itself** (type stripping, no loader), or `.mts`
   where the package is not `"type": "module"`; an integer `?t=` mtime busts the module cache for
   watchers, as does `&v=`, which counts the changes to the catalog folders' listings, for a config that
-  lists them from disk: Node never frees a module, so an edited catalog loads no new one. A resolve hook
-  carries the query to what the config imports from its own folder, whose newest mtime `?t=` is.
+  lists them from disk: Node never frees a module, so an edited catalog loads no new one. `&c=`, a
+  number per config file, keeps two configs from sharing a query. A resolve hook carries the query to
+  what the config imports from its own folder, whose newest mtime `?t=` is.
 - **A rebuild compiles only the namespaces that changed**: each is kept by its catalogs' text, its
   format's object and the rest of the config, so a config imported again that makes a format anew
   compiles them all.
