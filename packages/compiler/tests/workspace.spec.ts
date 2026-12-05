@@ -191,6 +191,7 @@ void parla.switchLocale('fr');
       `import { createParla } from '@parlajs/core';
 import { catalog } from '@utils/i18n/catalog.js';
 
+export type { Locale } from '@utils/i18n/catalog.js';
 export const parla = createParla({
   catalog,
   functions: { shout: ({ value }) => String(value).toUpperCase() },
@@ -204,8 +205,7 @@ export const parla = createParla({
       path.join(dir, 'emitted', path.relative(repo, dir), 'src/index.d.ts'),
       'utf8',
     );
-    // As tsc writes it: \`parla\` without the catalog's import.
-    expect(emitted).not.toContain('catalog');
+    expect(emitted).toContain("from '@utils/i18n/catalog.js'");
     put(`${wrapper}/dist/index.d.ts`, emitted);
     link('node_modules', '@utils/wrapper', wrapper);
     put(
@@ -220,6 +220,43 @@ void parla.switchLocale('fr');
 `,
     );
     expect(typecheck(root, { include: ['consumer'] })).toBe('');
+  });
+
+  it('types an app that owns namespaces with fewer locales beside the owner’s', async () => {
+    const app = 'apps/web';
+    put(
+      `${app}/parla.config.ts`,
+      configModule({
+        locales: ['en'],
+        runtime: '@parlajs/core',
+        functions: { shout: 'string' },
+        markup: ['strong'],
+        namespaces: { home: { format: 'icu', path: 'locales/{locale}/home.json' } },
+      }),
+    );
+    put(`${app}/locales/en/home.json`, { title: 'home' });
+    const built = await build({ cwd: path.join(root, app) });
+    expect(built.diagnostics).toStrictEqual([]);
+    put(
+      `${app}/src/main.ts`,
+      `import { createParla } from '@parlajs/core';
+import { checkout } from '@utils/i18n/namespaces/checkout.js';
+
+import { catalog } from './parla/catalog.js';
+import { home } from './parla/namespaces/home.js';
+
+const parla = createParla({
+  catalog,
+  functions: { shout: ({ value }) => String(value).toUpperCase() },
+  markup: { strong: (children) => children },
+});
+const t = await parla.load([home, checkout]);
+export const title: string = t.home.title() + t.checkout.title();
+// @ts-expect-error the app was built for en only
+void parla.switchLocale('it');
+`,
+    );
+    expect(typecheck(path.join(root, app))).toBe('');
   });
 
   it('bundles a second copy of the owner twice, and each feature reads its own', async () => {

@@ -4,7 +4,7 @@ import { isNode, segmentOf } from './ast.ts';
 import type { Node } from './ast.ts';
 import { resolve, unwrap } from './bindings.ts';
 import type { Binding } from './bindings.ts';
-import { namespaceOf } from './namespaces.ts';
+import { namespaceOf, namespacesOf } from './namespaces.ts';
 import { valuesIn } from './values.ts';
 
 interface Scanned {
@@ -50,7 +50,7 @@ function loads(callee: Node, callees: ReadonlySet<string>): boolean {
   return name === 'load' || name === 'loaded';
 }
 
-function walk(program: Node, callees: ReadonlySet<string>): Seen {
+function walk(program: Node, { callees, imports }: Pick<Scanned, 'callees' | 'imports'>): Seen {
   const seen: Seen = {
     listed: new Set(),
     memberOf: new Map(),
@@ -91,10 +91,11 @@ function walk(program: Node, callees: ReadonlySet<string>): Seen {
       const callee = call['callee'] as Node;
       const [list] = call['arguments'] as Array<Node>;
       if (segmentOf(callee)?.name === 'then' && list && FUNCTIONS.has(list.type)) {
+        seen.bound.add(callee);
         seen.bound.add(unwrap(callee['object']).node as Node);
       }
-      // A list whose result goes elsewhere is read where the scan cannot follow.
-      const isBound = seen.bound.has(call);
+      // A list whose result goes elsewhere, or that binds no `t`, is read where the scan cannot follow.
+      const isBound = seen.bound.has(call) && namespacesOf(list, imports) !== undefined;
       if (isBound && loads(callee, callees) && list?.type === 'ArrayExpression') {
         for (const element of list['elements'] as Array<unknown>) {
           if (isNode(element)) {
@@ -131,10 +132,10 @@ function hookEscapes(id: Node, { seen, read }: { seen: Seen; read: ReadonlySet<N
   return segmentOf(member)?.name === 't' && !read.has(member) && !seen.declared.has(member);
 }
 
-/** Whether a name holding a promise of `t` goes anywhere but `await` in a declarator, or `.then`. */
+/** Whether a name holding a promise of `t` goes anywhere but `await` in a declarator, or `.then(fn)`. */
 function promiseEscapes(id: Node, seen: Seen): boolean {
   const member = seen.memberOf.get(id);
-  return member ? segmentOf(member)?.name !== 'then' : !seen.declared.has(id);
+  return member ? !seen.bound.has(member) : !seen.declared.has(id);
 }
 
 /** The namespaces a `t`, a hook's result, or a promise of `t`, passed on whole holds. */
@@ -160,7 +161,7 @@ function heldBy(
  */
 export function escapedNamespaces(program: Node, scanned: Scanned): Set<string> {
   const { imports, bindings, read, callees } = scanned;
-  const seen = walk(program, callees);
+  const seen = walk(program, { callees, imports });
   const values: Array<Node> = [];
   valuesIn(program, values);
   for (const id of values) {

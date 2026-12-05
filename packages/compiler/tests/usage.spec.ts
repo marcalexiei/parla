@@ -8,6 +8,7 @@ import { build } from '../src/build.ts';
 import type { BuildResult } from '../src/build.ts';
 import { runCommand } from '../src/command.ts';
 import { scanUsages } from '../src/usage/scan.ts';
+import { isUsed } from '../src/usage/used.ts';
 
 import { FORMATS } from './fixture-config.ts';
 
@@ -128,7 +129,7 @@ show(t.a);`,
     expect(escaped('const parla = useParla([a]);\nshow(parla, parla.ready);')).toStrictEqual(['a']);
     expect(
       escaped('let later;\n(0, useParla)([a]);\nuseParla();\nconst { t } = useParla([b, , b]);'),
-    ).toStrictEqual(['a']);
+    ).toStrictEqual(['a', 'b']);
     expect(escaped('const { t } = useT([a]);\nt.a.title();')).toStrictEqual(['a']);
     expect(escaped('const { t } = useT([a]);\nt.a.title();', new Set(['useT']))).toStrictEqual([]);
     expect(escaped("import * as all from './parla/namespaces/c.js';")).toStrictEqual(['c']);
@@ -148,6 +149,12 @@ show(t.a);`,
       'const [t] = await Promise.all([parla.load([a])]);',
       'const { t: { a: m } } = useParla([a]);',
       'const p = parla.load([a]);\nshow(p);',
+      'const p = parla.load([a]);\np.then(setT);',
+      'const t = await parla.load([a, common]);\nt.a.title();',
+      'const t = await parla.load([a, ...more]);\nt.a.title();',
+      'function C({ list = [a] }) {\n  const { t } = useParla(list);\n}',
+      'function f(t = parla.loaded([a])) {\n  return t.a.title();\n}',
+      'const t = parla.loaded([a]);\nfunction C({ m = t }) {\n  return m.a.title();\n}',
     ];
     const followed = [
       'parla.load([a]).then((t) => t.a.title());',
@@ -160,6 +167,24 @@ show(t.a);`,
     expect(escapedEach(followed)).toStrictEqual(
       Object.fromEntries(followed.map((text) => [text, []])),
     );
+  });
+
+  it('tells apart a `t` per block of one function', () => {
+    const { usages } = scanUsages({
+      path: 'a.ts',
+      text: `${IMPORTS}async function render(k) {
+  if (k) {
+    const t = await parla.load([a]);
+    return t.a.title();
+  }
+  const t = await parla.load([b]);
+  return t.b.hello();
+}`,
+    });
+    expect(usages.map(({ namespace, key }) => `${namespace}:${key}`)).toStrictEqual([
+      'a:title',
+      'b:hello',
+    ]);
   });
 
   it('reads JSX in a .js file, and every Vue directive', () => {
@@ -204,6 +229,23 @@ show(t.a);`,
     expect(
       scanned('A.ts', `${IMPORTS}const { t } = useParla([a]);\nt.a.title(;`).escaped,
     ).toStrictEqual(['a', 'b']);
+  });
+});
+
+describe(isUsed, () => {
+  it('counts a key read through one of its members', () => {
+    const used = {
+      keys: new Set(['title.bind', 'a.b.call']),
+      prefixes: new Set<string>(),
+      escaped: false,
+    };
+    expect(['title', 'a', 'a.b', 'other', 'titl'].map((key) => isUsed(used, key))).toStrictEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });
 

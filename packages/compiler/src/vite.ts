@@ -61,6 +61,12 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
 
   const watched = (): Array<string> =>
     config ? [...config.watchFiles, ...config.watchFolders] : [];
+  // where a pruned build beside the dev server writes, which may be outside Vite's root
+  const served = (): Array<string> => {
+    const outDir = isBuild ? undefined : config?.outDir;
+    const locales = outDir === undefined ? [] : (config?.locales ?? []);
+    return [...watched(), ...locales.map((l) => path.join(outDir ?? '', 'messages', l))];
+  };
 
   return {
     name: 'parla',
@@ -73,7 +79,7 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
     },
     async buildStart(): Promise<void> {
       const result = await run();
-      for (const f of watched()) {
+      for (const f of served()) {
         this.addWatchFile(f);
       }
       if (isBuild && result.diagnostics.some((d) => d.level === 'error')) {
@@ -95,7 +101,7 @@ export function parla(options: ParlaViteOptions = {}): Plugin {
         try {
           const result = await run();
           failure = undefined;
-          server.watcher.add(watched());
+          server.watcher.add(served());
           if (shown) {
             server.ws.send(shown);
           } else if (wasShown || result.written.length > 0) {

@@ -29,6 +29,16 @@ export function resolve(
 }
 
 const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
+// Where `let` and `const` are scoped, beside functions.
+const BLOCKS = new Set([
+  'BlockStatement',
+  'StaticBlock',
+  'SwitchStatement',
+  'CatchClause',
+  'ForStatement',
+  'ForInStatement',
+  'ForOfStatement',
+]);
 
 /** The local name `t` is bound to in `{ t }` or `{ t: alias }`. */
 function tName(pattern: Node): string | undefined {
@@ -96,12 +106,16 @@ function paramBinding(
 interface Collect {
   /** The innermost function around the node, or the program. */
   readonly scope: Node;
+  /** The innermost block around the node. */
+  readonly block?: Node;
+  /** Where the declaration around a declarator puts its names. */
+  readonly declares?: Node | undefined;
   readonly callees: ReadonlySet<string>;
   readonly imports: ReadonlyMap<string, string>;
   readonly out: Array<Binding>;
 }
 
-type Context = Omit<Collect, 'scope'> & { readonly position: number };
+type Context = Omit<Collect, 'scope' | 'block' | 'declares'> & { readonly position: number };
 
 /** What `await x`, `x!`, `(x)` or Svelte's `$derived(x)` wraps. */
 function wrapped(node: Node): unknown {
@@ -201,6 +215,7 @@ function thenBindings(node: Node, context: Context): Array<Binding> {
 export function collectBindings(node: Node, collect: Collect): void {
   const { scope, out } = collect;
   const inner = FUNCTIONS.has(node.type) ? node : scope;
+  const block = FUNCTIONS.has(node.type) || BLOCKS.has(node.type) ? node : (collect.block ?? scope);
   for (const param of FUNCTIONS.has(node.type) ? (node['params'] as Array<Node>) : []) {
     const binding = paramBinding(param, collect.imports);
     if (binding) {
@@ -211,11 +226,15 @@ export function collectBindings(node: Node, collect: Collect): void {
   if (node.type === 'VariableDeclarator') {
     const holds = holdsOf(node['init'], context);
     for (const bound of holds ? bind(node['id'], holds) : []) {
-      out.push({ ...bound, scope: inner });
+      out.push({ ...bound, scope: collect.declares ?? inner });
     }
   }
   out.push(...thenBindings(node, context));
-  const within = inner === scope ? collect : { ...collect, scope: inner };
+  let declares: Node | undefined;
+  if (node.type === 'VariableDeclaration') {
+    declares = node['kind'] === 'var' ? inner : block;
+  }
+  const within = { ...collect, scope: inner, block, declares };
   for (const value of Object.values(node)) {
     for (const child of Array.isArray(value) ? value : [value]) {
       if (isNode(child)) {
