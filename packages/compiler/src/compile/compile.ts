@@ -285,5 +285,10 @@ export function compileMessage(msg: Model.Message, options: CompileOptions = {})
     c.declare(decl);
   }
   const body = msg.type === 'message' ? c.pattern(msg.pattern).code : c.select(msg);
+  // A call passes one value per name: the param would hide the tag's renderer.
+  const both = [...c.info.markup].find((name) => c.info.params.has(name));
+  if (both !== undefined) {
+    throw new CompileError(`"${both}" names both markup and a param: rename one`);
+  }
   return { body, info: c.info };
 }
