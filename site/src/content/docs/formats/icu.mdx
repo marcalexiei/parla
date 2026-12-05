@@ -55,6 +55,9 @@ A style `Intl` cannot honour, such as `duration`, `::permille` or `yyyy-MM-dd`, 
 
 For a year or an ID, `{year, number, ::group-off}` is 2026, not 2,026; or pass it as a string.
 
+`{n}` rounds as `Intl.NumberFormat` does, to three decimals: 1.33125 is 1.331. `::.######` keeps six,
+or pass a string.
+
 `::percent` alone follows FormatJS: `0.25` is 25%.
 
 The same messages in MF2: [Plurals and selects](/core/plurals-and-selects).
