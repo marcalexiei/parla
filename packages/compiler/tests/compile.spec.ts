@@ -351,6 +351,13 @@ describe('MF2', () => {
     expect(() => compile('mf2', '{#b}x{/i}')).toThrow('closing markup {/i} has no matching open');
     expect(() => compile('mf2', '{$x :sparkle}')).toThrow(/unknown function :sparkle/);
     expect(() => compile('mf2', '{#b}never closed')).toThrow(/never closed/);
+    // i18next keeps tags and values apart, so a converted catalog may reuse a name.
+    expect(() => compile('icu', '<score>{score}</score>/100')).toThrow(
+      '"score" names both markup and a param: rename one',
+    );
+    expect(() => compile('mf2', '{#b}{$b :number}{/b}')).toThrow(
+      '"b" names both markup and a param',
+    );
     expect(() => mf2.parse('{{unclosed')).toThrow('MF2 "}}" is missing');
     expect(() => mf2.parse('.input {$x :number}\n.match $x\none {{a}}')).toThrow(
       'MF2 .match needs a variant',

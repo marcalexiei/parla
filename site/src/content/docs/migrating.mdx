@@ -20,6 +20,7 @@ nested or dotted. List each file in [`namespaces`](/core/config), then rewrite i
 | `key_zero`                            | a `0 {{…}}` variant                       | an `=0 {…}` case              |
 | `key_male`, `key_female`: a `context` | `.match` on a `:string` param             | `{gender, select, …}`         |
 | `<1>terms</1>`, with `<Trans>`        | `{#link}terms{/link}`                     | `<link>terms</link>`          |
+| a component and a value of one name   | an error: rename one                      | an error: rename one          |
 | `$t(other.key)`, nesting              | none: pass the text as a param, or repeat | none                          |
 
 The plural suffixes become one message:
