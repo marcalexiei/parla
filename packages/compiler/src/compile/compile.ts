@@ -162,6 +162,12 @@ class MessageCompiler {
       } else {
         rich = true;
         checkName(part.name);
+        const [option] = Object.keys(part.options ?? {});
+        if (option !== undefined) {
+          throw new CompileError(
+            `markup {#${part.name}} takes no options: pass ${option} as a param`,
+          );
+        }
         this.info.markup.add(part.name);
         if (part.kind === 'open') {
           stack.push({ name: part.name, items: [] });

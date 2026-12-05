@@ -7,6 +7,7 @@ import { build as viteBuild, createBuilder, createLogger, createServer } from 'v
 import type { Logger, Rolldown, ViteDevServer } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { build } from '../src/build.ts';
 import { parla } from '../src/vite.ts';
 
 import { configModule, FORMATS } from './fixture-config.ts';
@@ -338,6 +339,38 @@ export default {
     })) as Rolldown.RolldownWatcher;
     await eventually(() => {
       expect(chunk(app, 'app')).toContain('Gone');
+    });
+  });
+
+  it('writes whole again a chunk a pruned build beside it leaves out, outside its root', async () => {
+    rmSync(tmp, { recursive: true, force: true });
+    const owner = path.join(tmp, 'i18n');
+    put(
+      path.join(owner, 'parla.config.ts'),
+      configModule({
+        locales: ['en'],
+        namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
+        usage: { include: ['main.js'], prune: true },
+      }),
+    );
+    put(path.join(owner, 'locales/en/app.json'), { title: 'One', gone: 'Gone' });
+    put(
+      path.join(owner, 'main.js'),
+      "import { app } from './src/parla/namespaces/app.js';\nexport const title = (parla) => parla.load([app]).then((t) => t.app.title());\n",
+    );
+    put(path.join(app, 'index.html'), '');
+    server = await createServer({
+      root: app,
+      logLevel: 'silent',
+      server: { port: 0, ws: false },
+      plugins: [parla({ root: '../i18n' })],
+    });
+    await server.listen();
+    expect(chunk(owner, 'app')).toContain('Gone');
+    await settle();
+    await build({ cwd: owner, usage: true });
+    await eventually(() => {
+      expect(chunk(owner, 'app')).toContain('Gone');
     });
   });
 
