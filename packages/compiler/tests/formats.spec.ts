@@ -1,4 +1,3 @@
-import { createRuntime } from '@parlajs/core';
 import { icu } from '@parlajs/format-icu';
 import { mf2 } from '@parlajs/format-mf2';
 import { IntlMessageFormat } from 'intl-messageformat';
@@ -6,6 +5,7 @@ import { MessageFormat } from 'messageformat';
 import { DraftFunctions } from 'messageformat/functions';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { createRuntime } from '../../core/src/runtime.ts';
 import { compileMessage } from '../src/compile/compile.ts';
 import { ModuleScope } from '../src/compile/scope.ts';
 

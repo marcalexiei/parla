@@ -4,14 +4,9 @@ import type { App, Component, PropType, VNode } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 
 import { createParla, ParlaProvider, useLocale, useParla, useParlaLoaded } from '../src/index.ts';
-import type {
-  Catalog,
-  Loader,
-  Namespace,
-  NamespaceKind,
-  Parla,
-  Translations,
-} from '../src/index.ts';
+import type { Catalog, Namespace, NamespaceKind, Parla, Translations } from '../src/index.ts';
+
+type Loader = Namespace['load'][string];
 
 interface ShopMessages<Node> {
   title: () => string;
@@ -21,7 +16,7 @@ interface ShopKind extends NamespaceKind {
   readonly messages: ShopMessages<this['node']>;
 }
 
-const catalog: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+const catalog: Catalog = { locales: ['en', 'it'], sourceLocale: 'en', format: 1 };
 
 async function wait(ms: number): Promise<void> {
   await new Promise((resolve) => {

@@ -20,6 +20,8 @@ export type MarkupName = Extract<keyof MarkupRegistry, string>;
 
 /** Emitted by `parla build` as `catalog.js`. */
 export interface Catalog {
+  /** The shape of the generated code, which this core must read; a catalog before 0.2 lacks it. */
+  readonly format: number;
   readonly locales: ReadonlyArray<Locale>;
   readonly sourceLocale: Locale;
   /** Each locale's fallback chain, which `Intl` also follows where it lacks the locale's data. */

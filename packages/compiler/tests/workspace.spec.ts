@@ -28,7 +28,7 @@ function link(nodeModules: string, name: string, dir: string): void {
 }
 
 const NAMESPACES = ['common', 'checkout', 'profile', 'admin'];
-const catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+const catalog = { locales: ['en', 'it'], sourceLocale: 'en', format: 1 };
 
 /** `@utils/i18n` owns every namespace and builds them once, in its own folder. */
 async function owner(dir: string, version: string): Promise<void> {

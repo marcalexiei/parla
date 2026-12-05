@@ -5,14 +5,9 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createParla, ParlaProvider, useLocale, useParla, useParlaLoaded } from '../src/index.ts';
-import type {
-  Catalog,
-  Loader,
-  Namespace,
-  NamespaceKind,
-  Parla,
-  Translations,
-} from '../src/index.ts';
+import type { Catalog, Namespace, NamespaceKind, Parla, Translations } from '../src/index.ts';
+
+type Loader = Namespace['load'][string];
 
 // What `parla build` would generate for these namespaces.
 interface ShopMessages<Node> {
@@ -36,7 +31,7 @@ async function nextTask(): Promise<void> {
   });
 }
 
-const catalog: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+const catalog: Catalog = { locales: ['en', 'it'], sourceLocale: 'en', format: 1 };
 
 const shop: Namespace<'shop', ShopKind, 'en' | 'it'> = {
   name: 'shop',

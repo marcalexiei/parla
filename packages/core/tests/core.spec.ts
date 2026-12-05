@@ -7,15 +7,9 @@ import {
   matchLocale,
   parseAcceptLanguage,
 } from '../src/index.ts';
-import type {
-  Catalog,
-  Loader,
-  MessageModule,
-  MessageRuntime,
-  Namespace,
-  NamespaceKind,
-  Parla,
-} from '../src/index.ts';
+import type { Catalog, Namespace, NamespaceKind, Parla } from '../src/index.ts';
+import type { Loader, MessageModule } from '../src/namespace.ts';
+import type { MessageRuntime } from '../src/runtime.ts';
 
 interface Common {
   nav: { home: () => string };
@@ -36,7 +30,7 @@ const accessorOf = (messages: Messages): object =>
 // What `parla build` emits: one factory per chunk, returning the accessor tree.
 const chunk = (messages: Messages): MessageModule => ({ default: () => accessorOf(messages) });
 
-const catalog: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+const catalog: Catalog = { locales: ['en', 'it'], sourceLocale: 'en', format: 1 };
 
 // A chunk that formats a number, so the locale `Intl` picked shows.
 const amountChunk: Loader = async () =>
@@ -76,13 +70,28 @@ function makeNamespaces(): {
 }
 
 describe(createParla, () => {
+  it('names the package to update when catalog.js is another format', () => {
+    // @ts-expect-error -- a catalog.js from before 0.2, which has no format
+    expect(() => createParla({ catalog: { locales: ['en'], sourceLocale: 'en' } })).toThrow(
+      'catalog.js needs another @parlajs/compiler',
+    );
+    expect(() => createParla({ catalog: { ...catalog, format: 2 } })).toThrow(
+      'catalog.js needs another @parlajs/core',
+    );
+  });
+
   it('formats with the catalog fallbacks where Intl lacks the locale', async () => {
     const amount: Namespace<string, NamespaceKind, 'en' | 'qaa'> = {
       name: 'amount',
       load: { en: amountChunk, qaa: amountChunk },
     };
     const parla = createParla({
-      catalog: { locales: ['en', 'qaa'], sourceLocale: 'en', fallbacks: { qaa: ['it', 'en'] } },
+      catalog: {
+        locales: ['en', 'qaa'],
+        sourceLocale: 'en',
+        format: 1,
+        fallbacks: { qaa: ['it', 'en'] },
+      },
       locale: 'qaa',
     });
     const t = await parla.load([amount]);
@@ -112,6 +121,7 @@ describe(createParla, () => {
     const digits = {
       locales: ['en', 'ar-EG'],
       sourceLocale: 'en',
+      format: 1,
       plainDigits: { en: true } as const,
     };
     const n = async (locale: string): Promise<string> => {
@@ -128,7 +138,7 @@ describe(createParla, () => {
   });
 
   it('shares what it loaded with the instances of the same options only', async () => {
-    const own: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+    const own: Catalog = { locales: ['en', 'it'], sourceLocale: 'en', format: 1 };
     const factories: Array<string> = [];
     const once: Loader = async () =>
       Promise.resolve({
@@ -159,7 +169,7 @@ describe(createParla, () => {
 
   it('hands a new instance what another loaded, without a tick', async () => {
     const { common, calls } = makeNamespaces();
-    const own: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+    const own: Catalog = { locales: ['en', 'it'], sourceLocale: 'en', format: 1 };
     const t = await createParla({ catalog: own }).load([common]);
     const parla = createParla({ catalog: own });
     expect(parla.load([common])).toHaveProperty('status', 'fulfilled');
@@ -168,7 +178,7 @@ describe(createParla, () => {
   });
 
   it('keeps what the last eight options share', async () => {
-    const own: Catalog = { locales: ['en', 'it'], sourceLocale: 'en' };
+    const own: Catalog = { locales: ['en', 'it'], sourceLocale: 'en', format: 1 };
     const { common } = makeNamespaces();
     const inZone = (zone: number): Parla =>
       createParla({ catalog: own, timeZone: `Etc/GMT+${zone}` });

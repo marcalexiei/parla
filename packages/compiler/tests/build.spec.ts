@@ -10,10 +10,11 @@ import {
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { createParla, createRuntime } from '@parlajs/core';
+import { createParla } from '@parlajs/core';
 import type { Catalog, Namespace } from '@parlajs/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { createRuntime } from '../../core/src/runtime.ts';
 import { build } from '../src/build.ts';
 import type { BuildResult } from '../src/build.ts';
 import { formatDiagnostic, formatDiagnostics, unreported } from '../src/diagnostics.ts';

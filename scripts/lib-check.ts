@@ -159,7 +159,6 @@ export default { formats: { icu }, ...${JSON.stringify({
     path.join(app, 'src/usage.ts'),
     `import { build, compileMessage } from '@parlajs/compiler';
 import { parla as parlaPlugin } from '@parlajs/compiler/vite';
-import { createRuntime } from '@parlajs/core';
 import { icu } from '@parlajs/format-icu';
 import { mf2 } from '@parlajs/format-mf2';
 import { createParla } from '@parlajs/${name}';
@@ -171,7 +170,7 @@ import { catalog } from './parla/catalog.js';
 import { app } from './parla/namespaces/app.js';
 
 export const plugin: Plugin = parlaPlugin();
-export const tools = [build, compileMessage, createRuntime, icu, mf2];
+export const tools = [build, compileMessage, icu, mf2];
 const functions: Record<FunctionName, MessageFunction> = { capitalize: (value) => String(value) };
 const markup: Record<MarkupName, (children: ${node}) => ${node}> = { strong: (children) => children };
 export const parla = createParla({ catalog, functions, markup });

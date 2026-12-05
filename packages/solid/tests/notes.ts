@@ -12,7 +12,7 @@ interface NotesKind extends NamespaceKind {
   readonly messages: NotesMessages<this['node']>;
 }
 
-export const catalog: Catalog = { locales: ['en'], sourceLocale: 'en' };
+export const catalog: Catalog = { locales: ['en'], sourceLocale: 'en', format: 1 };
 
 export const notes: Namespace<'notes', NotesKind> = {
   name: 'notes',

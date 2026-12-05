@@ -5,7 +5,7 @@ import type { MessageRuntime } from './runtime.ts';
 export type Text = () => string;
 
 /** A compiled chunk: called once per locale with its runtime, it returns the namespace's accessor. */
-export type MessageFactory = (rt: MessageRuntime) => unknown;
+type MessageFactory = (rt: MessageRuntime) => unknown;
 export interface MessageModule {
   default: MessageFactory;
 }
