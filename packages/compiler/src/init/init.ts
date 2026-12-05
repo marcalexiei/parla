@@ -103,36 +103,55 @@ function write(cwd: string, choices: Choices): Array<string> {
   return [...lines, ignore(cwd), choices.agents ? writeAgentRules(cwd) : ''].filter(Boolean);
 }
 
+/** How the catalogs get built: by the Vite plugin, beside Next.js, or beside another bundler. */
+function buildSteps(project: Project): Array<string> {
+  const { framework, build } = project;
+  if (project.vite) {
+    const plugins = framework.plugin ? `parla(), ${framework.plugin}` : 'parla()';
+    return [
+      '  vite.config.ts',
+      "    import { parla } from '@parlajs/compiler/vite';",
+      `    plugins: [${plugins}]`,
+      ...(build?.includes('tsc') && !build.includes('parla build')
+        ? [
+            '  package.json, as tsc reads src/parla/ before Vite writes it',
+            `    "build": "parla build && ${build}"`,
+          ]
+        : []),
+    ];
+  }
+  if (project.next) {
+    return [
+      '  package.json',
+      // `&` runs nothing in the background on Windows, and leaves the watcher behind on Ctrl+C
+      String.raw`    "dev": "parla build && concurrently -k \"parla build --watch\" \"next dev\""`,
+      '    "build": "parla build && next build"',
+    ];
+  }
+  return [
+    '  parla build            before the bundler',
+    '  parla build --watch    beside its dev server',
+  ];
+}
+
 /** What is left to the user: installing, the Vite plugin, the first call. */
 function next(project: Project, { format }: Choices): Array<string> {
   const { framework, add, dependencies } = project;
   const missing = (list: Array<string>): string =>
     list.filter((name) => !dependencies.has(name)).join(' ');
   const runtime = missing([...new Set([framework.adapter, '@parlajs/core'])]);
-  const dev = missing(['@parlajs/compiler', FORMATS[format]?.package ?? '']);
-  const plugins = framework.plugin ? `parla(), ${framework.plugin}` : 'parla()';
+  const dev = missing([
+    '@parlajs/compiler',
+    FORMATS[format]?.package ?? '',
+    ...(project.next ? ['concurrently'] : []),
+  ]);
   return [
     '',
     'Next',
     ...(runtime ? [`  ${add.add} ${runtime}`] : []),
     ...(dev ? [`  ${add.dev} ${dev}`] : []),
     '',
-    ...(project.vite
-      ? [
-          '  vite.config.ts',
-          "    import { parla } from '@parlajs/compiler/vite';",
-          `    plugins: [${plugins}]`,
-          ...(project.build?.includes('tsc') && !project.build.includes('parla build')
-            ? [
-                '  package.json, as tsc reads src/parla/ before Vite writes it',
-                `    "build": "parla build && ${project.build}"`,
-              ]
-            : []),
-        ]
-      : [
-          '  parla build            before the bundler',
-          '  parla build --watch    beside its dev server',
-        ]),
+    ...buildSteps(project),
     ...(framework.name === 'Svelte'
       ? [
           '  svelte.config.js, for useParla',
@@ -159,7 +178,8 @@ export function init(cwd: string, options: InitOptions): Array<string> {
     throw new ConfigError(`${existing} exists: edit it instead`);
   }
   const { framework, vite, manager } = project;
-  const header = [framework.name, vite ? 'Vite' : 'no Vite', manager, choices.format];
+  const bundler = (vite && 'Vite') || (project.next && 'Next.js') || 'no Vite';
+  const header = [framework.name, bundler, manager, choices.format];
   return [
     `parla init: ${[...header, choices.locales.join(', ')].join(' · ')}`,
     ...write(cwd, choices),

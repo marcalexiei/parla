@@ -44,13 +44,14 @@ parla init              parla.config.ts, catalogs, .gitignore, AGENTS.md; prints
 
 ## Without Vite
 
-Any bundler with `import()` works. Run the compiler beside it, and `parla check --strict` in CI:
+Any bundler with `import()` works. Run the compiler beside it, with `concurrently` on any system, and
+`parla check --strict` in CI:
 
 ```json
 {
   "scripts": {
     "build": "parla build && tsc && your-bundler build",
-    "dev": "parla build --watch & your-bundler dev"
+    "dev": "parla build && concurrently -k \"parla build --watch\" \"your-bundler dev\""
   }
 }
 ```
