@@ -103,7 +103,10 @@ export async function importConfig(
     const { message, stack = '' } = error as Error;
     // Only the stack tells where, a syntax error's included.
     const [position = ''] = /^(?::\d+)+/.exec(stack.split(url)[1] ?? '') ?? [];
-    throw new ConfigError(`Cannot load ${file}${position}: ${message}`);
+    // A format package `parla init` named but nobody installed yet.
+    const missing = /^Cannot find package '(?<name>[^']+)'/.exec(message)?.groups?.['name'];
+    const hint = missing ? `: install ${missing} as a devDependency` : '';
+    throw new ConfigError(`Cannot load ${file}${position}: ${message}${hint}`);
   }
   const config = (mod as { default?: unknown }).default;
   if (typeof config !== 'object' || config === null) {
