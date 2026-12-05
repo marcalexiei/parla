@@ -1,4 +1,4 @@
-import { parlaMessage } from '@parlajs/core';
+import { checkInstance, parlaMessage } from '@parlajs/core';
 import type { Locale } from '@parlajs/core';
 import { createContext, createElement, useContext, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
@@ -15,6 +15,7 @@ export function ParlaProvider({
   parla: Parla;
   children?: ReactNode;
 }): ReactNode {
+  checkInstance(parla);
   return createElement(ParlaContext.Provider, { value: parla }, children);
 }
 

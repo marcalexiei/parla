@@ -55,6 +55,7 @@ suspending.
 | `parseAcceptLanguage(header)`                          | An `Accept-Language` header's 32 first tags by weight, for `matchLocale`               |
 | `direction(locale)`                                    | `'ltr'` or `'rtl'`, for `<html dir>`                                                   |
 | `escapeHtml(text)`                                     | Escapes `&`, `<`, `>`, `"` and `'`, for `escape`                                       |
+| `checkInstance(parla)`                                 | Warns once if another copy of `@parlajs/core` made `parla`; adapters call it           |
 | `Translations<typeof ns>`                              | The type of `t` for `ns`, or a union of them; `Node` is `string`                       |
 | `Loaded<L>`                                            | The `t` that `load` returns for a list of namespaces                                   |
 | `Namespace<Name, Kind, L>`                             | A namespace object: `{ name, load }`                                                   |
@@ -65,7 +66,9 @@ suspending.
 | `MessageFunction`                                      | `({ value, options, locale, locales }) => string`, for `functions`                     |
 | `LocaleRegistry`, `FunctionRegistry`, `MarkupRegistry` | Augmented by generated code; never by hand                                             |
 
-Load one copy of `@parlajs/core`: a library makes it a `peerDependency`. A second copy warns.
+Load one copy of `@parlajs/core`: a library makes it a `peerDependency`. An adapter handed an
+instance from another copy warns. Next.js loads one copy for Server Components and one for server
+rendering, each with its own instances, which is fine.
 
 `createParla` throws when `catalog.js` comes from a compiler of another version, naming the package
 to update.

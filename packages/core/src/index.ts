@@ -1,5 +1,3 @@
-import { parlaMessage } from './message.ts';
-
 export { parseAcceptLanguage } from './acceptLanguage.ts';
 export type {
   Catalog,
@@ -16,18 +14,5 @@ export type { Parla, ParlaOptions } from './instance.ts';
 export { matchLocale } from './match.ts';
 export { parlaMessage } from './message.ts';
 export type { Loaded, Namespace, NamespaceKind, Text, Translations } from './namespace.ts';
-export { createParla } from './parla.ts';
+export { checkInstance, createParla } from './parla.ts';
 export type { MessageFunction, MessageFunctionInput, WrapRich } from './runtime.ts';
-
-const INSTANCE = Symbol.for('parlajs.core');
-const marker = {};
-const g = globalThis as { [INSTANCE]?: object };
-if (g[INSTANCE] && g[INSTANCE] !== marker) {
-  // oxlint-disable-next-line no-console -- two instances split locale state with no error
-  console.warn(
-    parlaMessage(
-      'Several copies of @parlajs/core are loaded: dedupe it, so the app and its adapter share one.',
-    ),
-  );
-}
-g[INSTANCE] = marker;
