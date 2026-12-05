@@ -57,8 +57,5 @@
   "devDependencies": {
     "@types/moo": "0.5.10",
     "vitest": "catalog:default"
-  },
-  "engines": {
-    "node": "^22.18 || ^24 || >=26"
   }
 }
