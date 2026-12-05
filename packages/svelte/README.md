@@ -8,7 +8,7 @@
 See it run in the [showcase](https://parlajs.github.io/parla-showcase/svelte/).
 
 Svelte bindings for [Parla](https://github.com/parlajs/parla). Re-exports
-[`@parlajs/core`](../core), with rich text as data that `<Rich>` renders. Requires Svelte 5.36.
+[`@parlajs/core`](../core), with rich text as data that `<Rich>` renders. Requires Svelte 5.55.1.
 
 ```svelte
 <script lang="ts">

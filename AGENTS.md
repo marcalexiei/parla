@@ -112,6 +112,7 @@ pnpm typecheck        # builds, then tsc
 pnpm lint             # oxlint (`lint:fix`, `lint:knip`, `lint:publish`, `lint:lib-check`)
 pnpm format           # oxfmt
 pnpm pack:all         # tarballs in .packs/
+pnpm test:floors      # adapters' tests and lib-check at each peer's floor, in a copy under .tmp/
 pnpm validate         # every CI check, cheapest first (`-k` keeps going)
 pnpm site:dev         # docs site; `site:build` builds it
 ```

@@ -16,6 +16,7 @@
     "lint:knip": "knip",
     "lint:publish": "pnpm -r --filter \"./packages/*\" run lint:publish",
     "lint:lib-check": "node scripts/lib-check.ts",
+    "test:floors": "node scripts/peer-floors.ts",
     "typecheck": "pnpm run build:packages && pnpm -r --filter \"./packages/*\" run typecheck && pnpm --filter @parlajs/site run typecheck && tsc -p tsconfig.scripts.json",
     "site:catalogs": "pnpm --filter @parlajs/site run catalogs",
     "site:dev": "pnpm run build:packages && pnpm --filter @parlajs/site run dev",
@@ -40,6 +41,7 @@
     "oxlint-tsgolint": "7.0.2009",
     "publint": "0.3.25",
     "typescript": "7.0.2",
+    "typescript-5.4": "npm:typescript@5.4.5",
     "vite": "8.3.8",
     "vitest": "catalog:default"
   },

@@ -156,21 +156,26 @@ export default { formats: { icu }, ...${JSON.stringify({
   write(path.join(app, 'locales/en/app.json'), messages);
   write(path.join(app, 'locales/it/app.json'), messages);
   write(
-    path.join(app, 'src/usage.ts'),
+    path.join(app, 'src/tools.ts'),
     `import { build, compileMessage } from '@parlajs/compiler';
 import { parla as parlaPlugin } from '@parlajs/compiler/vite';
 import { icu } from '@parlajs/format-icu';
 import { mf2 } from '@parlajs/format-mf2';
-import { createParla } from '@parlajs/${name}';
+import type { Plugin } from 'vite';
+
+export const plugin: Plugin = parlaPlugin();
+export const tools = [build, compileMessage, icu, mf2];
+`,
+  );
+  write(
+    path.join(app, 'src/usage.ts'),
+    `import { createParla } from '@parlajs/${name}';
 import type { FunctionName, Locale, MarkupName, MessageFunction, Namespace, Translations } from '@parlajs/${name}';
 import type { ${node} } from '${from}';
-import type { Plugin } from 'vite';
 
 import { catalog } from './parla/catalog.js';
 import { app } from './parla/namespaces/app.js';
 
-export const plugin: Plugin = parlaPlugin();
-export const tools = [build, compileMessage, icu, mf2];
 const functions: Record<FunctionName, MessageFunction> = { capitalize: (value) => String(value) };
 const markup: Record<MarkupName, (children: ${node}) => ${node}> = { strong: (children) => children };
 export const parla = createParla({ catalog, functions, markup });
@@ -197,7 +202,18 @@ const { build } = (await import(
   pathToFileURL(path.join(repo, 'packages/compiler/build/index.js')).href
 )) as { build: typeof Build };
 
-const tsc = path.join(repo, 'node_modules/.bin/tsc');
+/**
+ * The repo's TypeScript, and the oldest an app may use, as Getting started states it. The tooling's
+ * types reach `@types/node`, whose current release needs TypeScript 5.6, so 5.4 checks the app's.
+ */
+const COMPILERS = [
+  { name: 'TypeScript 7', command: [path.join(repo, 'node_modules/.bin/tsc')], exclude: [] },
+  {
+    name: 'TypeScript 5.4',
+    command: [process.execPath, path.join(repo, 'node_modules/typescript-5.4/bin/tsc')],
+    exclude: ['src/tools.ts'],
+  },
+] as const;
 let failed = false;
 for (const name of Object.keys(ADAPTERS)) {
   const app = path.join(root, name);
@@ -212,31 +228,36 @@ for (const name of Object.keys(ADAPTERS)) {
     ['preserve', 'bundler'],
     ['nodenext', 'nodenext'],
   ] as const) {
-    write(path.join(app, 'tsconfig.json'), {
-      compilerOptions: {
-        strict: true,
-        skipLibCheck: false,
-        noEmit: true,
-        target: 'es2022',
-        lib: ['es2023', 'dom'],
-        module,
-        moduleResolution,
-        exactOptionalPropertyTypes: true,
-        noUncheckedIndexedAccess: true,
-        noPropertyAccessFromIndexSignature: true,
-        noImplicitOverride: true,
-        verbatimModuleSyntax: true,
-        types: [],
-      },
-      include: ['src'],
-    });
-    const { status, stdout } = spawnSync(tsc, ['-p', path.join(app, 'tsconfig.json')], {
-      encoding: 'utf8',
-    });
-    console.log(`lib-check ${name}, ${moduleResolution}: ${status === 0 ? 'ok' : 'FAILED'}`);
-    if (status !== 0) {
-      console.error(stdout);
-      failed = true;
+    for (const { name: version, command, exclude } of COMPILERS) {
+      write(path.join(app, 'tsconfig.json'), {
+        compilerOptions: {
+          strict: true,
+          skipLibCheck: false,
+          noEmit: true,
+          target: 'es2022',
+          lib: ['es2023', 'dom'],
+          module,
+          moduleResolution,
+          exactOptionalPropertyTypes: true,
+          noUncheckedIndexedAccess: true,
+          noPropertyAccessFromIndexSignature: true,
+          noImplicitOverride: true,
+          verbatimModuleSyntax: true,
+          types: [],
+        },
+        include: ['src'],
+        exclude,
+      });
+      const [bin = '', ...args] = command;
+      const { status, stdout } = spawnSync(bin, [...args, '-p', path.join(app, 'tsconfig.json')], {
+        encoding: 'utf8',
+      });
+      const result = status === 0 ? 'ok' : 'FAILED';
+      console.log(`lib-check ${name}, ${moduleResolution}, ${version}: ${result}`);
+      if (status !== 0) {
+        console.error(stdout);
+        failed = true;
+      }
     }
   }
 }
