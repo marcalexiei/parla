@@ -57,5 +57,56 @@ createParla({
 { "shout": "{$name :capitalize}!" }
 ```
 
-A function gets `{ value, options, locale, locales }`; pass `locales`, the locale then its fallbacks,
-to `Intl`. An option is the text the message writes, `digits=04` as `'04'`, or its param's value. `createParla` requires every declared function. Built-in names cannot be redefined.
+Its kind types the param: `'string'`, `'number'`, `'date'` (a `Date` or a timestamp) or `'list'`
+(an array of strings). A function gets `{ value, options, locale, locales }`; pass `locales`, the
+locale then its fallbacks, to `Intl`. An option is the text the message writes, `digits=04` as `'04'`, or its param's value. `createParla` requires every declared function. Built-in names cannot be redefined.
+
+### Lists
+
+A `'list'` function joins an array as the language does, with `Intl.ListFormat`:
+
+```ts
+// parla.config.ts
+functions: { and: 'list', or: 'list' },
+
+// the app
+const list =
+  (type: Intl.ListFormatType): MessageFunction =>
+  ({ value, locales }) =>
+    new Intl.ListFormat(locales, { type }).format(value as string[]);
+createParla({ catalog, functions: { and: list('conjunction'), or: list('disjunction') } });
+```
+
+```json
+{ "team": "By {$names :and}" }
+```
+
+`t.ns.team({ names: ['Ann', 'Bo', 'Cy'] })` is "By Ann, Bo, and Cy", and "Di Ann, Bo e Cy" in Italian.
+In ICU, write `{names, and}`.
+
+### Relative time
+
+A `'number'` function over `Intl.RelativeTimeFormat`, with the unit as an option:
+
+```ts
+// parla.config.ts
+functions: { ago: 'number' },
+
+// the app
+createParla({
+  catalog,
+  functions: {
+    ago: ({ value, options, locales }) =>
+      new Intl.RelativeTimeFormat(locales, { numeric: 'auto' }).format(
+        Number(value),
+        (options['unit'] ?? 'day') as Intl.RelativeTimeFormatUnit,
+      ),
+  },
+});
+```
+
+```json
+{ "edited": "Edited {$days :ago unit=day}" }
+```
+
+`t.ns.edited({ days: -1 })` is "Edited yesterday", and `-3` "Edited 3 days ago".

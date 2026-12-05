@@ -15,7 +15,7 @@ const recordOf =
   (value) =>
     isObject(value) && Object.values(value).every((v) => item(v));
 
-const KINDS = new Set(['string', 'number', 'date']);
+const KINDS = new Set(['string', 'number', 'date', 'list']);
 
 /** Each key of a config, what it must be, and how to say so. */
 const CONFIG: Record<string, readonly [Check, string]> = {

@@ -974,13 +974,14 @@ describe('custom functions and default markup', () => {
       'parla.config.ts',
       configModule({
         locales: ['en'],
-        functions: { capitalize: 'string' },
+        functions: { capitalize: 'string', and: 'list' },
         markup: ['strong'],
         namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
       }),
     );
     put(dir, 'locales/en/app.json', {
       by: 'By {name, capitalize}',
+      team: 'By {names, and}',
       bold: 'A <strong>bold</strong> move',
       link: 'Read the <link>terms</link>',
     });
@@ -996,7 +997,7 @@ describe('custom functions and default markup', () => {
     );
     const dts = readFileSync(path.join(dir, 'src/parla/catalog.d.ts'), 'utf8');
     expect(dts).toContain(
-      '  interface FunctionRegistry {\n    "capitalize": true;\n  }\n  interface MarkupRegistry {\n    "strong": true;\n  }\n',
+      '  interface FunctionRegistry {\n    "capitalize": true;\n    "and": true;\n  }\n  interface MarkupRegistry {\n    "strong": true;\n  }\n',
     );
     expect(readFileSync(path.join(dir, 'src/parla/namespaces/app.d.ts'), 'utf8')).toContain(
       'bold(params?: { strong?: Markup<Node> }): Node;',
@@ -1008,6 +1009,8 @@ describe('custom functions and default markup', () => {
       functions: {
         capitalize: ({ value }: { value: unknown }) =>
           String(value).charAt(0).toUpperCase() + String(value).slice(1),
+        and: ({ value, locales }: { value: unknown; locales: Array<string> }) =>
+          new Intl.ListFormat(locales).format(value as Array<string>),
       },
       markup: { strong: (children: unknown) => `**${String(children)}**` },
       // This spec's program has no generated registries, so the options are not typed here.
@@ -1015,9 +1018,11 @@ describe('custom functions and default markup', () => {
     const loaded = await parla.load([ns]);
     const t = loaded['app'] as {
       by: (p: { name: string }) => string;
+      team: (p: { names: ReadonlyArray<string> }) => string;
       bold: (p?: { strong?: (c: unknown) => unknown }) => unknown;
     };
     expect(t.by({ name: 'ada' })).toBe('By Ada');
+    expect(t.team({ names: ['Ann', 'Bo', 'Cy'] })).toBe('By Ann, Bo, and Cy');
     expect(t.bold()).toBe('A **bold** move');
     expect(t.bold({ strong: (c) => `<${String(c)}>` })).toBe('A <bold> move');
 
@@ -1029,17 +1034,20 @@ import { catalog } from './parla/catalog.js';
 import { app } from './parla/namespaces/app.js';
 export const parla = createParla({
   catalog,
-  functions: { capitalize: ({ value }) => String(value) },
+  functions: { capitalize: ({ value }) => String(value), and: ({ value }) => String(value) },
   markup: { strong: (c) => c },
 });
 const { app: t } = await parla.load([app]);
 export const ok: unknown[] = [t.bold(), t.by({ name: 'ada' }), t.link({ link: (c) => c })];
+export const team: string = t.team({ names: ['Ann', 'Bo'] as const });
+// @ts-expect-error a list takes an array of strings
+t.team({ names: 'Ann' });
 // @ts-expect-error markup without a default stays required
 t.link();
 // @ts-expect-error a declared function needs its implementation
 createParla({ catalog, markup: { strong: (c) => c } });
 // @ts-expect-error declared markup needs its renderer
-createParla({ catalog, functions: { capitalize: ({ value }) => String(value) }, markup: {} });
+createParla({ catalog, functions: { capitalize: ({ value }) => String(value), and: ({ value }) => String(value) }, markup: {} });
 `,
     );
     expect(typecheck(dir)).toBe('');
