@@ -135,7 +135,8 @@ pnpm site:dev         # docs site; `site:build` builds it
 
 - **First line: a conventional commit, no scope** (`feat!: …`). Body: what a consumer must do, or
   nothing.
-- **Pre-1.0, breaking is `minor`.** Dependents need no entry.
+- **Pre-1.0, breaking is `minor`.** Dependents need no entry: every `@parlajs/*` package is in one
+  `fixed` group, so all of them release at one version.
 - **A tooling-only change may skip one**: ask the owner.
 
 ## TypeScript
