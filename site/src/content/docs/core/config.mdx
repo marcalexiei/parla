@@ -6,7 +6,8 @@ description: Every option of parla.config.ts.
 Node imports it directly, with type stripping: no loader.
 
 In a package without `"type": "module"`, name it `parla.config.mts`: Node reads a `.ts` there as
-CommonJS. A watcher reloads the config and what it imports from its own folder.
+CommonJS. A watcher reloads the config and what it imports from its own folder. A key it does not
+know, or of the wrong type, fails the build, naming the nearest key.
 
 ```ts
 import { defineConfig } from '@parlajs/compiler';

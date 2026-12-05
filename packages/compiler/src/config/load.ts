@@ -5,6 +5,7 @@ import { checkFallbacks, checkFunctions, checkLocales, resolveNamespaces } from 
 import { ConfigError } from './config.ts';
 import type { ResolvedConfig } from './config.ts';
 import { importConfig, nextLoad, watching } from './import.ts';
+import { checkShape } from './shape.ts';
 
 interface PackageJson {
   type?: string;
@@ -43,8 +44,13 @@ export async function loadConfig(cwd: string, configFile?: string): Promise<Reso
     throw new ConfigError(`No ${CONFIG_FILES[0]} in ${cwd}`);
   }
   const file = path.resolve(cwd, configFile ?? found ?? CONFIG_FILES[0]);
+  if (!existsSync(file)) {
+    throw new ConfigError(`No ${path.relative(cwd, file)} in ${cwd}`);
+  }
   const load = nextLoad(file);
-  const { config, imports } = await importConfig(file, load);
+  const imported = await importConfig(file, load);
+  const { imports } = imported;
+  const config = checkShape(imported.config as Record<string, unknown>);
   const root = path.dirname(file);
   const sourceLocale = config.sourceLocale ?? 'en';
   const locales = config.locales ?? [sourceLocale];

@@ -176,6 +176,10 @@ describe('parla', () => {
     expect(JSON.parse(out[0] ?? '')).toStrictEqual([
       { level: 'error', code: 'invalid-config', message: `No parla.config.ts in ${tmp}` },
     ]);
+    const named = await parla('check', '--json', '-c', 'missing.ts');
+    expect(JSON.parse(named.out[0] ?? '')).toStrictEqual([
+      { level: 'error', code: 'invalid-config', message: `No missing.ts in ${tmp}` },
+    ]);
   });
 });
 

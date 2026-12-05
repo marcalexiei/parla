@@ -254,6 +254,33 @@ defineConfig({ namespaces: { a: { format: 'icu', path } } });
     expect(typecheck(dir, { include: ['configs.ts'] })).toBe('');
   });
 
+  it.each([
+    [{ sourceLocal: 'en' }, '"sourceLocal" is no option: did you mean "sourceLocale"?'],
+    [{ outdir: 'out' }, '"outdir" is no option: did you mean "outDir"?'],
+    [{ fallback: {} }, '"fallback" is no option: did you mean "fallbacks"?'],
+    [{ translations: {} }, '"translations" is no option: known: locales, sourceLocale,'],
+    [{ locales: 'en' }, '"locales" must be an array of locale tags'],
+    [{ functions: { up: 'text' } }, `"functions" must be an object of 'string', 'number', 'date'`],
+    [
+      { namespaces: { app: { format: 'icu', paths: 'l/{locale}.json' } } },
+      'Namespace "app": "paths" is no option: did you mean "path"?',
+    ],
+    [{ namespaces: { app: { format: 'icu' } } }, 'Namespace "app": "path" is missing'],
+    [{ namespaces: { app: 'l/{locale}.json' } }, 'Namespace "app": must be { format, path }'],
+  ])('checks keys and shapes: %j', async (config, message) => {
+    const failed = configWith(config);
+    await expect(failed).rejects.toThrow(message);
+    await expect(failed).rejects.toBeInstanceOf(ConfigError);
+  });
+
+  it('explains a config file that is not there', async () => {
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    const failed = loadConfig(dir, 'missing.ts');
+    await expect(failed).rejects.toThrow(`No missing.ts in ${dir}`);
+    await expect(failed).rejects.toBeInstanceOf(ConfigError);
+  });
+
   it('explains a folder without a config', async () => {
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
