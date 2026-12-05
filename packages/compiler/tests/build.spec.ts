@@ -1210,7 +1210,7 @@ describe('diagnostics', () => {
       'unknown-format:weird:',
     ]);
     expect(diagnostics.map((d) => formatDiagnostic(d, config.root))).toContainEqual(
-      'error   [invalid-resource] shape › en › list: expected a string or an object, got array (locales/en/shape.json)',
+      'error   [invalid-resource] shape › en › list: expected a string or an object, got array (locales/en/shape.json:2:3)',
     );
     expect(diagnostics.map((d) => d.message)).toContain('expected a string or an object, got null');
     expect(formatDiagnostic({ level: 'warning', code: 'unknown-key', message: 'm' })).toBe(

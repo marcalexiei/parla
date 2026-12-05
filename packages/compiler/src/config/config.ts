@@ -2,12 +2,20 @@ import type { Model } from 'messageformat';
 
 import type { FunctionKind } from '../compile/info.ts';
 
+/** Where a key is written: 1-based, as editors count. */
+export interface Position {
+  readonly line: number;
+  readonly column: number;
+}
+
 /** Parses one message into the MF2 data model, which the compiler reads. */
 export interface FormatAdapter {
   readonly name: string;
   readonly parse: (source: string) => Model.Message;
   /** Reads a catalog file into `{ key: message | group }`, for files that are not JSON. */
   readonly parseFile?: ((text: string) => unknown) | undefined;
+  /** Each dotted key's position in a file `parseFile` reads, so diagnostics name the line. */
+  readonly locate?: ((text: string) => ReadonlyMap<string, Position>) | undefined;
 }
 
 export interface NamespaceConfig<Format extends string = string> {

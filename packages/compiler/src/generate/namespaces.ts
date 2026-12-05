@@ -4,6 +4,7 @@ import { exportNames, interfaceNames } from '../types/names.ts';
 
 import { buildNamespace } from './namespace.ts';
 import type { Output } from './namespace.ts';
+import { placeDiagnostics } from './positions.ts';
 import { readText } from './read.ts';
 import type { CatalogText } from './read.ts';
 
@@ -47,6 +48,7 @@ export function buildNamespaces(config: ResolvedConfig, out: Output): void {
     ) {
       const fresh: Output = { diagnostics: [], files: new Map() };
       buildNamespace(ns, { config, names, texts, out: fresh });
+      placeDiagnostics(fresh.diagnostics, { files, texts, adapter });
       built = { settings, adapter, texts, ...fresh };
     }
     kept.set(ns.name, built);

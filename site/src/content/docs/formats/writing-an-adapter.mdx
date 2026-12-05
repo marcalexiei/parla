@@ -13,6 +13,7 @@ A `FormatAdapter` parses one message into the
 | `name`          | Its name                                                                        |
 | `parse`         | `(source) => Model.Message`                                                     |
 | `parseFile`     | Optional. `(text) => { key: message \| group }`, for catalogs that are not JSON |
+| `locate`        | Optional. `(text) => Map<key, { line, column }>`, so diagnostics name the line  |
 
 ```ts
 import { defineConfig, type FormatAdapter } from '@parlajs/compiler';

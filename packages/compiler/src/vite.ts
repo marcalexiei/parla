@@ -11,17 +11,19 @@ export interface ParlaViteOptions extends Pick<BuildOptions, 'config'> {
   root?: string;
 }
 
-const overlay = (message: string): ErrorPayload => ({
+const overlay = (message: string, loc?: ErrorPayload['err']['loc']): ErrorPayload => ({
   type: 'error',
-  err: { message, stack: '', plugin: 'parla' },
+  err: { message, stack: '', plugin: 'parla', ...(loc && { id: loc.file, loc }) },
 });
 
-/** The catalog errors, as Vite's overlay shows them; undefined without any. */
+/** The catalog errors, as Vite's overlay shows them, the first one a link; undefined without any. */
 function catalogErrors({ diagnostics, config }: BuildResult): ErrorPayload | undefined {
   const lines = formatDiagnostics(diagnostics, config.root)
     .filter(({ level }) => level === 'error')
     .map(({ line }) => line);
-  return lines.length > 0 ? overlay(lines.join('\n')) : undefined;
+  const { file, line, column } = diagnostics.find((d) => d.level === 'error' && d.line) ?? {};
+  const loc = file && line && column ? { file, line, column } : undefined;
+  return lines.length > 0 ? overlay(lines.join('\n'), loc) : undefined;
 }
 
 /** Runs `parla build` on start and on every catalog change. */
