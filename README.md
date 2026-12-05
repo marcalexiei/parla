@@ -23,7 +23,8 @@
 
 _Parla_ (/ˈparla/, "PAR-lah") is Italian for "speaks", from the verb _parlare_, "to speak".
 
-> **Status:** experimental (`0.x`).
+> **Status:** experimental (`0.x`): a minor release may break, and its changelog says what to
+> change. Upgrade every `@parlajs/*` package together, then run `parla build` again.
 
 - **Typed loading**: `t` has only the namespaces you loaded.
 - **Params from the message**: plurals, selects per branch, rich text.
