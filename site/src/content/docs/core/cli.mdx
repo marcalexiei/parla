@@ -62,20 +62,21 @@ Each diagnostic has a `level`, a `code`, and `namespace`, `locale`, `key`, `file
 `line` and `column` where the file has it, printed as `file:line:column`. The text output, and
 its counts, have one line per problem, naming its first keys; `--json` lists them all.
 
-| Code                  | Level                                                         |
-| --------------------- | ------------------------------------------------------------- |
-| `invalid-config`      | error: only with `--json`, else on stderr                     |
-| `invalid-syntax`      | error                                                         |
-| `invalid-resource`    | error                                                         |
-| `key-conflict`        | error: a key written twice, or also a group                   |
-| `param-mismatch`      | error: a translation with other params than the source        |
-| `unknown-format`      | error                                                         |
-| `missing-file`        | error in the source locale, else warning: the file falls back |
-| `missing-translation` | warning: the message [falls back](/core/fallbacks)            |
-| `missing-param`       | warning: a param or markup left out                           |
-| `missing-plural`      | warning: a plural form the language uses, `few` in Polish     |
-| `unknown-key`         | warning: a key only in a translation, dropped                 |
-| `namespace-name`      | warning: the name is no identifier                            |
+| Code                  | Level                                                              |
+| --------------------- | ------------------------------------------------------------------ |
+| `invalid-config`      | error: only with `--json`, else on stderr                          |
+| `invalid-syntax`      | error                                                              |
+| `invalid-resource`    | error                                                              |
+| `key-conflict`        | error: a key written twice, or also a group                        |
+| `param-mismatch`      | error: a translation with other params than the source             |
+| `unknown-format`      | error                                                              |
+| `missing-file`        | error in the source locale, else warning: the file falls back      |
+| `missing-translation` | warning: the message [falls back](/core/fallbacks)                 |
+| `missing-param`       | warning: a param or markup left out                                |
+| `missing-plural`      | warning: a plural form the language uses, `few` in Polish          |
+| `unknown-key`         | warning: a key only in a translation, dropped                      |
+| `namespace-name`      | warning: the name is no identifier                                 |
+| `then-key`            | warning: a message named `then`, which `await` takes for a promise |
 
 ## `@parlajs/compiler/vite`
 

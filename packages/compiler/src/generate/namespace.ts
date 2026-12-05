@@ -99,6 +99,20 @@ export function buildNamespace(
     return;
   }
   const read = readCatalogs(ns, { config, adapter, texts, diagnostics });
+  for (const key of read.catalogs.get(config.sourceLocale)?.keys() ?? []) {
+    if (key === 'then' || key.endsWith('.then')) {
+      diagnostics.push({
+        level: 'warning',
+        code: 'then-key',
+        namespace: ns.name,
+        locale: config.sourceLocale,
+        key,
+        file: ns.file(config.sourceLocale),
+        message:
+          'makes its group a thenable, which `await` or an async return never settles: rename it',
+      });
+    }
+  }
   const sourceInfo = new Map<string, { info: MessageInfo; source: string }>();
   // The source locale first, so every translation has its source message to compare against.
   const locales = [config.sourceLocale, ...config.locales.filter((l) => l !== config.sourceLocale)];

@@ -1169,6 +1169,28 @@ export default {
 });
 
 describe('diagnostics', () => {
+  it('warns of a message named then, once, in the source locale', async () => {
+    const dir = path.join(tmp, 'build-test-then');
+    rmSync(dir, { recursive: true, force: true });
+    put(
+      dir,
+      'parla.config.ts',
+      configModule({
+        locales: ['en', 'it'],
+        namespaces: { steps: { format: 'icu', path: 'locales/{locale}/steps.json' } },
+      }),
+    );
+    // oxlint-disable-next-line unicorn/no-thenable -- the keys under test
+    const steps = { first: 'First', then: 'Then', next: { then: 'And then', thenAfter: 'After' } };
+    put(dir, 'locales/en/steps.json', steps);
+    put(dir, 'locales/it/steps.json', steps);
+    const { diagnostics, config } = await build({ cwd: dir, write: false });
+    expect(diagnostics.map((d) => formatDiagnostic(d, config.root))).toStrictEqual([
+      'warning [then-key] steps › en › then: makes its group a thenable, which `await` or an async return never settles: rename it (locales/en/steps.json:3:3)',
+      'warning [then-key] steps › en › next.then: makes its group a thenable, which `await` or an async return never settles: rename it (locales/en/steps.json:5:5)',
+    ]);
+  });
+
   const dir = path.join(tmp, 'build-test-diagnostics');
 
   it('report broken catalogs, and a check writes nothing', async () => {
