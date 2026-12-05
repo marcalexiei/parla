@@ -54,3 +54,23 @@ const parla = createParla({
 | `fr`      | `en`, `de`           | the fallback                              |
 
 A server-rendered page starts in the locale it rendered, then switches.
+
+## Remembering the choice
+
+Store the reader's pick, and prefer it to the browser's languages next time:
+
+```ts
+const saved = localStorage.getItem('locale');
+const parla = createParla({
+  catalog,
+  locale: matchLocale(
+    [...(saved ? [saved] : []), ...navigator.languages],
+    catalog.locales,
+    catalog.sourceLocale,
+  ),
+});
+parla.subscribe(() => localStorage.setItem('locale', parla.locale));
+```
+
+A server reads a cookie instead, set the same way with `document.cookie`, before `Accept-Language`.
+A locale in the URL, `/it/checkout`, needs neither: the router passes it to `switchLocale`.

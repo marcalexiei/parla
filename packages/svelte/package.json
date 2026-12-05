@@ -14,7 +14,7 @@
     "type-safe",
     "typescript"
   ],
-  "homepage": "https://github.com/parlajs/parla",
+  "homepage": "https://parlajs.github.io/parla/adapters/svelte/",
   "bugs": {
     "url": "https://github.com/parlajs/parla/issues"
   },
