@@ -15,6 +15,7 @@ export const sidebar = [
         label: 'Getting started',
         slug: 'getting-started',
       },
+      { label: 'Migrating', slug: 'migrating' },
       { label: 'AI agents', slug: 'agents' },
     ],
   },

@@ -1,0 +1,60 @@
+---
+title: 'Migrating'
+description: From i18next or react-intl, catalog by catalog.
+---
+
+Move one namespace at a time: both libraries can run beside Parla until the last one moves.
+
+## From i18next
+
+i18next's `locales/{lng}/{ns}.json` is already Parla's shape: a file per locale and namespace, keys
+nested or dotted. List each file in [`namespaces`](/core/config), then rewrite its messages, in
+[MF2](/formats/mf2) or [ICU](/formats/icu):
+
+| i18next                               | MF2                                       | ICU                           |
+| ------------------------------------- | ----------------------------------------- | ----------------------------- |
+| `Hello {{name}}`                      | `Hello {$name}`                           | `Hello {name}`                |
+| `{{price, number}}`                   | `{$price :number}`                        | `{price, number}`             |
+| `key_one`, `key_other`: two keys      | one key, `.match` on `$count`             | one key, `{count, plural, …}` |
+| `key_zero`                            | a `0 {{…}}` variant                       | an `=0 {…}` case              |
+| `key_male`, `key_female`: a `context` | `.match` on a `:string` param             | `{gender, select, …}`         |
+| `<1>terms</1>`, with `<Trans>`        | `{#link}terms{/link}`                     | `<link>terms</link>`          |
+| `$t(other.key)`, nesting              | none: pass the text as a param, or repeat | none                          |
+
+The plural suffixes become one message:
+
+```json
+{
+  "items_one": "{{count}} item",
+  "items_other": "{{count}} items"
+}
+```
+
+```json
+{
+  "items": ".input {$count :number}\n.match $count\none {{{$count} item}}\n* {{{$count} items}}"
+}
+```
+
+Calls name the namespace and key instead of a string, so a missing key fails `tsc`:
+
+| i18next                                               | Parla                                                      |
+| ----------------------------------------------------- | ---------------------------------------------------------- |
+| `t('checkout:cart.items', { count })`                 | `t.checkout.cart.items({ count })`                         |
+| `useTranslation('checkout')`                          | `useParla([checkout])`                                     |
+| `i18n.changeLanguage('it')`                           | `switchLocale('it')`, from `useLocale()`                   |
+| `<Trans i18nKey="terms" components={{ 1: <a /> }} />` | `t.legal.terms({ link: (children) => <a>{children}</a> })` |
+
+## From react-intl
+
+react-intl's messages are ICU already: keep them, with `format: 'icu'`. Split the flat
+`{ id: message }` catalog into namespaces, one file per locale each; a dotted id becomes a group.
+
+| react-intl                                                | Parla                                        |
+| --------------------------------------------------------- | -------------------------------------------- |
+| `<IntlProvider locale messages>`                          | `<ParlaProvider parla>`                      |
+| `<FormattedMessage id="cart.items" values={{ count }} />` | `t.checkout.cart.items({ count })`           |
+| `intl.formatMessage({ id: 'cart.items' }, { count })`     | `t.checkout.cart.items({ count })`           |
+| `values={{ b: (chunks) => <b>{chunks}</b> }}`             | `{ b: (children) => <b>{children}</b> }`     |
+| `defineMessages`, `defaultMessage`                        | The source locale's catalog                  |
+| `<FormattedNumber>`, `<FormattedDate>`                    | A message, `{n, number}`, or `Intl` directly |
