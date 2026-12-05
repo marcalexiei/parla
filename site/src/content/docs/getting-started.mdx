@@ -13,7 +13,7 @@ In the app's folder:
 
 It writes `parla.config.ts`, a `locales/{locale}/common.json` per locale, the `src/parla/` line of
 `.gitignore` and the [rules for AI agents](/agents), never over a file that exists. Then it prints the packages to install, for the framework in
-`package.json`, and the Vite plugin to add. `--format icu` picks ICU over MF2; `--catalogs` another folder.
+`package.json`, the Vite plugin to add, and `parla build` before a `tsc` in the `build` script. `--format icu` picks ICU over MF2; `--catalogs` another folder.
 
 The same steps by hand follow.
 
@@ -90,7 +90,14 @@ createRoot(document.querySelector('#root')!).render(
 );
 ```
 
-Add `src/parla/` to `.gitignore`. To render without Suspense, see [React](/adapters/react#loading).
+Add `src/parla/` to `.gitignore`. A clean checkout has none until Vite runs, so a `build` script
+that type-checks first runs `parla build`:
+
+```json
+{ "scripts": { "build": "parla build && tsc -b && vite build" } }
+```
+
+To render without Suspense, see [React](/adapters/react#loading).
 
 Without Vite, run [`parla build`](/core/cli#without-vite) beside any bundler with `import()`. Elsewhere, use the
 [Solid](/adapters/solid), [Svelte](/adapters/svelte) or [Vue](/adapters/vue) adapter, or

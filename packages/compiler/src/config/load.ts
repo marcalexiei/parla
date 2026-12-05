@@ -8,6 +8,7 @@ import { importConfig, nextLoad, watching } from './import.ts';
 
 interface PackageJson {
   type?: string;
+  scripts?: Record<string, string>;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;

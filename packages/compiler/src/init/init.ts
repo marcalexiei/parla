@@ -122,6 +122,12 @@ function next(project: Project, { format }: Choices): Array<string> {
           '  vite.config.ts',
           "    import { parla } from '@parlajs/compiler/vite';",
           `    plugins: [${plugins}]`,
+          ...(project.build?.includes('tsc') && !project.build.includes('parla build')
+            ? [
+                '  package.json, as tsc reads src/parla/ before Vite writes it',
+                `    "build": "parla build && ${project.build}"`,
+              ]
+            : []),
         ]
       : [
           '  parla build            before the bundler',

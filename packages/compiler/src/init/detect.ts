@@ -59,6 +59,8 @@ export interface Project {
   readonly dependencies: ReadonlySet<string>;
   readonly framework: Framework;
   readonly vite: boolean;
+  /** The `build` script, which may type-check before the Vite plugin writes the catalogs. */
+  readonly build: string | undefined;
   /** Whether Node reads the package's `.ts` files as ES modules. */
   readonly esm: boolean;
   readonly manager: Manager;
@@ -96,6 +98,7 @@ export function detectProject(cwd: string): Project | undefined {
     dependencies,
     framework: FRAMEWORKS.find(([name]) => dependencies.has(name))?.[1] ?? CORE,
     vite: dependencies.has('vite'),
+    build: pkg.scripts?.['build'],
     esm: pkg.type === 'module',
     manager,
     add: ADD[manager],
