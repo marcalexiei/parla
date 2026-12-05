@@ -78,6 +78,28 @@ its counts, have one line per problem, naming its first keys; `--json` lists the
 | `unknown-key`         | warning: a key only in a translation, dropped                      |
 | `namespace-name`      | warning: the name is no identifier                                 |
 | `then-key`            | warning: a message named `then`, which `await` takes for a promise |
+| `unused-key`          | warning: no source in [`usage`](#unused-messages) reads it         |
+
+## Unused messages
+
+```ts
+usage: { include: ['src/**/*.{ts,tsx,vue}'], exclude: ['src/parla/**'], prune: true },
+```
+
+`check` and `build` read these sources as the [x18n plugin](/tooling/x18n#what-it-reads) does, and
+warn for each message none reads. With `prune`, `build` and `vite build` leave those messages out of
+the chunks, while `t`'s types keep them all, so a key you add type-checks before any code uses it.
+`callees` names your own hooks that take a list and return `{ t }`, beside `useParla` and
+`useParlaLoaded`.
+
+A key chosen at run time keeps its whole group, and a namespace read where the scan cannot follow
+keeps every key: a list not written in a call whose result is declared, a `t` or a promise of it passed
+on, `import *`, a re-export, or a mention in a file, or part of one, it cannot parse, such as `.mdx`.
+A package with `exports`, `main` or `module` cannot prune, since other packages may call its keys,
+unless it is `"private": true`.
+
+The dev server, `--watch` and `vite build --watch` keep every message, and the first two write whole
+again a chunk a pruned build beside them cut.
 
 ## `@parlajs/compiler/vite`
 
@@ -107,3 +129,5 @@ import { build, formatDiagnostic } from '@parlajs/compiler';
 
 const { diagnostics, written } = await build({ cwd: 'packages/i18n', write: false });
 ```
+
+`usage: true` reads the config's `usage` sources, and prunes if it says so.

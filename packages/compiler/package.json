@@ -50,6 +50,10 @@
     "./vite": {
       "@parlajs/source": "./src/vite.ts",
       "default": "./build/vite.js"
+    },
+    "./usage": {
+      "@parlajs/source": "./src/usage/scan.ts",
+      "default": "./build/usage/scan.js"
     }
   },
   "publishConfig": {
@@ -63,7 +67,8 @@
     "typecheck": "tsc -p tsconfig.typecheck.json"
   },
   "dependencies": {
-    "messageformat": "^4.1.0"
+    "messageformat": "^4.1.0",
+    "oxc-parser": "^0.160.0"
   },
   "devDependencies": {
     "@parlajs/core": "workspace:^",

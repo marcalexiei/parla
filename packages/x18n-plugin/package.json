@@ -51,8 +51,7 @@
     "typecheck": "tsc -p tsconfig.typecheck.json"
   },
   "dependencies": {
-    "@parlajs/compiler": "workspace:^",
-    "oxc-parser": "^0.160.0"
+    "@parlajs/compiler": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "26.6.6",

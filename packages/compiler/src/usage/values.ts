@@ -14,6 +14,9 @@ const KEYED = new Set(['MemberExpression', 'Property', 'PropertyDefinition', 'Me
 
 /** Every identifier read as a value: no declaration, key or type. */
 export function valuesIn(node: Node, out: Array<Node>): void {
+  if (node.type === 'ImportDeclaration') {
+    return;
+  }
   if (node.type === 'Identifier') {
     out.push(node);
     return;

@@ -114,7 +114,7 @@ function wrapped(node: Node): unknown {
   return node.type === 'CallExpression' && isDerived ? args[0] : undefined;
 }
 
-function unwrap(node: unknown): { node: unknown; awaited: boolean } {
+export function unwrap(node: unknown): { node: unknown; awaited: boolean } {
   let current = node;
   let awaited = false;
   let next = isNode(current) ? wrapped(current) : undefined;

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { runCommand } from '../src/command.ts';
 import type { CommandRun } from '../src/command.ts';
 import type { Diagnostic } from '../src/diagnostics.ts';
+import { HEADER, PRUNED } from '../src/generate/modules.ts';
 
 import { configModule, FORMATS } from './fixture-config.ts';
 
@@ -292,6 +293,16 @@ describe('parla build --watch', { timeout: 20_000 }, () => {
       'locales/it/app.json': { a: 'A', b: 'B', c: 'C' },
     });
     expect(edited.last).toMatch(/· 0 warnings/);
+  });
+
+  it('writes whole again a chunk a pruned build cut', async () => {
+    fixture();
+    const { run, out } = await parla('build', '--watch');
+    watching = run;
+    const chunk = 'src/parla/messages/en/app.js';
+    const pruned = `${HEADER}${PRUNED}export default (($) => ({}));\n`;
+    await edit(out, { [chunk]: pruned });
+    expect(readFileSync(path.join(tmp, chunk), 'utf8')).not.toContain(PRUNED);
   });
 
   it('follows catalogs the config adds, in a folder made later', async () => {

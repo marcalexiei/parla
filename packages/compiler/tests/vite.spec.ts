@@ -307,6 +307,40 @@ export default {
     await editAndAdd(app);
   });
 
+  it('prunes in `vite build`, and not in `vite build --watch`', async () => {
+    rmSync(tmp, { recursive: true, force: true });
+    put(
+      path.join(app, 'parla.config.ts'),
+      configModule({
+        locales: ['en'],
+        namespaces: { app: { format: 'icu', path: 'locales/{locale}/app.json' } },
+        usage: { include: ['main.js'], prune: true },
+      }),
+    );
+    put(path.join(app, 'locales/en/app.json'), { title: 'One', gone: 'Gone' });
+    put(
+      path.join(app, 'main.js'),
+      "import { app } from './src/parla/namespaces/app.js';\nexport const title = (parla) => parla.load([app]).then((t) => t.app.title());\n",
+    );
+    const options = {
+      root: app,
+      logLevel: 'silent' as const,
+      plugins: [parla()],
+      build: { lib: { entry: 'main.js', formats: ['es' as const], fileName: 'main' } },
+    };
+    await viteBuild(options);
+    expect(chunk(app, 'app')).toContain('One');
+    expect(chunk(app, 'app')).not.toContain('Gone');
+
+    watcher = (await viteBuild({
+      ...options,
+      build: { ...options.build, watch: {} },
+    })) as Rolldown.RolldownWatcher;
+    await eventually(() => {
+      expect(chunk(app, 'app')).toContain('Gone');
+    });
+  });
+
   it('follows a config that lists catalogs from disk in `vite build --watch`', async () => {
     rmSync(tmp, { recursive: true, force: true });
     put(path.join(app, 'parla.config.ts'), FROM_DISK);

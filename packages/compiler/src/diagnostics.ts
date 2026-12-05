@@ -34,7 +34,8 @@ export interface WarningDiagnostic extends Located {
     | 'missing-plural'
     | 'unknown-key'
     | 'namespace-name'
-    | 'then-key';
+    | 'then-key'
+    | 'unused-key';
 }
 
 export type Diagnostic = ErrorDiagnostic | WarningDiagnostic;
