@@ -212,6 +212,25 @@ describe('ICU, against intl-messageformat', () => {
 
 describe('MF2, against messageformat', () => {
   it.each([
+    ['Hello {$name', 'MF2 "}" is missing, at 12: "…llo {$name"'],
+    ['{{unclosed', 'MF2 "}}" is missing, at 10: "{{unclosed"'],
+    [
+      'Pick {$x :number one=1 one=2} now, please',
+      'MF2 an option is given twice: keep one, at 23: "…ber one=1 one=2} now…"',
+    ],
+    [
+      '.input {$n :number}\n.match $n\none {{one}}',
+      'MF2 .match needs a variant of "*" keys only: add * {{…}}',
+    ],
+    [
+      '.local $x = {$y}\n.match $x\n* {{a}}',
+      'MF2 .match reads a variable with no function: declare it with .input {$n :number} or :string',
+    ],
+  ])('explains an MF2 error in a sentence: %j', (source, message) => {
+    expect(() => mf2.parse(source)).toThrow(new Error(message));
+  });
+
+  it.each([
     '{$n :number}',
     '{$n :number minimumFractionDigits=1}',
     '{$n :number useGrouping=never}',
