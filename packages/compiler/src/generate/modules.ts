@@ -46,7 +46,9 @@ export function namespaceDeclaration(
   const types = namespaceTypes(messages, { name: iface, defaults: new Set(config.markup) });
   const kind = iface.replace(/Messages$/, 'Kind');
   const imported = ['Namespace', 'NamespaceKind', ...(types.usesText ? ['Text'] : [])];
+  // Brings in the catalog's registries, which a wrapper's emitted declarations would lose.
   return `${HEADER}import type { ${imported.join(', ')} } from '${config.runtime}';
+import type {} from '../catalog.js';
 
 ${types.code}
 
